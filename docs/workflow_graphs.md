@@ -374,7 +374,7 @@ flowchart TB
     phie --> model
     rw --> model
     model -.->|"a named model"| named["that equation<br/>at every depth"]:::calc
-    model -.->|"auto, default"| v{"VCL below 0.3?<br/>(per depth)"}:::dec
+    model -.->|"auto, default"| v{"VCL below the routing cutoff?<br/>vcl_cutoff, else 0.3<br/>(per depth)"}:::dec
     v -.->|"yes"| archie["Archie on PHIE"]:::calc
     v -.->|"no"| c{"Carbonate<br/>and rwb given?"}:::dec
     c -.->|"yes"| dw["Dual Water on PHIT"]:::calc
