@@ -31,10 +31,11 @@ any user-owned path directly to `read_las()` or `read_dlis()`.
 | Folder or file | Purpose |
 |---|---|
 | `costa/` | The 17-well Costa carbonate field used by the multiwell field-study and screening notebooks. Each file covers only the Kharaib-2 reservoir interval, not the whole well. |
-| `geolink/30_6-5.las` | Main North Sea clastic tutorial well with a rich curve suite and vendor lithology. Its header RW, 0.070 ohm.m at 230 degF (RWT), is the Rw of Statoil's 1981 petrophysical evaluation in the completion report (Sodir), whose pay table Tutorial 09 reproduces. |
+| `geolink/30_6-5.las` | Main North Sea clastic tutorial well with a rich curve suite and vendor lithology. Its header RW, 0.070 ohm.m at 230 degF (RWT), is the Rw of Statoil's 1981 petrophysical evaluation in the completion report (Sodir), which prints it as 0.70; 0.070 is the corrected value that reproduces that evaluation's pay table (Tutorial 09). |
 | `geolink/16_7-1.las` | A well with a Zechstein evaporite (halite) section whose resistivity exceeds the tool range, and no neutron or PEF; the imperfect-well and curve-wrapping example. |
 | `geolink/15_9-14.las` | Mineral-solver tutorial well with vendor lithology. |
-| `geolink/25_5-1.las` | Core-bearing North Sea example with PHIC, permeability, saturation, and grain-density curves. |
+| `geolink/25_5-1.las` | Core-bearing North Sea example with PHIC, permeability, saturation, and grain-density curves; its Hugin and Sleipner sands hold a light oil. |
+| `geolink/25_5-3.las` | Gas well: a 42 m gas column in the Hugin Formation over the gas-water contact at 2426 m (Sodir), cored through the gas zone; the gas-setting (`hc_type`) example. Its header RW, 0.05 ohm.m at 87 degC, is the log-derived Rw of the completion report. |
 | `kgs/1046123714.las` | Morgan No. 1-17, a LAS example with blank and incorrect curve units, and generic CSV formation tops. |
 | `taranaki/` | Cheal-1 and Tuhua-7, onshore Taranaki Basin (New Zealand), with formation intervals; CDLA-Sharing-1.0. See `taranaki/README.md`. |
 | `teapot/` | Two 1970s Teapot Dome (Wyoming) wells as delivered, logged in feet, with casing near 500 ft. See `teapot/README.md`. |

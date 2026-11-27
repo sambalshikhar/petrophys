@@ -68,10 +68,13 @@ result.status
 result.warnings
 ```
 
-The first says the photoelectric log (PEF) reads like barite-weighted mud, so
-the minerals were solved without it. The second says how much net pay the
-bad-hole flag removed over the whole well; {ref}`review-inputs` explains that
-flag.
+One names logs that hold a single reading over long runs, at the top and base of
+the well. One says the photoelectric log (PEF) reads like barite-weighted mud, so
+the minerals were solved without it. One says how much net pay the bad-hole flag
+removed over the whole well; {ref}`review-inputs` explains that flag. One points
+to two thin beds counted as pay where the gamma ray reads shale and the
+neutron-density clean. The last notes that the header's Rw temperature (`RWT`) is
+not used because `rw_meas_temp` is set, with the same 230 degF.
 
 :::{note}
 The two `UserWarning` messages above the raw-log plot are real: this LAS labels

@@ -198,6 +198,7 @@ class LibraryFunctionKinds(unittest.TestCase):
         self.lib.call("save_figure", None, {"figure": f"{plot['result_id']}.fig", "filename": "pickett.png"})
         self.assertTrue((self.root / "pickett.png").is_file())
         outside = tempfile.NamedTemporaryFile(suffix=".csv", delete=False)
+        outside.close()   # Windows cannot delete a file that is still open
         self.addCleanup(Path(outside.name).unlink)
         for name, arguments in [("read_capillary_pressure", {"source": outside.name}),
                                 ("read_capillary_pressure", {"source": "../escape.xlsx"}),

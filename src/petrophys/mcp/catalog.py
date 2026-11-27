@@ -49,6 +49,7 @@ WELL_NOTES: Dict[str, str] = {
         "Brent Group (Ness and Etive formations) 2841-2958 m"
     ),
     "25_5-1": "spectral gamma (THOR, URAN) and core data",
+    "25_5-3": "gas well: Hugin gas column over the gas-water contact at 2426 m, core in the gas zone",
     "15_9-14": "vendor lithology; mineral-solver example",
     "16_7-1": "Zechstein halite section beyond the resistivity tool range; no neutron or PEF",
     "1046123714": "bundled formation tops",
