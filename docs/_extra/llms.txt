@@ -1,6 +1,6 @@
 # Petrophys
 
-> Python library for petrophysical well-log interpretation: reads LAS, DLIS and CSV logs and computes clay volume, porosity, water saturation, permeability, rock quality and net pay with a traceable, input-aware workflow. Every step records its method, inputs, outputs and parameters; every skipped step records why.
+> Python library for petrophysical well-log interpretation: reads LAS, DLIS and CSV logs and computes clay volume, porosity, water saturation, permeability, rock quality and net pay with a traceable dynamic workflow that chooses each method from the curves and values a well holds. Every step records its method, inputs, outputs and parameters; every skipped step records why.
 
 Key facts for code generation:
 
@@ -34,6 +34,7 @@ Key facts for code generation:
 - [Own data](https://welllogbench.com/petrophys/docs/own_data): CSV/Excel logs, formations, lithology, units and datums
 - [What Petrophys can do](https://welllogbench.com/petrophys/docs/capabilities): map of every capability, the call that starts it and the page that covers it
 - [Workflows](https://welllogbench.com/petrophys/docs/workflows): workflow steps, routing, zoned and batch runs; reviewing an interpretation (checklist, net-pay flags, sample-data limitations)
+- [Workflow graphs](https://welllogbench.com/petrophys/docs/workflow_graphs): flowcharts of the dynamic workflow, one per stage: QC, temperature, clay volume, Rmf, porosity, lithology, core calibration, Rw, saturation, permeability, net pay
 - [Custom workflows](https://welllogbench.com/petrophys/docs/custom_workflows): build, check, save and run your own workflows
 - [Visualization and reporting](https://welllogbench.com/petrophys/docs/visualization_reporting): plots, exports, delivery packages
 - [Specialist data](https://welllogbench.com/petrophys/docs/specialist_data): NMR, spectral gamma, core calibration, saturation-height, borehole images

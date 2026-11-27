@@ -4,6 +4,12 @@ Release notes for Petrophys: what each version of the library does.
 
 ## Unreleased
 
+### Documentation
+
+- Workflow graphs: flowcharts of the dynamic workflow, one per stage (reading and
+  QC, temperature, clay volume, mud filtrate, porosity, lithology, core
+  calibration, Rw, saturation, permeability, net pay), drawn with Mermaid.
+
 ### MCP server
 
 - Every public function of the library is reachable over MCP. `find_functions`

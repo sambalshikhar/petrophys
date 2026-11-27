@@ -5,8 +5,9 @@
 ### From well logs to defensible interpretations.
 
 Petrophys turns well logs, core and specialist measurements into traceable petrophysical interpretations, for
-petrophysicists and for the LLM agents that work beside them. Every executed step is recorded and every skipped step
-says why, so a person can check the work and a model can cite it.
+petrophysicists and for the LLM agents that work beside them. At its centre is a dynamic workflow: one call,
+`pp.interpret(well)`, reads what each well holds, chooses every method from it and records each decision. Every
+skipped step says why, so a person can check the work and a model can cite it.
 
 **[Website](https://welllogbench.com/petrophys/) · [Documentation](https://welllogbench.com/petrophys/docs/) · [Quickstart](https://welllogbench.com/petrophys/docs/quickstart) · [Tutorials](https://welllogbench.com/petrophys/docs/tutorials/) · [API reference](https://welllogbench.com/petrophys/docs/api/) · [PyPI](https://pypi.org/project/petrophys/)**
 
@@ -30,10 +31,11 @@ and reservoir flags.</sub>
 <tr>
 <td width="33%" valign="top">
 
-**Input-aware**
+**A dynamic workflow**
 
-The workflow checks which curves and parameters a well actually has and runs every step it can. An incomplete log
-suite gives a reduced interpretation, not a crash.
+The workflow adapts to each well. Rw comes from your value, the header, SP, Rxo/Rt or clean rock; the saturation
+equation is chosen at each depth from clay volume and water salinity; cutoffs follow the lithology. An incomplete log
+suite gives a reduced interpretation, not a crash. [See the graphs](https://welllogbench.com/petrophys/docs/workflow_graphs).
 
 </td>
 <td width="33%" valign="top">

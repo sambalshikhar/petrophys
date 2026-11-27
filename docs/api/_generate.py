@@ -799,7 +799,7 @@ The rest of the reference documents what these calls are built from.""",
             Page(
                 "petrophys.workflow",
                 "The pp.interpret engine",
-                description="The input-aware workflow that ``pp.interpret`` runs: "
+                description="The dynamic workflow that ``pp.interpret`` runs: "
                 "settings, steps, results and traces, and the quick-look and "
                 "comprehensive analyses built on it.",
                 key="petrophys.workflow.DynamicWorkflowConfig "
@@ -809,7 +809,7 @@ The rest of the reference documents what these calls are built from.""",
                     Section(
                         "petrophys.workflow",
                         title="Dynamic workflow",
-                        description="The input-aware workflow behind ``pp.interpret``: "
+                        description="The dynamic workflow behind ``pp.interpret``: "
                         "settings, steps, results and traces.",
                         names="DynamicWorkflowConfig DynamicWorkflowResult run_dynamic_workflow "
                         "DynamicWorkflow StepResult WorkflowStep MultiWellResult WellList",

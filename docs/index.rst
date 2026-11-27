@@ -19,11 +19,14 @@
 From measurements to decisions
 ==============================
 
-Petrophys keeps the scientific calculations accessible as independent Python
-functions while also providing an input-aware workflow for complete wells.
-By default, recognized curve aliases and units are standardized and
-implausible values screened before interpretation; every executed, skipped, or
-warning-producing step is recorded in the result.
+At the centre of Petrophys is a dynamic workflow. One call,
+``pp.interpret(well)``, reads which curves and values a well holds and builds
+the interpretation from them: each step checks its inputs, chooses its method
+(Rw from your value, the header, SP, Rxo/Rt or clean rock; a saturation
+equation at each depth; cutoffs by lithology) and records the decision. A step
+that cannot run is skipped with the reason. The :doc:`workflow_graphs` draw
+every stage. The scientific calculations stay available as independent Python
+functions.
 
 .. figure:: _static/petrophys-brent-group.png
    :alt: Multi-track Petrophys interpretation of the Brent Group in well 30/6-5
@@ -169,13 +172,13 @@ How data moves through Petrophys
      </div>
    </div>
 
-Input-aware, not all-or-nothing
-===============================
+A workflow that adapts to each well
+===================================
 
 Incomplete log suites produce a reduced interpretation with an explicit trace.
 Prerequisites are evaluated before each workflow step, so the result explains
 what ran, what could not run, and where assumptions or data-quality warnings
-need review.
+need review. The :doc:`workflow_graphs` show how each step chooses its method.
 
 .. raw:: html
 
@@ -252,6 +255,7 @@ Continue with the :doc:`installation guide <installation>` and the
 
    capabilities
    workflows
+   workflow_graphs
    custom_workflows
    visualization_reporting
    specialist_data
