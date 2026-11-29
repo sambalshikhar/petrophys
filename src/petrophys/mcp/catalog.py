@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 #: Short description of each sample collection (folder below petrophys/datasets).
 COLLECTIONS: Dict[str, str] = {
-    "geolink": "North Sea clastic wells, depth in m (GeoLink, CC BY-SA 4.0)",
+    "geolink": "North Sea clastic wells, depth in m (GeoLink, NLOD 2.0)",
     "costa": (
         "COSTA carbonate field, depth in ft; each file covers only the KHARAIB-2 "
         "reservoir interval; header RW/RWT and Archie A given (M/N in 13 of the 17 "
