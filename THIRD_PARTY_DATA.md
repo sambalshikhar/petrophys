@@ -120,17 +120,23 @@ are not relicensed as MIT software.
 ## GeoLink
 
 Files: `src/petrophys/datasets/geolink/*.las` and the associated 30/6-5
-formation/lithology CSV tables. Data attribution: **GEOLINK-S2**.
+formation/lithology CSV tables. Data attribution: **GEOLINK**
+(<https://www.geolink-s2.com/>).
 
-The public [Lukas Mosser GeoLink distribution](https://github.com/LukasMosser/geolink_dataset)
-identifies its data and analysis as
-[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
-This attribution must accompany GeoLink samples and adaptations; they must not
-be described as MIT-licensed data. The Petrophys examples contain curated LAS
-headers, selected curves, and interpreted/core-related additions.
+GEOLINK released these North Sea well logs and lithology interpretations
+through the [MalenoV repository](https://github.com/bolgebrygg/MalenoV)
+(Rutherford Ildstad and Bormann, 2017) under the Norwegian Licence for Open
+Government Data, [NLOD 2.0](https://data.norge.no/nlod/en/2.0). The release's
+licence file asks every publication that uses the data to cite the MalenoV
+repository and the licence, and to attribute and acknowledge GEOLINK for
+providing the data. Contains data under the Norwegian licence for Open
+Government data (NLOD) distributed by GEOLINK. This attribution must accompany
+GeoLink samples and adaptations; they must not be described as MIT-licensed
+data. The Petrophys examples are changed from the release: they contain
+curated LAS headers, selected curves, and interpreted/core-related additions.
 
-The maintainer identifies [Norwegian Offshore Directorate FactPages](https://factpages.sodir.no/en)
-as the source of additional webpage data and reports used to expand GeoLink.
+Additional webpage data and reports used to expand the GeoLink samples come
+from the [Norwegian Offshore Directorate FactPages](https://factpages.sodir.no/en).
 Contains data under the Norwegian Licence for Open Government Data (NLOD)
 distributed by the Norwegian Offshore Directorate. Petrophys selects, combines
 and derives information from these sources; its interpreted additions are not
@@ -140,8 +146,8 @@ and the Directorate's [open-data information](https://www.sodir.no/en/facts/data
 FactPages' own use-of-content notice explicitly distinguishes information
 subject to third-party rights, including reports, core images and logs. Retain
 the relevant originator/report attribution and any applicable asset-specific
-terms. The GeoLink CC BY-SA notice and the NLOD attribution describe different
-contributions to the combined examples; neither replaces the other's terms.
+terms. The GEOLINK attribution and the Directorate's attribution describe
+different contributions to the combined examples; neither replaces the other.
 
 ## Daydream 1
 

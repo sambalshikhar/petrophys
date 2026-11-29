@@ -21,8 +21,12 @@ references for the equations or the data.
 
 - Jorge Costa Gomes, Sebastian Geiger and Daniel Arnold, Heriot-Watt
   University: [COSTA model](https://doi.org/10.17861/6e36e28d-50d9-4e31-9790-18db4bce6e5d).
-- GEOLINK-S2 and Lukas Mosser:
-  [public GeoLink distribution](https://github.com/LukasMosser/geolink_dataset).
+- GEOLINK (<https://www.geolink-s2.com/>): North Sea well logs and lithology
+  interpretations, released through the
+  [MalenoV repository](https://github.com/bolgebrygg/MalenoV) (Rutherford
+  Ildstad and Bormann, 2017) under NLOD 2.0; and Lukas Mosser for the
+  [analysis repository](https://github.com/LukasMosser/geolink_dataset) of that
+  release.
 - QGC Pty Limited and the State of Queensland, Geological Survey of Queensland:
   Daydream 1 well-log deliveries.
 - Kansas Geological Survey: Morgan No. 1-17 well logs and formation information.
