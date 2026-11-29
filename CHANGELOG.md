@@ -11,7 +11,7 @@ Release notes for Petrophys: what each version of the library does.
   gas setting (`hc_type`), where the core porosity confirms the root-mean-square porosity.
 - Tutorials checked against the completion reports and Sodir records: the 30/6-5 Rw is
   described as the corrected value of the printed 0.70; the 25/5-1 crossover as a light
-  oil; the 35/11-10 Fensfjord gas cap; the 16/7-1 sonic left out of imputation; the FMI
+  oil; the 35/11-10 Fensfjord gas cap; tutorial 13's gap example on the 30/6-5 neutron gap; the FMI
   coverage as a display setting; and the warnings named by their content.
 
 - Workflow graphs: flowcharts of the dynamic workflow, one per stage (reading and
