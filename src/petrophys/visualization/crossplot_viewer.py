@@ -323,10 +323,11 @@ _CHART_PAIRS = [
     ("pickett", _POROSITY, _RESISTIVITY),
     ("buckles", _POROSITY, {"SW", "SWT", "SWE", "SW_ARCHIE"}),
     ("flow_units", {"PHI_Z", "PHIZ"}, {"RQI"}),
+    ("th_u", {"URANIUM", "URAN"}, {"THORIUM", "THOR"}),
     ("poro_perm", {"PHIC", "CPOR", "CORE_POROSITY", "POROSITY"},
      {"KH_CORE", "K_CORE", "PERM_CORE", "CPERM", "KAIR", "CORE_PERMEABILITY", "PERMEABILITY"}),
 ]
-_CHARTS = {"plain", "nd", "pef", "mn", "mid", "pickett", "hingle", "buckles", "flow_units", "poro_perm"}
+_CHARTS = {"plain", "nd", "pef", "mn", "mid", "pickett", "hingle", "buckles", "flow_units", "poro_perm", "th_u"}
 _AUTO = object()
 
 
@@ -381,6 +382,8 @@ def crossplot(
     (``"PHIE"``, ``"RDEP"``)                   (``chart="hingle"``: Hingle)
     porosity, ``"SW"``                         Buckles: lines of constant BVW
     ``"PHI_Z"``, ``"RQI"``                     hydraulic flow units, lines of constant FZI
+    ``"URANIUM"``, ``"THORIUM"``               thorium against uranium with the Th/U = 2
+                                               and 7 lines of Adams and Weaver (1958)
     core porosity, core permeability           poro-perm, with the transform fitted to the
     (``"PHIC"``, ``"KH_CORE"``)                plugs (``transform=`` your own, or None)
     any other pair                             points, coloured by ``color``
@@ -402,8 +405,8 @@ def crossplot(
         Depth window, in the well's depth unit.
     chart : str, optional
         Force a chart: ``"plain"``, ``"nd"``, ``"pef"``, ``"mn"``, ``"mid"``,
-        ``"pickett"``, ``"hingle"``, ``"buckles"``, ``"flow_units"`` or
-        ``"poro_perm"``.
+        ``"pickett"``, ``"hingle"``, ``"buckles"``, ``"flow_units"``,
+        ``"poro_perm"`` or ``"th_u"``.
     title, figsize : optional
         Title and size of the figure.
     **options
@@ -482,4 +485,27 @@ def crossplot(
                             depth_range=depth_range, title=title, figsize=figsize or (8, 7), **options)
     if title and plot.ax is not None:
         plot.ax.set_title(title)
+    if kind == "th_u" and plot.ax is not None:
+        _add_th_u_lines(plot.ax)
     return plot
+
+
+def _add_th_u_lines(ax) -> None:
+    """Th/U = 2 and 7 lines of Adams and Weaver (1958), with the environment each bounds."""
+    from petrophys.interpretation.geochemistry.thorium_uranium import (
+        TH_U_ENVIRONMENT_THRESHOLDS,
+        TH_U_ENVIRONMENTS,
+    )
+
+    x_low, x_high = ax.get_xlim()
+    y_low, y_high = ax.get_ylim()
+    uranium = np.array([0.0, max(x_high, 0.0)])
+    for ratio, style in zip(TH_U_ENVIRONMENT_THRESHOLDS, ("--", ":")):
+        ax.plot(uranium, ratio * uranium, color="0.25", linestyle=style, linewidth=1.0, label=f"Th/U = {ratio:g}")
+    ax.set_xlim(x_low, x_high)
+    ax.set_ylim(y_low, y_high)
+    # The upper-left corner lies above Th/U = 7 and the lower-right below Th/U = 2.
+    text = {"fontsize": 7, "color": "0.3", "transform": ax.transAxes}
+    ax.text(0.03, 0.97, TH_U_ENVIRONMENTS[2], ha="left", va="top", **text)
+    ax.text(0.97, 0.10, TH_U_ENVIRONMENTS[0], ha="right", va="bottom", **text)
+    ax.legend(fontsize=7, loc="upper right")

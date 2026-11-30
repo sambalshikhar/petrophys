@@ -4,6 +4,14 @@ Release notes for Petrophys: what each version of the library does.
 
 ## Unreleased
 
+### Plots
+
+- `pp.crossplot(well, "URANIUM", "THORIUM")` (either order, or `chart="th_u"`) draws the
+  thorium-uranium chart: linear axes with the Th/U = 2 and 7 lines of Adams and Weaver
+  (1958) and the marine reducing and continental oxidising fields.
+- Log plots: the labels of a fill legend (the mineral-volume track) shrink to the row
+  spacing in a short figure, so they do not overlap.
+
 ### Documentation
 
 - Sample well GeoLink 25/5-3 (`pp.sample("25_5-3")`): a Hugin Formation gas column over

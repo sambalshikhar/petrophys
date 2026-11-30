@@ -3425,6 +3425,10 @@ class LogViewer:
         legend_bottom = 0.08
         row_count = max(len(plotted_items), 1)
         row_step = 0.0 if row_count == 1 else (legend_top - legend_bottom) / (row_count - 1)
+        # The rows share a fixed share of the header: in a short figure, shrink the
+        # labels to the row spacing so they do not run into each other.
+        header_points = header_ax.get_position().height * header_ax.figure.get_figheight() * 72.0
+        label_size = 8.8 if row_count == 1 else min(8.8, max(4.5, 0.8 * row_step * header_points))
         for index, item in enumerate(plotted_items):
             y_pos = legend_top - index * row_step if row_count > 1 else legend_top
             color = str(item["color"])
@@ -3448,7 +3452,7 @@ class LogViewer:
                 y_pos,
                 label,
                 color="black",
-                fontsize=8.8,
+                fontsize=label_size,
                 fontweight="bold",
                 ha="left",
                 va="center",

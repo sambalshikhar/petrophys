@@ -194,21 +194,21 @@ Timur-Coates permeability from the Daydream CMR, checked against the vendor's.
 :::{grid-item-card} Spectral gamma
 ```{glue:figure} cap_sgr
 ```
-Thorium and uranium on 25/5-1, with the uranium-dominated samples flagged.
+Thorium against uranium on 25/5-1 with the Th/U = 2 and 7 lines of Adams and Weaver (1958): the uranium-rich Draupne shale (2905-2955 m) falls in the marine reducing field, flagged where uranium dominates the gamma ray.
 
 `interpret_spectral_gamma(well)` · `pp.crossplot(well, "URANIUM", "THORIUM")`
 +++
 {doc}`Tutorial 12, part 3 <tutorials/part_b/12_core_calibration_and_digital_core>`
 :::
 
-:::{grid-item-card} Saturation-height
+:::{grid-item-card} Pressures and contacts
 ```{glue:figure} cap_height
 ```
-A J-function fitted to the log Sw of HW-3 above an assumed free-water level (7991 ft, 1 ft below the deepest sample that has Sw) predicts Sw from height and rock quality; the fit is loose (R² 0.28).
+The free-water level of 35/11-13 from its MDT station pressures, with no fluid labels given: 3113.2 m TVD MSL, against 3112.6 m in the completion report.
 
-`fit_j_function_from_well(well, fwl_depth=7991).plot()`
+`read_formation_pressure(path).infer_contacts()` · `pp.contact_plot(data, fit)`
 +++
-{doc}`Tutorial 15: saturation-height <tutorials/part_b/15_capillary_pressure_saturation_height>`
+{doc}`Tutorial 15: capillary pressure and contacts <tutorials/part_b/15_capillary_pressure_saturation_height>`
 :::
 ::::
 
@@ -279,8 +279,11 @@ thumb("cap_calibration", pp.calibration_plot(calibrate_porosity(result, core, lo
 
 gamma_well = pp.read(pp.sample("25_5-1"))
 interpret_spectral_gamma(gamma_well, alias_overrides={"SGR": ["GR"]})  # adds THORIUM, URANIUM, ...
-thumb("cap_sgr", pp.crossplot(gamma_well, "URANIUM", "THORIUM", color="SGR_URANIUM_EXCESS_FLAG",
-                              x_log=True, y_log=True, title="25/5-1 spectral gamma", figsize=THUMB).fig)
+chart = pp.crossplot(gamma_well, "URANIUM", "THORIUM", color="SGR_URANIUM_EXCESS_FLAG", xlim=(-1, 35), ylim=(0, 25),
+                     title="25/5-1 spectral gamma", figsize=THUMB)
+for text, label in zip(chart.ax.get_legend().get_texts(), ["no uranium excess", "uranium excess"]):
+    text.set_text(label)
+thumb("cap_sgr", chart.fig)
 
 # Seventeen COSTA wells, each covering the Kharaib-2 interval only.
 field = pp.interpret(pp.read([pp.sample(name) for name in pp.list_samples("costa")],
@@ -295,11 +298,12 @@ thumb("cap_costa", pp.bar_chart(list(pay.index), list(pay.values), figsize=THUMB
 ---
 tags: [hide-input]
 mystnb:
-  code_prompt_show: "Show the code: gap filling, NMR and saturation-height"
-  code_prompt_hide: "Hide the code: gap filling, NMR and saturation-height"
+  code_prompt_show: "Show the code: gap filling, NMR and contacts"
+  code_prompt_hide: "Hide the code: gap filling, NMR and contacts"
 ---
 from petrophys.interpretation.nmr import NMRData
-from petrophys.interpretation.saturation.height import fit_j_function_from_well
+import lasio
+from petrophys.interpretation.saturation.height import read_formation_pressure
 
 # Gap filling: HW-24 density predicted at every depth, out of fold, with the 16 other wells.
 hw24 = pp.read(pp.sample("HW-24"))
@@ -317,13 +321,12 @@ chart = pp.crossplot(cmr, "KTIM", "K_TC_LIBRARY", xlim=(1e-4, 1e2), ylim=(1e-4, 
 chart.add_line([1e-4, 1e2], [1e-4, 1e2], color="red", linewidth=1, label="1:1")
 thumb("cap_nmr", chart)
 
-# Saturation-height: a J-function fitted on HW-3 (Kharaib-2), with the FWL
-# taken 1 ft below the deepest sample with Sw, porosity and permeability (7990 ft), the base of the transition zone.
-model = fit_j_function_from_well(pp.read(pp.sample("HW-3")), fwl_depth=7991, sw_curve="SW_INPUT",
-                                 perm_curve="PERM_CC", phi_curve="PHIE_CC")
-chart = model.plot()
-chart.fig.set_size_inches(*THUMB)
-thumb("cap_height", chart)
+# Contacts: the free-water level of 35/11-13 from its valid MDT station pressures.
+stations = lasio.read(pp.sample("35_11_13_mdt"))
+stations.append_curve("USE_FIT", (stations["QC"] == 0).astype(int))
+pressures = read_formation_pressure(stations)
+thumb("cap_height", pp.contact_plot(pressures, pressures.infer_contacts(), figsize=THUMB,
+                                   title="35/11-13 MDT pressures"))
 ```
 
 ## Next
