@@ -118,7 +118,8 @@ for group in result.group_records():
 (workflows-steps)=
 ## The steps
 
-The pipeline runs in this order. Use these names in `skip_steps`.
+The pipeline runs in this order. Use these names in `skip_steps`. The
+[workflow graphs](workflow_graphs.md) draw how each step chooses its method.
 
 ```{code-cell} python
 from petrophys.workflow import workflow_steps

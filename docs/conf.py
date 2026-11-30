@@ -22,6 +22,8 @@ _IPYTHON_DIR = Path(tempfile.mkdtemp(prefix="petrophys-docs-ipython-"))
 os.environ["IPYTHONDIR"] = str(_IPYTHON_DIR)
 
 sys.path.insert(0, os.path.abspath("../src"))
+# Local Sphinx extensions (the mermaid directive for the workflow graphs).
+sys.path.insert(0, os.path.abspath("_ext"))
 
 # -- Project information -----------------------------------------------------
 project = "Petrophys"
@@ -202,6 +204,7 @@ extensions = [
     "myst_nb",
     "sphinx_copybutton",
     "sphinx_design",
+    "mermaid_graphs",
 ]
 
 # Napoleon: NumPy-style docstrings

@@ -87,7 +87,7 @@ vendor permeability from T2 calculations; tutorial 16 reads the real Daydream 1 
 
 | # | Notebook | Topic |
 |---|----------|-------|
-| 10 | [`10_dynamic_workflow_glass_box.ipynb`](part_b_advanced/10_dynamic_workflow_glass_box.ipynb) | Input-aware workflow routing and execution traces |
+| 10 | [`10_dynamic_workflow_glass_box.ipynb`](part_b_advanced/10_dynamic_workflow_glass_box.ipynb) | Dynamic workflow routing and execution traces |
 | 11 | [`11_formation_and_interval_analysis.ipynb`](part_b_advanced/11_formation_and_interval_analysis.ipynb) | Formation tops, zones, and interval summaries |
 | 12 | [`12_core_calibration_and_digital_core.ipynb`](part_b_advanced/12_core_calibration_and_digital_core.ipynb) | Core calibration, digital facies, XRF, and geomechanics |
 | 13 | [`13_ml_curve_imputation.ipynb`](part_b_advanced/13_ml_curve_imputation.ipynb) | Curve imputation with `pp.impute` |

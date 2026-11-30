@@ -4,6 +4,20 @@ Release notes for Petrophys: what each version of the library does.
 
 ## Unreleased
 
+### Documentation
+
+- Sample well GeoLink 25/5-3 (`pp.sample("25_5-3")`): a Hugin Formation gas column over
+  the gas-water contact at 2426 m, cored through the gas zone. Tutorial 04 uses it for the
+  gas setting (`hc_type`), where the core porosity confirms the root-mean-square porosity.
+- Tutorials checked against the completion reports and Sodir records: the 30/6-5 Rw is
+  cited from the operator's computed log; the 25/5-1 crossover as a light
+  oil; the 35/11-10 Fensfjord gas cap; tutorial 13's gap example on the 30/6-5 neutron gap; the FMI
+  coverage as a display setting; and the warnings named by their content.
+
+- Workflow graphs: flowcharts of the dynamic workflow, one per stage (reading and
+  QC, temperature, clay volume, mud filtrate, porosity, lithology, core
+  calibration, Rw, saturation, permeability, net pay), drawn with Mermaid.
+
 ### MCP server
 
 - Every public function of the library is reachable over MCP. `find_functions`
