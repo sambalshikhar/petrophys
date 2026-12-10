@@ -109,6 +109,12 @@ Course outline
      - :doc:`Custom workflows <part_b/21_custom_workflows>`
      - Build, check, save and share your own interpretation recipe, add your own
        steps around ``pp.interpret``, and run it across the COSTA field.
+   * - 22
+     - :doc:`Source rock, geomechanics and seismic <part_b/22_source_rock_geomechanics_seismic>`
+     - Estimate TOC from logs against core on a Marcellus Shale well, compute
+       brittleness, build a drilling window from shale velocity, a leak-off
+       test and measured pressures, make a synthetic seismogram and class an
+       AVO response, and read pore throats from mercury injection.
 
 .. toctree::
    :hidden:
@@ -126,3 +132,4 @@ Course outline
    LLM context generation <part_b/19_llm_context_generation>
    Petrophys for LLM agents (MCP) <part_b/20_mcp_server>
    Custom workflows <part_b/21_custom_workflows>
+   Source rock, geomechanics and seismic <part_b/22_source_rock_geomechanics_seismic>

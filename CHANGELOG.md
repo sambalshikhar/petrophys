@@ -45,14 +45,16 @@ Release notes for Petrophys: what each version of the library does.
   weights, leak-off tests and measured pressures), `pp.synthetic_plot`, `pp.avo_plot`,
   `pp.pore_throat_plot` and `pp.relative_permeability_plot`.
 - Sample data: the Marcellus Shale well Snow Shoe 4-8HG with 93 core samples of TOC,
-  pyrolysis and X-ray diffraction mineralogy (`pp.sample("snow_shoe_4-8hg")`,
-  `"snow_shoe_4-8hg_core"`; U.S. Geological Survey data release, CC0), and the GeoLink well
+  pyrolysis and X-ray diffraction mineralogy (`pp.sample("marcellus")`,
+  `"marcellus_core"`; U.S. Geological Survey data release, CC0), and the GeoLink well
   35/11-10 with compressional and shear sonic (`pp.sample("35_11-10")`); and the Arab D
   "Rosetta Stone" table of Clerke et al. (2008), 444 plugs with porosity, permeability,
-  Thomeer parameters and petrophysical rock type (`pp.sample("rosetta_stone_arab_d")`).
+  Thomeer parameters and petrophysical rock type (`pp.sample("arab_d")`).
 - Spectral gamma ray: the Schlumberger HNGS mnemonics `HTHO` and `HURA` are read as
   thorium and uranium.
-- Guide page "Source rock, geomechanics and seismic" runs each of these on the sample wells.
+- Guide page "Source rock, geomechanics and seismic" runs each of these on the sample wells;
+  tutorial 22 teaches them, and the capabilities gallery has a card for each.
+- The Schlumberger unit label `CFCF` is read as a volume fraction (v/v).
 
 ### Plots
 

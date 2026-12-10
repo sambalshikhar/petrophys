@@ -45,8 +45,8 @@ Two sample wells carry the examples:
 ```{code-cell} python
 import petrophys as pp
 
-well = pp.read(pp.sample("snow_shoe_4-8hg"))
-core = pd.read_csv(pp.sample("snow_shoe_4-8hg_core"))
+well = pp.read(pp.sample("marcellus"))
+core = pd.read_csv(pp.sample("marcellus_core"))
 core[["Depth_ft", "Interval", "TOC_wt%", "Quartz_wt%", "Calcite_wt%", "Pyrite_wt%"]].head(3)
 ```
 
@@ -272,10 +272,11 @@ synthetic
 synthetic.plot(top=2200, bottom=2450)
 ```
 
-The oil-bearing Fensfjord sand, between the gas-oil contact at 2299 m and
-the oil-water contact at 2312 m (completion report), is a low-impedance
-layer: a trough at its top and a peak at its base. The synthetic holds
-primary reflections only, and its time zero is the top of the logs.
+The hydrocarbon-bearing Fensfjord sand at about 2297-2312 m, with gas above
+the gas-oil contact at 2299 m and oil down to the oil-water contact at 2312 m
+(completion report), is a low-impedance layer: a trough at its top and a peak
+at its base. The synthetic holds primary reflections only, and its time zero
+is the top of the logs.
 
 For one interface, `avo_intercept_gradient` gives the intercept and gradient
 of Shuey's (1985) approximation and `avo_class` the class of Rutherford and
@@ -293,10 +294,10 @@ def layer(top, bottom):
     part = logs.loc[top:bottom]
     return 304800 / part["DTC"].median(), 304800 / part["DTS"].median(), part["RHOB"].median()
 
-above, sand = layer(2280, 2296), layer(2299, 2311)
+above, sand = layer(2280, 2296), layer(2297, 2311)
 intercept, gradient = avo_intercept_gradient(*above, *sand)
 print(f"intercept {intercept:+.3f}, gradient {gradient:+.3f}: class {avo_class(intercept, gradient)}")
-pp.avo_plot(*above, *sand, title="35/11-10: top of the Fensfjord oil sand")
+pp.avo_plot(*above, *sand, title="35/11-10: top of the Fensfjord hydrocarbon sand")
 ```
 
 `zoeppritz_pp`, `aki_richards` and `shuey` return the reflection coefficient
@@ -362,7 +363,7 @@ plug's porosity, permeability and petrophysical rock type; it does not give
 the measured points.
 
 ```{code-cell} python
-arab_d = pd.read_excel(pp.sample("rosetta_stone_arab_d"), sheet_name="main")
+arab_d = pd.read_excel(pp.sample("arab_d"), sheet_name="main")
 print(f"{len(arab_d)} plugs, {int((arab_d['BV2'] > 0).sum())} with a second pore system")
 arab_d[["Sample", "Porosity", "Permeability", "Pd1", "G1", "BV1", "Pd2", "G2", "BV2", "PRT"]].head(3)
 ```

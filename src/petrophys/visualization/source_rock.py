@@ -5,7 +5,7 @@ from typing import Any, Optional, Tuple
 import numpy as np
 
 from petrophys.visualization.base import Plot
-from petrophys.visualization.style import _styled_plot
+from petrophys.visualization.style import _legend_below, _styled_plot
 
 _POROSITY_LABEL = {
     "sonic": ("Sonic", "us/ft"),
@@ -92,7 +92,8 @@ def delta_log_r_plot(
     ax.set_xlabel(f"{result.rt_curve} [ohm.m]")
     ax.grid(True, which="both", axis="x", alpha=0.25)
     ax.grid(True, which="major", axis="y", alpha=0.25)
-    ax.legend(fontsize=7, loc="lower left")
+    # Under the axis label, clear of the curves.
+    _legend_below(ax, ncol=2)
 
     # The porosity log's own scale along the top of the overlay track.
     top_axis = ax.twiny()
@@ -124,7 +125,7 @@ def delta_log_r_plot(
         ax_toc.scatter(measured[shown], measured_depth[shown], s=14, color="black", zorder=3, label="measured TOC")
         if shown.any():
             limit = max(limit, float(measured[shown].max()))
-            ax_toc.legend(fontsize=7, loc="lower right")
+            _legend_below(ax_toc)
     ax_toc.set_xlim(0.0, max(1.0, np.ceil(limit * 1.05)))
     ax_toc.set_xlabel("TOC [wt%]")
     ax_toc.grid(True, alpha=0.25)

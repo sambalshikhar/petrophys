@@ -98,8 +98,8 @@ class SourceRock(unittest.TestCase):
     def test_marcellus_well_against_core(self):
         import pandas as pd
 
-        well = pp.read(pp.sample("snow_shoe_4-8hg"))
-        core = pd.read_csv(pp.sample("snow_shoe_4-8hg_core"))
+        well = pp.read(pp.sample("marcellus"))
+        core = pd.read_csv(pp.sample("marcellus_core"))
         depth = core["Depth_ft"].to_numpy() + 7.5                      # core to log depth
         toc = core["TOC_wt%"].to_numpy()
         self.assertEqual(len(core), 93)
@@ -153,7 +153,7 @@ class Brittleness(unittest.TestCase):
         for name in ("YME", "PR", "BRIT", "LAMBDA_RHO", "MU_RHO"):
             self.assertIsNotNone(well.get(name))
         with self.assertRaises(ValueError):
-            brittleness_from_well(pp.read(pp.sample("snow_shoe_4-8hg")), density_curve="RHOZ")   # no shear sonic
+            brittleness_from_well(pp.read(pp.sample("marcellus")), density_curve="RHOZ")   # no shear sonic
 
 
 class PorePressure(unittest.TestCase):
@@ -233,7 +233,7 @@ class Reflectivity(unittest.TestCase):
         self.assertTrue(np.all(np.abs(synthetic.reflectivity) < 1.0))
         self.assertTrue(np.all(np.diff(synthetic.depth_at_time) > 0))
         with self.assertRaises(ValueError):
-            synthetic_from_well(pp.read(pp.sample("snow_shoe_4-8hg")), angles=(0, 20), density_curve="RHOZ")
+            synthetic_from_well(pp.read(pp.sample("marcellus")), angles=(0, 20), density_curve="RHOZ")
 
 
 class MercuryInjection(unittest.TestCase):
@@ -301,7 +301,7 @@ class Thomeer(unittest.TestCase):
     def test_arab_d_rosetta_stone(self):
         import pandas as pd
 
-        table = pd.read_excel(pp.sample("rosetta_stone_arab_d"), sheet_name="main")
+        table = pd.read_excel(pp.sample("arab_d"), sheet_name="main")
         self.assertEqual(len(table), 444)
         ratio = np.log10(thomeer_permeability(table["Pd1"], table["G1"], table["BV1"]) / table["Permeability"])
         self.assertGreater(float((ratio.abs() < np.log10(3)).mean()), 0.7)
@@ -332,7 +332,7 @@ class Plots(unittest.TestCase):
             pp.avo_plot(3048.0, 1244.0, 2.40, 2438.0, 1625.0, 2.14),
             pp.pore_throat_plot(read_capillary_pressure(pp.sample("costa_core_pc"))),
             pp.relative_permeability_plot(burdine_relative_permeability([10, 20, 40, 80, 160], [1, 0.7, 0.4, 0.25, 0.2])),
-            source_rock_from_well(pp.read(pp.sample("snow_shoe_4-8hg")), lom=10, baseline=(8380, 8460),
+            source_rock_from_well(pp.read(pp.sample("marcellus")), lom=10, baseline=(8380, 8460),
                                   rt_curve="RT_HRLT").plot(top=8360, bottom=8790),
         ]
         depth = np.linspace(500.0, 3000.0, 200)

@@ -20,7 +20,7 @@ Repository licensing does not establish missing acquisition provenance.
 | `phillips_cmr_core` | `RSWC_CMR.csv` | 56 rows with CMR summaries, Kair, Cpor and depth | Core/NMR permeability calibration in this source example. These are not core measurements for the 51-row bin example or Daydream. |
 | `phillips_gulfcoast_nmr` | `GulfCoast_NMR.xlsx` | 2,001 rows and 15 conventional/NMR columns on Sheet1 | Combined shaly-sand inputs. MPHI/MBVI are scalar curves, not bins. Preserve and mask the -999.25 null sentinel. |
 | `costa_core_pc` | `data/Costa_core_data.xlsx` | 11,055 rows, 110 sample IDs, PcHg, PcOB, Sw, porosity and permeability | Craig's processed COSTA HPMI table. No plug-to-well/depth mapping, FWL or complete fluid/pressure-unit metadata is supplied in this workbook. |
-| `rosetta_stone_arab_d` | `data/RosettaStone_Arab_D.xlsx` | 444 plugs of the Arab D limestone, Ghawar field: porosity, permeability, fitted Thomeer parameters of up to two pore systems (`Pd1`, `G1`, `BV1`, `Pd2`, `G2`, `BV2`), the mode of the first system, rock-quality indices and the petrophysical rock type `PRT` | The "Rosetta Stone" calibration table of Clerke et al. (2008), as distributed by Craig Phillips. It holds fitted parameters, not the measured capillary-pressure points, and no well or depth. A plug with one pore system has `BV2` = 0. `capillary_pressure_from_thomeer` rebuilds the curves the parameters describe. |
+| `arab_d` | `data/RosettaStone_Arab_D.xlsx` | 444 plugs of the Arab D limestone, Ghawar field: porosity, permeability, fitted Thomeer parameters of up to two pore systems (`Pd1`, `G1`, `BV1`, `Pd2`, `G2`, `BV2`), the mode of the first system, rock-quality indices and the petrophysical rock type `PRT` | The "Rosetta Stone" calibration table of Clerke et al. (2008), as distributed by Craig Phillips. It holds fitted parameters, not the measured capillary-pressure points, and no well or depth. A plug with one pore system has `BV2` = 0. `capillary_pressure_from_thomeer` rebuilds the curves the parameters describe. |
 | `costa_thomeer_fits` | `data/Thomeer_results_final.xlsx` | 109 sample IDs and fitted Thomeer parameters | Reference fitted results, not independent measurements. Sample 104 is absent; join by Sample rather than row position. |
 
 ## Load the T2-bin example
@@ -72,7 +72,7 @@ core = pd.read_csv(pp.sample("phillips_cmr_core"))
 pc = pd.read_excel(pp.sample("costa_core_pc"), sheet_name="Sheet1")
 plug = pc.loc[pc["Sample"] == 50, ["PcHg", "Sw", "Porosity", "Perm"]]
 fits = pd.read_excel(pp.sample("costa_thomeer_fits"))
-arab_d = pd.read_excel(pp.sample("rosetta_stone_arab_d"), sheet_name="main")
+arab_d = pd.read_excel(pp.sample("arab_d"), sheet_name="main")
 ```
 
 The Arab D table is the calibration set of Clerke, E.A., Mueller, H.W.,

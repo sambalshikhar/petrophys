@@ -5,7 +5,7 @@ from typing import Any, Optional, Sequence, Tuple
 import numpy as np
 
 from petrophys.visualization.base import Plot
-from petrophys.visualization.style import _styled_plot
+from petrophys.visualization.style import _legend_below, _styled_plot
 
 #: Pressure per g/cc of density per depth unit (as in the pore-pressure module).
 _GRADIENT = {
@@ -158,8 +158,7 @@ def drilling_window_plot(
     ax.set_ylabel(f"TVD below the rig floor [{depth_unit}]")
     ax.grid(True, alpha=0.25)
     ax.set_title(title if title is not None else "Drilling window")
-    # The legend sits under the plot, clear of the curves.
-    handles, labels = ax.get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", ncol=4, fontsize=7, frameon=False)
-    fig.tight_layout(rect=(0.0, 0.03 + 0.022 * ((len(labels) + 3) // 4), 1.0, 1.0))
+    # The legend sits under the axis label, clear of the curves.
+    _legend_below(ax, ncol=4 if figsize[0] >= 6 else 2)
+    fig.tight_layout()
     return Plot(fig, ax)

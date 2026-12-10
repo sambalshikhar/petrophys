@@ -96,7 +96,7 @@
       "purpose": "Craig's fitted Thomeer parameters for 109 sample IDs; sample 104 absent."
     },
     {
-      "path": "phillips/rosetta_stone_arab_d.xlsx",
+      "path": "phillips/arab_d.xlsx",
       "source": "rosetta_stone",
       "upstream_path": "data/RosettaStone_Arab_D.xlsx",
       "upstream_git_blob_sha1": "e0e6801a4a43516e4cc3effec6d30d14952cb8f5",

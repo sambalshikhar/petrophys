@@ -61,9 +61,9 @@ WELL_NOTES: Dict[str, str] = {
     "15_9-14": "vendor lithology; mineral-solver example",
     "16_7-1": "Zechstein halite section beyond the resistivity tool range; no neutron or PEF",
     "1046123714": "bundled formation tops",
-    "snow_shoe_4-8hg": (
+    "marcellus": (
         "organic-rich shale: Marcellus Shale, cored 8560-8744 ft, with core TOC and XRD mineralogy in "
-        "snow_shoe_4-8hg_core; source-rock (TOC) and brittleness example"
+        "marcellus_core; source-rock (TOC) and brittleness example"
     ),
 }
 

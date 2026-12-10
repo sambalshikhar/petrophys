@@ -59,7 +59,7 @@ def synthetic_plot(
 
     fig, (ax_ai, ax) = plt.subplots(1, 2, figsize=figsize, sharey=True, gridspec_kw={"width_ratios": [1.0, 3.0]})
     ax_ai.plot(np.asarray(result.impedance, dtype=float)[shown], t, color="black", linewidth=0.8)
-    ax_ai.set_xlabel("Acoustic impedance\n[g/cc.km/s]")
+    ax_ai.set_xlabel("Impedance\n[g/cc.km/s]")
     ax_ai.set_ylabel("Two-way time below the top of the logs [s]")
     ax_ai.grid(True, alpha=0.25)
     for column, angle in enumerate(angles):

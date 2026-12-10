@@ -213,6 +213,72 @@ The free-water level of 35/11-13 from its MDT station pressures, with no fluid l
 :::
 ::::
 
+### Source rock, geomechanics and seismic
+
+::::{grid} 1 1 2 2
+:gutter: 3
+
+:::{grid-item-card} TOC from logs
+```{glue:figure} cap_toc
+```
+The sonic overlaid on resistivity through the Marcellus Shale (ΔlogR), and the TOC it gives beside 93 core measurements.
+
+`source_rock_from_well(well, lom=..., baseline=(top, bottom))` · `fit_toc_density(rhob, toc)`
++++
+{doc}`Tutorial 22: source rock, geomechanics and seismic <tutorials/part_b/22_source_rock_geomechanics_seismic>`
+:::
+
+:::{grid-item-card} Brittleness
+```{glue:figure} cap_brittleness
+```
+Young's modulus against Poisson's ratio of 35/11-10 from its compressional and shear sonic, with lines of equal Rickman brittleness.
+
+`brittleness_from_well(well)` · `mineral_brittleness(quartz, clay, ...)`
++++
+{doc}`Tutorial 22: source rock, geomechanics and seismic <tutorials/part_b/22_source_rock_geomechanics_seismic>`
+:::
+
+:::{grid-item-card} Drilling window
+```{glue:figure} cap_window
+```
+35/11-10: pore pressure from shale velocity (Bowers), fracture pressure calibrated to the leak-off test, the mud weight used and the measured MDT pressures.
+
+`bowers_pore_pressure(...)` · `fracture_pressure(...)` · `pp.drilling_window_plot(...)`
++++
+{doc}`Tutorial 22: source rock, geomechanics and seismic <tutorials/part_b/22_source_rock_geomechanics_seismic>`
+:::
+
+:::{grid-item-card} Synthetic seismogram
+```{glue:figure} cap_synthetic
+```
+An angle gather from the logs of 35/11-10: the Fensfjord hydrocarbon sand is the trough and peak near 2300 m.
+
+`synthetic_from_well(well, angles=range(0, 45, 5))`
++++
+{doc}`Tutorial 22: source rock, geomechanics and seismic <tutorials/part_b/22_source_rock_geomechanics_seismic>`
+:::
+
+:::{grid-item-card} AVO
+```{glue:figure} cap_avo
+```
+The reflection at the top of that sand against the angle of incidence, exact and by Shuey's two terms, with its intercept, gradient and class.
+
+`avo_intercept_gradient(...)` · `avo_class(intercept, gradient)` · `pp.avo_plot(...)`
++++
+{doc}`Tutorial 22: source rock, geomechanics and seismic <tutorials/part_b/22_source_rock_geomechanics_seismic>`
+:::
+
+:::{grid-item-card} Pore throats
+```{glue:figure} cap_throats
+```
+Pore-throat size distributions of the 110 COSTA plugs from mercury injection, coloured by permeability.
+
+`pp.pore_throat_plot(plugs)` · `plugs.permeability_estimates()` · `thomeer_permeability(pd, g, bv)`
++++
+{doc}`Tutorial 22: source rock, geomechanics and seismic <tutorials/part_b/22_source_rock_geomechanics_seismic>`
+:::
+::::
+
 Borehole images (FMI) are oriented, equalized and displayed from DLIS or LAS arrays; they need `petrophys[dlis]` and a 112 MB file, so they are shown in {doc}`Tutorial 16 <tutorials/part_b/16_borehole_image_fmi>` and not built here.
 
 ## What Petrophys does not do
@@ -328,6 +394,68 @@ stations.append_curve("USE_FIT", (stations["QC"] == 0).astype(int))
 pressures = read_formation_pressure(stations)
 thumb("cap_height", pp.contact_plot(pressures, pressures.infer_contacts(), figsize=THUMB,
                                    title="35/11-13 MDT pressures"))
+```
+
+```{code-cell} python
+---
+tags: [hide-input]
+mystnb:
+  code_prompt_show: "Show the code: TOC, brittleness, drilling window, seismic and pore throats"
+  code_prompt_hide: "Hide the code: TOC, brittleness, drilling window, seismic and pore throats"
+---
+import numpy as np
+import pandas as pd
+
+from petrophys.interpretation.geochemistry import source_rock_from_well
+from petrophys.interpretation.pore_pressure import (bowers_pore_pressure, fit_bowers, fracture_pressure,
+                                                    hydrostatic_pressure, overburden_pressure,
+                                                    stress_ratio_from_leak_off)
+from petrophys.interpretation.rock_physics import brittleness_from_well, synthetic_from_well
+from petrophys.interpretation.saturation.height import read_capillary_pressure
+
+# TOC: the Marcellus Shale well, its core moved 7 ft down onto log depth.
+shale_well = pp.read(pp.sample("marcellus"))
+toc_core = pd.read_csv(pp.sample("marcellus_core"))
+source = source_rock_from_well(shale_well, lom=10, baseline=(8380, 8460), toc_background=0.8)
+thumb("cap_toc", source.plot(core_depth=toc_core["Depth_ft"] + 7.0, core_toc=toc_core["TOC_wt%"], top=8500,
+                             bottom=8790, title="Marcellus delta log R", figsize=LOG_THUMB))
+
+north_sea = pp.read(pp.sample("35_11-10"))
+thumb("cap_brittleness", brittleness_from_well(north_sea).plot(title="35/11-10 brittleness", figsize=THUMB))
+
+# Drilling window: rig floor 22 m above sea level, 353.5 m of water, leak-off 1.68 g/cc at 1161 m.
+tvd, dtc = north_sea.depth, north_sea["DTC"].data
+overburden = overburden_pressure(tvd, north_sea["RHOB"].data, water_depth=353.5, air_gap=22.0,
+                                 density_above_log=1.95)
+hydrostatic = hydrostatic_pressure(tvd, air_gap=22.0)
+shale = (north_sea["GR"].data > 90) & np.isfinite(dtc)
+a, b, _ = fit_bowers(dtc[shale], (overburden - hydrostatic)[shale])
+pore = bowers_pore_pressure(overburden, np.where(shale, dtc, np.nan), a=a, b=b)
+pore = pd.Series(pore).rolling(401, center=True, min_periods=50).median().to_numpy()
+ratio = stress_ratio_from_leak_off(1.68 * 0.0980665 * 1161.0, np.interp(1161.0, tvd, overburden),
+                                   np.interp(1161.0, tvd, hydrostatic))
+stations = lasio.read(pp.sample("35_11_10_mdt")).df().reset_index().query("QC == 0")
+thumb("cap_window", pp.drilling_window_plot(
+    tvd, overburden, pore, hydrostatic=hydrostatic,
+    fracture_pressure=fracture_pressure(overburden, hydrostatic, stress_ratio=min(ratio, 1.0)),
+    mud_weight=[(1152, 1.25), (1906, 1.25), (2078, 1.26), (2362, 1.25), (2950, 1.25)], leak_off=[(1161.0, 1.68)],
+    measured=np.column_stack([stations["DEPT"] + 22.0, stations["PRES"]]), top=1100,
+    title="35/11-10 drilling window", figsize=LOG_THUMB))
+
+thumb("cap_synthetic", synthetic_from_well(north_sea, angles=range(0, 45, 5)).plot(
+    top=2200, bottom=2450, title="35/11-10 synthetic", figsize=LOG_THUMB))
+
+logs = north_sea.to_dataframe().set_index("DEPTH")
+
+
+def layer(top, bottom):
+    part = logs.loc[top:bottom]      # median P velocity, S velocity (m/s) and density (g/cc)
+    return 304800 / part["DTC"].median(), 304800 / part["DTS"].median(), part["RHOB"].median()
+
+
+thumb("cap_avo", pp.avo_plot(*layer(2280, 2296), *layer(2297, 2311), title="Top Fensfjord sand", figsize=THUMB))
+thumb("cap_throats", pp.pore_throat_plot(read_capillary_pressure(pp.sample("costa_core_pc")),
+                                         title="COSTA pore throats", figsize=THUMB))
 ```
 
 ## Next

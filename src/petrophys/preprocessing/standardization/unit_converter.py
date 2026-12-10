@@ -123,6 +123,7 @@ UNIT_SPELLINGS = {
     "µs/m": "μs/m",
     "µs/ft": "μs/ft",
     "ft3/ft3": "v/v",
+    "cfcf": "v/v",
     "dec": "v/v",
     "frac": "v/v",
     "fraction": "v/v",

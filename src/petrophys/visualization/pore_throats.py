@@ -64,7 +64,7 @@ def pore_throat_plot(
     ceiling = float(np.percentile([float(np.max(density)) for density in values], 97.0))
     ax.set_xscale("log")
     ax.set_xlabel("Pore-throat radius [um]")
-    ax.set_ylabel("Mercury saturation per decade of radius, dS/dlog10(r)")
+    ax.set_ylabel("Mercury saturation per\ndecade of radius, dS/dlog10(r)")
     # One pressure step that takes in much of a plug's pore space is a spike far above the rest:
     # the axis ends just above the 97th percentile of the plugs' peaks and such a spike runs off it.
     ax.set_ylim(0.0, 1.15 * ceiling)
