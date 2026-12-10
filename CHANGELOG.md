@@ -36,7 +36,10 @@ Release notes for Petrophys: what each version of the library does.
   `CapillaryPressureData.permeability_estimates`; `burdine_relative_permeability`, the
   drainage relative permeabilities of Burdine (1953); and `fit_pore_throat_modes`, one or
   two Gaussian (Xu and Torres-Verdin, 2013) or generalized-extreme-value modes fitted to a
-  plug's pore-throat distribution.
+  plug's pore-throat distribution. For tables of fitted Thomeer parameters:
+  `thomeer_bulk_volume`, the hyperbola of one or several pore systems (Thomeer, 1960);
+  `thomeer_permeability` (Thomeer, 1983); and `capillary_pressure_from_thomeer`, which
+  rebuilds the curves the parameters describe.
 - Plots: `pp.delta_log_r_plot`, `pp.brittleness_plot`, `pp.drilling_window_plot`
   (pore pressure, fracture pressure and overburden as equivalent mud weight, with mud
   weights, leak-off tests and measured pressures), `pp.synthetic_plot`, `pp.avo_plot`,
@@ -44,7 +47,9 @@ Release notes for Petrophys: what each version of the library does.
 - Sample data: the Marcellus Shale well Snow Shoe 4-8HG with 93 core samples of TOC,
   pyrolysis and X-ray diffraction mineralogy (`pp.sample("snow_shoe_4-8hg")`,
   `"snow_shoe_4-8hg_core"`; U.S. Geological Survey data release, CC0), and the GeoLink well
-  35/11-10 with compressional and shear sonic (`pp.sample("35_11-10")`).
+  35/11-10 with compressional and shear sonic (`pp.sample("35_11-10")`); and the Arab D
+  "Rosetta Stone" table of Clerke et al. (2008), 444 plugs with porosity, permeability,
+  Thomeer parameters and petrophysical rock type (`pp.sample("rosetta_stone_arab_d")`).
 - Spectral gamma ray: the Schlumberger HNGS mnemonics `HTHO` and `HURA` are read as
   thorium and uranium.
 - Guide page "Source rock, geomechanics and seismic" runs each of these on the sample wells.

@@ -26,6 +26,12 @@
       "commit": "b2bf2df1e6a6b24c9187e3a982b975790a49108b",
       "repository_license": "MIT",
       "license_file": "phillips/LICENSE-Craig-2022.txt"
+    },
+    "rosetta_stone": {
+      "repository": "https://github.com/Philliec459/NEW-Carbonate-Characterization-Workflow-Jupiter-Notebook-Modules-with-Clerke-Arab-D-Calibration-Data",
+      "commit": "c19e1aeaae125a84a453bac415be47605df0aa9d",
+      "repository_license": "MIT",
+      "license_file": "phillips/LICENSE-Craig-2021.txt"
     }
   },
   "files": [
@@ -88,6 +94,16 @@
       "bytes": 24738,
       "modification": "filename only",
       "purpose": "Craig's fitted Thomeer parameters for 109 sample IDs; sample 104 absent."
+    },
+    {
+      "path": "phillips/rosetta_stone_arab_d.xlsx",
+      "source": "rosetta_stone",
+      "upstream_path": "data/RosettaStone_Arab_D.xlsx",
+      "upstream_git_blob_sha1": "e0e6801a4a43516e4cc3effec6d30d14952cb8f5",
+      "sha256": "79d02ce9f11ea8c2ed0462f4f216380ce8ffece57154fc7820884e0da6faef3d",
+      "bytes": 230247,
+      "modification": "filename only",
+      "purpose": "Arab D 'Rosetta Stone' calibration table of Clerke et al. (2008): 444 plugs with porosity, permeability, fitted Thomeer parameters of up to two pore systems and petrophysical rock type; no measured capillary-pressure points, wells or depths."
     },
     {
       "path": "phillips/LICENSE-Craig-2022.txt",

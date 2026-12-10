@@ -186,6 +186,65 @@ def fit_thomeer(pc_psi: Any, bv_percent: Any) -> Dict[str, float]:
     return {"Pd": pd, "G": g, "BV_INF": bv_inf, "R2": r2}
 
 
+#: ``(coefficient, exponent of G, exponent of BV/Pd)`` of Thomeer's (1983) air permeability.
+THOMEER_PERMEABILITY_COEFFICIENTS: Tuple[float, float, float] = (3.8068, -1.3334, 2.0)
+
+
+def thomeer_bulk_volume(pc_psi: Any, pd: Any, g: Any, bv_inf: Any) -> np.ndarray:
+    """Mercury bulk volume (% of bulk) at a capillary pressure, by Thomeer's (1960) hyperbola.
+
+    ``BV = BV_inf * exp(-G / log10(Pc / Pd))`` above the entry pressure ``Pd``
+    and zero up to it. A rock with several pore systems is the sum of one
+    hyperbola per system: give ``pd``, ``g`` and ``bv_inf`` as sequences of
+    equal length, largest pores (lowest ``Pd``) first. A system whose
+    ``bv_inf`` is zero or missing adds nothing.
+
+    Parameters
+    ----------
+    pc_psi : array-like
+        Mercury capillary pressure, psi.
+    pd : float or sequence of float
+        Entry (displacement) pressure of each pore system, psi.
+    g : float or sequence of float
+        Pore geometrical factor of each system.
+    bv_inf : float or sequence of float
+        Bulk volume each system holds at infinite pressure, % of bulk.
+    """
+    pressure = np.asarray(getattr(pc_psi, "data", pc_psi), dtype=float)
+    entries, factors, volumes = (np.atleast_1d(np.asarray(v, dtype=float)) for v in (pd, g, bv_inf))
+    if not (entries.shape == factors.shape == volumes.shape) or entries.ndim != 1:
+        raise ValueError("pd, g and bv_inf must each hold one value per pore system")
+    total = np.zeros(pressure.shape, dtype=float)
+    for entry, factor, volume in zip(entries, factors, volumes):
+        if not (np.isfinite(volume) and volume > 0):
+            continue
+        if not (np.isfinite(entry) and entry > 0 and np.isfinite(factor) and factor > 0):
+            raise ValueError("A pore system with a bulk volume needs a positive pd and g")
+        total = total + _thomeer_bv(np.where(np.isfinite(pressure), pressure, 0.0), float(entry), float(factor),
+                                    float(volume))
+    return np.where(np.isfinite(pressure), total, np.nan)
+
+
+def thomeer_permeability(pd: Any, g: Any, bv_inf: Any) -> Any:
+    """Air permeability (mD) from Thomeer parameters (Thomeer, 1983).
+
+    ``k = 3.8068 * G**-1.3334 * (BV_inf / Pd)**2`` with ``Pd`` the mercury-air
+    entry pressure in psi, ``G`` the pore geometrical factor and ``BV_inf``
+    the bulk volume at infinite pressure in percent of bulk. In a rock with
+    several pore systems the first, largest-pore system carries the flow:
+    give its parameters.
+
+    Returns NaN where a parameter is missing or not positive.
+    """
+    coefficient, g_exponent, ratio_exponent = THOMEER_PERMEABILITY_COEFFICIENTS
+    entry, factor, volume = np.broadcast_arrays(*(np.asarray(getattr(v, "data", v), dtype=float)
+                                                  for v in (pd, g, bv_inf)))
+    valid = (entry > 0) & (factor > 0) & (volume > 0)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        result = np.where(valid, coefficient * factor ** g_exponent * (volume / entry) ** ratio_exponent, np.nan)
+    return float(result) if result.ndim == 0 else result
+
+
 @dataclass
 class CapillaryPressureData:
     """Plug capillary-pressure curves: a row per measured point.
@@ -448,6 +507,70 @@ def read_capillary_pressure(
     return CapillaryPressureData(table=table, system=system,
                                  ift=lab_ift if ift is None else float(ift),
                                  theta=lab_theta if theta is None else float(theta))
+
+
+def capillary_pressure_from_thomeer(
+    samples: "pd.DataFrame",
+    *,
+    sample: str = "Sample",
+    porosity: str = "Porosity",
+    permeability: str = "Permeability",
+    systems: Sequence[Sequence[str]] = (("Pd1", "G1", "BV1"), ("Pd2", "G2", "BV2")),
+    pressures: Optional[Any] = None,
+) -> CapillaryPressureData:
+    """Air-mercury capillary-pressure curves rebuilt from a table of Thomeer parameters.
+
+    For a table that reports fitted Thomeer parameters in place of the
+    measured points, as the Arab D "Rosetta Stone" of Clerke et al. (2008)
+    does. Each plug's curve is the sum of its pore systems' hyperbolas
+    (:func:`thomeer_bulk_volume`) on a common pressure grid, turned into
+    wetting-phase saturation with the plug's porosity. The curves are the
+    model the parameters describe, not laboratory points: anything computed
+    from them inherits the fit.
+
+    Parameters
+    ----------
+    samples : pandas.DataFrame
+        One row per plug.
+    sample, porosity, permeability : str
+        Columns holding the plug name, porosity (v/v, or percent) and
+        permeability (mD).
+    systems : sequence of (str, str, str)
+        For each pore system, the columns holding its entry pressure (psi),
+        pore geometrical factor and bulk volume at infinite pressure (% of
+        bulk), largest pores first. A system with zero bulk volume is absent.
+    pressures : array-like, optional
+        Pressure grid, psi; 60 points from 0.5 to 60000 psi, evenly spaced in
+        the logarithm, by default.
+    """
+    import pandas as pd
+
+    names = [sample, porosity, permeability] + [column for system in systems for column in system]
+    missing = [name for name in names if name not in samples.columns]
+    if missing:
+        raise ValueError(f"The table has no column {missing[0]!r}; its columns are {list(samples.columns)}")
+    if any(len(system) != 3 for system in systems):
+        raise ValueError("Each pore system is three columns: entry pressure, G and bulk volume")
+    grid = np.logspace(np.log10(0.5), np.log10(60000.0), 60) if pressures is None else np.asarray(pressures, float)
+    if grid.ndim != 1 or grid.size < 5 or np.any(~np.isfinite(grid)) or np.any(grid <= 0):
+        raise ValueError("pressures must be at least 5 positive pressures in psi")
+    phi = _fraction(samples[porosity].to_numpy(dtype=float))
+    frames = []
+    for values, plug_porosity in zip(samples.to_dict("records"), phi):
+        if not (np.isfinite(plug_porosity) and plug_porosity > 0):
+            continue
+        entries = [values[system[0]] for system in systems]
+        factors = [values[system[1]] for system in systems]
+        volumes = [values[system[2]] for system in systems]
+        volume = thomeer_bulk_volume(grid, entries, factors, volumes)
+        frames.append(pd.DataFrame({
+            "SAMPLE": values[sample], "PC": grid,
+            "SW": np.clip(1.0 - volume / (100.0 * plug_porosity), 0.0, 1.0),
+            "POROSITY": plug_porosity, "PERMEABILITY": float(values[permeability]),
+        }))
+    if not frames:
+        raise ValueError("No plug in the table has a positive porosity")
+    return CapillaryPressureData(pd.concat(frames, ignore_index=True), "air_mercury", *FLUID_SYSTEMS["air_mercury"])
 
 
 def fit_j_function_from_core(

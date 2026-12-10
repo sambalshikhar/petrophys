@@ -48,7 +48,7 @@ alongside the source copies. Preserve the underlying COSTA attribution too.
 
 Files: `src/petrophys/datasets/phillips/`.
 
-Six data files are copied without content changes from E. Craig Phillips
+Seven data files are copied without content changes from E. Craig Phillips
 ([Philliec459](https://github.com/Philliec459)), under descriptive filenames:
 
 - [NMR bin example](https://github.com/Philliec459/NMR-Echo-Train-Inversion-to-created-a-typical-NMR-log):
@@ -59,6 +59,14 @@ Six data files are copied without content changes from E. Craig Phillips
   `GulfCoast_NMR.xlsx`.
 - The COSTA workflow repository above: `Costa_core_data.xlsx` and
   `Thomeer_results_final.xlsx`; underlying COSTA attribution remains applicable.
+- [Arab D calibration data](https://github.com/Philliec459/NEW-Carbonate-Characterization-Workflow-Jupiter-Notebook-Modules-with-Clerke-Arab-D-Calibration-Data):
+  `RosettaStone_Arab_D.xlsx`, the Thomeer-parameter table of Clerke, E.A.,
+  Mueller, H.W., Phillips, E.C., Eyvazzadeh, R.Y., Jones, D.H., Ramamoorthy, R.
+  and Srivastava, A. (2008), Application of Thomeer Hyperbolas to decode the pore
+  systems, facies and reservoir properties of the Upper Jurassic Arab D
+  Limestone, Ghawar field, Saudi Arabia: A "Rosetta Stone" approach, *GeoArabia*
+  13(4), 113-160. The repository's MIT notice is the only terms stated upstream;
+  terms of the underlying core measurements are not stated there.
 
 Each source repository publishes an MIT notice. Copies of the original notices
 (copyright 2021 and 2022) are included as `LICENSE-Craig-2021.txt` and

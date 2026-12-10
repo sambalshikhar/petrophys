@@ -2928,6 +2928,25 @@ DECLARATIONS.update({
         porosity=value(unit="v/v"),
         fluid=choice("air", "brine"),
     ),
+    "petrophys.interpretation.saturation.height.scal.capillary_pressure_from_thomeer": fn(
+        samples=object_(),
+        sample=text(),
+        porosity=text(),
+        permeability=text(),
+        systems=object_(),
+        pressures=values(unit="psi"),
+    ),
+    "petrophys.interpretation.saturation.height.scal.thomeer_bulk_volume": fn(
+        pc_psi=curve(unit="psi"),
+        pd=values(unit="psi"),
+        g=values(),
+        bv_inf=values(unit="%"),
+    ),
+    "petrophys.interpretation.saturation.height.scal.thomeer_permeability": fn(
+        pd=curve(unit="psi"),
+        g=curve(),
+        bv_inf=curve(unit="%"),
+    ),
     # Plots
     "petrophys.visualization.brittleness.brittleness_plot": fn(
         result=object_(),

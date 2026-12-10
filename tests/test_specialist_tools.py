@@ -42,12 +42,16 @@ from petrophys.interpretation.rock_physics import (
 )
 from petrophys.interpretation.saturation.height import (
     burdine_relative_permeability,
+    capillary_pressure_from_thomeer,
     fit_pore_throat_modes,
+    fit_thomeer,
     pore_throat_distribution,
     pore_throat_radius,
     purcell_permeability,
     read_capillary_pressure,
     swanson_permeability,
+    thomeer_bulk_volume,
+    thomeer_permeability,
 )
 
 
@@ -279,6 +283,41 @@ class MercuryInjection(unittest.TestCase):
         self.assertEqual(len(modes.table), 2)
         self.assertLessEqual(float(modes.table["FRACTION"].sum()), 1.0 + 1e-6)
         self.assertLess(modes.rms, 0.05)
+
+
+class Thomeer(unittest.TestCase):
+    def test_hyperbola_and_permeability(self):
+        # One system: BV = BV_inf * exp(-G / log10(Pc / Pd)); two systems add.
+        volume = thomeer_bulk_volume([1.0, 10.0, 100.0, 1000.0], [5.0, 200.0], [0.3, 0.2], [15.0, 5.0])
+        expected = [0.0, 15 * np.exp(-0.3 / np.log10(2.0)), 15 * np.exp(-0.3 / np.log10(20.0)),
+                    15 * np.exp(-0.3 / np.log10(200.0)) + 5 * np.exp(-0.2 / np.log10(5.0))]
+        np.testing.assert_allclose(volume, expected, rtol=1e-12)
+        np.testing.assert_allclose(thomeer_bulk_volume([10.0, 100.0], 5.0, 0.3, 15.0), expected[1:3], rtol=1e-12)
+        self.assertAlmostEqual(thomeer_permeability(10.0, 0.2, 20.0), 3.8068 * 0.2 ** -1.3334 * 4.0)
+        self.assertTrue(np.isnan(thomeer_permeability(0.0, 0.2, 20.0)))
+        with self.assertRaises(ValueError):
+            thomeer_bulk_volume([10.0], [5.0, 200.0], [0.3], [15.0, 5.0])
+
+    def test_arab_d_rosetta_stone(self):
+        import pandas as pd
+
+        table = pd.read_excel(pp.sample("rosetta_stone_arab_d"), sheet_name="main")
+        self.assertEqual(len(table), 444)
+        ratio = np.log10(thomeer_permeability(table["Pd1"], table["G1"], table["BV1"]) / table["Permeability"])
+        self.assertGreater(float((ratio.abs() < np.log10(3)).mean()), 0.7)
+        self.assertGreater(np.corrcoef(ratio + np.log10(table["Permeability"]), np.log10(table["Permeability"]))[0, 1],
+                           0.95)
+        curves = capillary_pressure_from_thomeer(table)
+        self.assertEqual(curves.n_samples, 444)
+        self.assertEqual(curves.system, "air_mercury")
+        # The first plug has one pore system: fitting its rebuilt curve returns the tabulated parameters.
+        plug = curves.table[curves.table["SAMPLE"] == 1]
+        fit = fit_thomeer(plug["PC"], 100.0 * plug["POROSITY"] * (1.0 - plug["SW"]))
+        self.assertAlmostEqual(fit["Pd"], 1.29, places=2)
+        self.assertAlmostEqual(fit["G"], 0.49, places=2)
+        self.assertAlmostEqual(fit["BV_INF"], 25.81, places=1)
+        with self.assertRaises(ValueError):
+            capillary_pressure_from_thomeer(table, porosity="PHI")
 
 
 class Plots(unittest.TestCase):

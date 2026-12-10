@@ -353,11 +353,52 @@ pp.relative_permeability_plot(burdine_relative_permeability(plug["PC"], plug["SW
                               wetting="air", non_wetting="mercury")
 ```
 
+**A table of Thomeer parameters: the Arab D "Rosetta Stone".** Clerke et al.
+(2008) characterised 444 plugs of the Arab D limestone of Ghawar field by
+fitting each mercury-injection curve with Thomeer hyperbolas, one per pore
+system: an entry pressure `Pd`, a pore geometrical factor `G` and the bulk
+volume `BV` the system holds. The table gives those parameters with each
+plug's porosity, permeability and petrophysical rock type; it does not give
+the measured points.
+
+```{code-cell} python
+arab_d = pd.read_excel(pp.sample("rosetta_stone_arab_d"), sheet_name="main")
+print(f"{len(arab_d)} plugs, {int((arab_d['BV2'] > 0).sum())} with a second pore system")
+arab_d[["Sample", "Porosity", "Permeability", "Pd1", "G1", "BV1", "Pd2", "G2", "BV2", "PRT"]].head(3)
+```
+
+Thomeer's (1983) permeability uses the parameters of the first,
+largest-pore system, ``k = 3.8068 * G**-1.3334 * (BV / Pd)**2``. Against the
+measured permeability of the plugs:
+
+```{code-cell} python
+from petrophys.interpretation.saturation.height import thomeer_permeability
+
+decades = np.log10(thomeer_permeability(arab_d["Pd1"], arab_d["G1"], arab_d["BV1"]) / arab_d["Permeability"])
+print(f"median ratio to measured {10 ** decades.median():.2f}; within a factor of 3 for "
+      f"{100 * (decades.abs() < np.log10(3)).mean():.0f}% of the plugs; correlation of the logarithms "
+      f"{np.corrcoef(decades + np.log10(arab_d['Permeability']), np.log10(arab_d['Permeability']))[0, 1]:.2f}")
+```
+
+`capillary_pressure_from_thomeer` rebuilds each plug's curve from its
+parameters, so the same displays and estimates apply. The curves are the
+model the parameters describe, not laboratory points. Two plugs of the most
+common rock type, `M_1`, a macro-pore system with a finer one beside it:
+
+```{code-cell} python
+from petrophys.interpretation.saturation.height import capillary_pressure_from_thomeer
+
+rebuilt = capillary_pressure_from_thomeer(arab_d)
+bimodal = arab_d[arab_d["PRT"].astype(str) == "M_1"].nlargest(2, "BV2")["Sample"]
+pp.pore_throat_plot(rebuilt, samples=bimodal, title="Arab D, two M_1 plugs (from Thomeer parameters)")
+```
+
 ## References
 
 - Bowers, G.L. (1995). Pore pressure estimation from velocity data: accounting for overpressure mechanisms besides undercompaction. *SPE Drilling & Completion* 10(2), 89-95.
 - Burdine, N.T. (1953). Relative permeability calculations from pore size distribution data. *Journal of Petroleum Technology* 5(3), 71-78.
 - Castagna, J.P. and Swan, H.W. (1997). Principles of AVO crossplotting. *The Leading Edge* 16(4), 337-344.
+- Clerke, E.A., Mueller, H.W., Phillips, E.C., Eyvazzadeh, R.Y., Jones, D.H., Ramamoorthy, R. and Srivastava, A. (2008). Application of Thomeer Hyperbolas to decode the pore systems, facies and reservoir properties of the Upper Jurassic Arab D Limestone, Ghawar field, Saudi Arabia: A "Rosetta Stone" approach. *GeoArabia* 13(4), 113-160.
 - Eaton, B.A. (1969). Fracture gradient prediction and its application in oilfield operations. *Journal of Petroleum Technology* 21(10), 1353-1360.
 - Fertl, W.H. and Chilingar, G.V. (1988). Total organic carbon content determined from well logs. *SPE Formation Evaluation* 3(2), 407-419.
 - Flaum, J.A. and Birdwell, J.E. (2025). Wireline geophysical logs, bulk geochemistry, and mineralogical data for the Devonian Marcellus Shale interval in the Enerplus Snow Shoe 4-8HG wellbore and core, Centre County, Pennsylvania. U.S. Geological Survey data release, <https://doi.org/10.5066/P14MHAZT>.
@@ -374,6 +415,8 @@ pp.relative_permeability_plot(burdine_relative_permeability(plug["PC"], plug["SW
 - Schmoker, J.W. and Hester, T.C. (1983). Organic carbon in Bakken Formation, United States portion of Williston Basin. *AAPG Bulletin* 67(12), 2165-2174.
 - Shuey, R.T. (1985). A simplification of the Zoeppritz equations. *Geophysics* 50(4), 609-614.
 - Swanson, B.F. (1981). A simple correlation between permeabilities and mercury capillary pressures. *Journal of Petroleum Technology* 33(12), 2498-2504.
+- Thomeer, J.H.M. (1960). Introduction of a pore geometrical factor defined by the capillary pressure curve. *Journal of Petroleum Technology* 12(3), 73-77.
+- Thomeer, J.H.M. (1983). Air permeability as a function of three pore-network parameters. *Journal of Petroleum Technology* 35(4), 809-814.
 - Wang, F.P. and Gale, J.F.W. (2009). Screening criteria for shale-gas systems. *Gulf Coast Association of Geological Societies Transactions* 59, 779-793.
 - Washburn, E.W. (1921). Note on a method of determining the distribution of pore sizes in a porous material. *Proceedings of the National Academy of Sciences* 7(4), 115-116.
 - Xu, C. and Torres-Verdin, C. (2013). Pore system characterization and petrophysical rock classification using a bimodal Gaussian density function. *Mathematical Geosciences* 45(6), 753-771.
