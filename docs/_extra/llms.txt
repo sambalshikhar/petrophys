@@ -39,6 +39,7 @@ Key facts for code generation:
 - [Visualization and reporting](https://welllogbench.com/petrophys/docs/visualization_reporting): plots, exports, delivery packages
 - [Specialist data](https://welllogbench.com/petrophys/docs/specialist_data): NMR, spectral gamma, core calibration, saturation-height, borehole images
 - [Analysis tools](https://welllogbench.com/petrophys/docs/analysis_tools): gap filling, clay typing, heterogeneity, zonation, Monte Carlo, invasion, pore pressure
+- [Source rock, geomechanics and seismic](https://welllogbench.com/petrophys/docs/source_rock_geomechanics_seismic): TOC from logs (delta log R, density, uranium), brittleness, Bowers pore pressure and fracture pressure, AVO and synthetic seismograms, pore throats and relative permeability from mercury injection
 - [Context export](https://welllogbench.com/petrophys/docs/context): compact JSON summaries of interpreted wells for LLMs
 - [LLM agents (MCP)](https://welllogbench.com/petrophys/docs/mcp): MCP server setup, tools, resources and prompts
 - [Input templates](https://welllogbench.com/petrophys/docs/input_templates): formation and lithology file formats

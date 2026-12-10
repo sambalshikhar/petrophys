@@ -323,7 +323,7 @@ _CHART_PAIRS = [
     ("pickett", _POROSITY, _RESISTIVITY),
     ("buckles", _POROSITY, {"SW", "SWT", "SWE", "SW_ARCHIE"}),
     ("flow_units", {"PHI_Z", "PHIZ"}, {"RQI"}),
-    ("th_u", {"URANIUM", "URAN"}, {"THORIUM", "THOR"}),
+    ("th_u", {"URANIUM", "URAN", "HURA"}, {"THORIUM", "THOR", "HTHO"}),
     ("poro_perm", {"PHIC", "CPOR", "CORE_POROSITY", "POROSITY"},
      {"KH_CORE", "K_CORE", "PERM_CORE", "CPERM", "KAIR", "CORE_PERMEABILITY", "PERMEABILITY"}),
 ]

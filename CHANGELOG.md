@@ -4,6 +4,51 @@ Release notes for Petrophys: what each version of the library does.
 
 ## Unreleased
 
+### Source rock, geomechanics and seismic
+
+- Total organic carbon from logs (`petrophys.interpretation.geochemistry`):
+  `source_rock_from_well` overlays a sonic, density or neutron log on deep resistivity and
+  converts the separation to TOC with the level of organic metamorphism (ΔlogR; Passey et
+  al., 1990), with the baseline from a stated lean-shale interval, an optional baseline-shale
+  TOC, a fine-grained mask and `calibrate` to fit LOM to core. `toc_schmoker` and
+  `fit_toc_density` give the density line of Schmoker and Hester (1983), `toc_from_uranium`
+  and `fit_toc_uranium` the uranium line of Fertl and Chilingar (1988), and
+  `classify_source_rock` the TOC classes of Peters and Cassa (1994).
+- Brittleness (`petrophys.interpretation.rock_physics`): `brittleness_from_well` and
+  `rickman_brittleness` give the elastic index of Rickman et al. (2008) from dynamic
+  Young's modulus and Poisson's ratio; `mineral_brittleness` the mineral indices of Jarvie
+  et al. (2007), Wang and Gale (2009) and Jin et al. (2014); `lame_parameters` the
+  lambda-rho and mu-rho of Goodway et al. (1997).
+- Pore pressure and fracture pressure (`petrophys.interpretation.pore_pressure`):
+  `bowers_pore_pressure`, `bowers_effective_stress` and `fit_bowers` implement the loading
+  and unloading curves of Bowers (1995); `fracture_pressure` the effective stress ratio
+  form of Eaton (1969) and Matthews and Kelly (1967), with `stress_ratio_from_poisson` and
+  `stress_ratio_from_leak_off` to set the ratio.
+- Seismic reflectivity (`petrophys.interpretation.rock_physics`): `zoeppritz_pp`,
+  `aki_richards` and `shuey` give the P-P reflection coefficient of an interface against
+  angle; `avo_intercept_gradient` and `avo_class` its intercept, gradient and class
+  (Rutherford and Williams, 1989; Castagna and Swan, 1997); `synthetic_from_well` a
+  primaries-only synthetic seismogram or angle gather of a well's logs with a Ricker
+  wavelet (`ricker_wavelet`).
+- Mercury injection (`petrophys.interpretation.saturation.height`): `pore_throat_radius`
+  and `pore_throat_distribution` (Washburn, 1921); `purcell_permeability` (Purcell, 1949)
+  and `swanson_permeability` (Swanson, 1981), tabulated for every plug by
+  `CapillaryPressureData.permeability_estimates`; `burdine_relative_permeability`, the
+  drainage relative permeabilities of Burdine (1953); and `fit_pore_throat_modes`, one or
+  two Gaussian (Xu and Torres-Verdin, 2013) or generalized-extreme-value modes fitted to a
+  plug's pore-throat distribution.
+- Plots: `pp.delta_log_r_plot`, `pp.brittleness_plot`, `pp.drilling_window_plot`
+  (pore pressure, fracture pressure and overburden as equivalent mud weight, with mud
+  weights, leak-off tests and measured pressures), `pp.synthetic_plot`, `pp.avo_plot`,
+  `pp.pore_throat_plot` and `pp.relative_permeability_plot`.
+- Sample data: the Marcellus Shale well Snow Shoe 4-8HG with 93 core samples of TOC,
+  pyrolysis and X-ray diffraction mineralogy (`pp.sample("snow_shoe_4-8hg")`,
+  `"snow_shoe_4-8hg_core"`; U.S. Geological Survey data release, CC0), and the GeoLink well
+  35/11-10 with compressional and shear sonic (`pp.sample("35_11-10")`).
+- Spectral gamma ray: the Schlumberger HNGS mnemonics `HTHO` and `HURA` are read as
+  thorium and uranium.
+- Guide page "Source rock, geomechanics and seismic" runs each of these on the sample wells.
+
 ### Plots
 
 - `pp.crossplot(well, "URANIUM", "THORIUM")` (either order, or `chart="th_u"`) draws the

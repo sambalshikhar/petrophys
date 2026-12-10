@@ -48,6 +48,7 @@ def thumb(key, plot):
 | Plots and delivery | Log viewer templates, crossplots, multi-well charts; LAS, JSON, CSV and Excel exports | `pp.plot` | {doc}`visualization_reporting` |
 | Core and specialist data | Core calibration, NMR, spectral gamma, saturation-height, borehole images, formation pressures | `core_data`, `NMRData` | {doc}`specialist_data` |
 | Further analyses | Rock-quality and matrix indicators, shale distribution, heterogeneity, zonation, Monte Carlo, invasion, pore pressure | `zone_well`, `monte_carlo` | {doc}`analysis_tools` |
+| Source rock, geomechanics and seismic | TOC from logs, brittleness, Bowers pore pressure and fracture pressure, AVO and synthetic seismograms, pore throats and relative permeability from mercury injection | `source_rock_from_well`, `synthetic_from_well` | {doc}`source_rock_geomechanics_seismic` |
 | Many wells | Batch and zoned runs over a folder of wells | `pp.interpret(folder)`, `BatchProcessor` | {ref}`workflows-batch`, {doc}`custom_workflows` |
 | LLMs | Bounded JSON context files of interpreted wells; an MCP server that lets a model run Petrophys | `pp.export_context`, `petrophys-mcp` | {doc}`context`, {doc}`mcp` |
 

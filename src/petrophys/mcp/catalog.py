@@ -33,6 +33,10 @@ COLLECTIONS: Dict[str, str] = {
         "with mud, temperature and bit-size values in the header"
     ),
     "kgs": "Kansas legacy LAS (Morgan No. 1-17), depth in ft",
+    "marcellus": (
+        "Marcellus Shale gas-window source rock (Snow Shoe 4-8HG, Pennsylvania), depth in ft: logs with "
+        "spectral gamma ray, and core TOC, pyrolysis and XRD mineralogy (USGS, CC0)"
+    ),
     "daydream": "Daydream 1 (Australia) processed CMR/NMR summaries, depth in m",
     "formation_pressure": (
         "MDT data, not log suites: pressure stations (35/11-13, "
@@ -50,9 +54,17 @@ WELL_NOTES: Dict[str, str] = {
     ),
     "25_5-1": "spectral gamma (THOR, URAN) and core data",
     "25_5-3": "gas well: Hugin gas column over the gas-water contact at 2426 m, core in the gas zone",
+    "35_11-10": (
+        "compressional and shear sonic (DTC, DTS) from 1150 m; Fensfjord gas cap over oil; MDT pressures in "
+        "35_11_10_mdt; pore-pressure and AVO example"
+    ),
     "15_9-14": "vendor lithology; mineral-solver example",
     "16_7-1": "Zechstein halite section beyond the resistivity tool range; no neutron or PEF",
     "1046123714": "bundled formation tops",
+    "snow_shoe_4-8hg": (
+        "organic-rich shale: Marcellus Shale, cored 8560-8744 ft, with core TOC and XRD mineralogy in "
+        "snow_shoe_4-8hg_core; source-rock (TOC) and brittleness example"
+    ),
 }
 
 

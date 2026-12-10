@@ -195,6 +195,19 @@ the collection README.
 Dataset citation: W.S.R. de Carvalho et al. (2020), *Taranaki Basin Curated Well
 Logs*, version 1.0, [DOI 10.5281/zenodo.3832955](https://doi.org/10.5281/zenodo.3832955).
 
+## Marcellus Shale, Snow Shoe 4-8HG (USGS)
+
+Files: `src/petrophys/datasets/marcellus/` (logs and core measurements of the
+Enerplus Snow Shoe 4-8HG well, Centre County, Pennsylvania).
+Source: Flaum, J.A. and Birdwell, J.E. (2025), *Wireline geophysical logs, bulk
+geochemistry, and mineralogical data for the Devonian Marcellus Shale interval
+in the Enerplus Snow Shoe 4-8HG wellbore and core, Centre County,
+Pennsylvania*, U.S. Geological Survey data release,
+[DOI 10.5066/P14MHAZT](https://doi.org/10.5066/P14MHAZT), marked CC0 1.0
+Universal (public domain). The files are a modified extract (three LAS files
+combined over 8000-8922 ft, 32 of the 83 core columns); see the collection
+README.
+
 ## Teapot Dome (NPR-3)
 
 Files: `src/petrophys/datasets/teapot/` (Fenix WX #17-21 and Fenix MDX #44-10).

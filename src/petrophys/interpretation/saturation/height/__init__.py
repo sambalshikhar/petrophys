@@ -46,6 +46,19 @@ from petrophys.interpretation.saturation.height.scal import (
     water_contact_from_fwl,
 )
 
+from petrophys.interpretation.saturation.height.micp import (
+    PURCELL_LITHOLOGY_FACTOR,
+    SWANSON_COEFFICIENTS,
+    PoreThroatModes,
+    RelativePermeability,
+    burdine_relative_permeability,
+    fit_pore_throat_modes,
+    pore_throat_distribution,
+    pore_throat_radius,
+    purcell_permeability,
+    swanson_permeability,
+)
+
 from petrophys.interpretation.saturation.height.empirical import (
     SATURATION_HEIGHT_MODELS,
     FittedSaturationHeight,
@@ -55,6 +68,16 @@ from petrophys.interpretation.saturation.height.empirical import (
 )
 
 __all__ = [
+    "PURCELL_LITHOLOGY_FACTOR",
+    "SWANSON_COEFFICIENTS",
+    "PoreThroatModes",
+    "RelativePermeability",
+    "burdine_relative_permeability",
+    "fit_pore_throat_modes",
+    "pore_throat_distribution",
+    "pore_throat_radius",
+    "purcell_permeability",
+    "swanson_permeability",
     "SATURATION_HEIGHT_MODELS",
     "FittedSaturationHeight",
     "fit_saturation_height",

@@ -467,6 +467,6 @@ exponent, as with normally pressured points against a poor trend.
 
 ## Next
 
-{doc}`context`: hand the interpreted, reviewed well to an LLM as a compact JSON summary.
+{doc}`source_rock_geomechanics_seismic`: TOC from logs, brittleness, Bowers pore pressure and fracture pressure, AVO and mercury-injection pore throats.
 
 {doc}`Tutorial 13 <tutorials/part_b/13_ml_curve_imputation>` validates curve imputation in depth, and {doc}`tutorial 15 <tutorials/part_b/15_capillary_pressure_saturation_height>` covers capillary pressure and saturation height.

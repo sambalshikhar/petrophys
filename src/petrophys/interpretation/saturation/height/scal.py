@@ -264,6 +264,38 @@ class CapillaryPressureData:
         frame.index.name = "SAMPLE"
         return frame.join(self.samples[["POROSITY", "PERMEABILITY"]])
 
+    def permeability_estimates(self, lithology_factor: Optional[float] = None) -> "pd.DataFrame":
+        """Permeability of each plug estimated from its curve, beside the measured value.
+
+        ``PURCELL`` is Purcell's (1949) integral with ``lithology_factor``
+        (his average 0.216 by default) and this data's interfacial tension
+        and contact angle; ``SWANSON`` is Swanson's (1981) air-permeability
+        correlation, given for air-mercury curves only. See
+        :func:`~petrophys.interpretation.saturation.height.purcell_permeability`
+        and :func:`~petrophys.interpretation.saturation.height.swanson_permeability`.
+        Plugs without a usable curve are left out.
+        """
+        import pandas as pd
+
+        from petrophys.interpretation.saturation.height.micp import (
+            PURCELL_LITHOLOGY_FACTOR, purcell_permeability, swanson_permeability)
+
+        factor = PURCELL_LITHOLOGY_FACTOR if lithology_factor is None else float(lithology_factor)
+        rows = {}
+        for sample, group in self.table.groupby("SAMPLE", sort=False):
+            porosity = float(group["POROSITY"].iloc[0])
+            try:
+                row = {"PURCELL": purcell_permeability(group["PC"], group["SW"], porosity, lithology_factor=factor,
+                                                       ift=self.ift, theta=self.theta)}
+                if self.system == "air_mercury":
+                    row["SWANSON"] = swanson_permeability(group["PC"], group["SW"], porosity)
+            except ValueError:
+                continue
+            rows[sample] = row
+        frame = pd.DataFrame.from_dict(rows, orient="index")
+        frame.index.name = "SAMPLE"
+        return self.samples[["POROSITY", "PERMEABILITY"]].join(frame, how="inner")
+
     def entry_pressure(self) -> "pd.Series":
         """Each plug's entry (displacement) pressure, psi, in this data's fluid
         system: the Thomeer Pd."""

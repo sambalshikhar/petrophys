@@ -260,6 +260,7 @@ Continue with the :doc:`installation guide <installation>` and the
    visualization_reporting
    specialist_data
    analysis_tools
+   source_rock_geomechanics_seismic
    context
    mcp
 

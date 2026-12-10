@@ -245,8 +245,11 @@ NMR, spectral gamma, core calibration, saturation-height functions and borehole 
 <td valign="top">
 
 **Analysis tools**<br>
-Gap filling, clay typing, heterogeneity, zonation, Monte Carlo uncertainty and invasion.
-[Analysis tools](https://welllogbench.com/petrophys/docs/analysis_tools)
+Gap filling, clay typing, heterogeneity, zonation, Monte Carlo uncertainty and invasion;
+TOC from logs, brittleness, pore pressure and fracture pressure, AVO and synthetic seismograms,
+pore throats from mercury injection.
+[Analysis tools](https://welllogbench.com/petrophys/docs/analysis_tools) ·
+[Source rock, geomechanics and seismic](https://welllogbench.com/petrophys/docs/source_rock_geomechanics_seismic)
 
 </td>
 <td valign="top">

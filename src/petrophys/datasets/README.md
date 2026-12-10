@@ -36,9 +36,11 @@ any user-owned path directly to `read_las()` or `read_dlis()`.
 | `geolink/15_9-14.las` | Mineral-solver tutorial well with vendor lithology. |
 | `geolink/25_5-1.las` | Core-bearing North Sea example with PHIC, permeability, saturation, and grain-density curves; its Hugin and Sleipner sands hold a light oil. |
 | `geolink/25_5-3.las` | Gas well: a 42 m gas column in the Hugin Formation over the gas-water contact at 2426 m (Sodir), cored through the gas zone; the gas-setting (`hc_type`) example. Its header RW, 0.05 ohm.m at 87 degC, is the log-derived Rw of the completion report. |
+| `geolink/35_11-10.las` | Logs from 1150 to 2885 m with compressional and shear sonic (`DTC`, `DTS`), through a Fensfjord Formation gas cap over oil (gas-oil contact 2299 m, oil-water contact 2312 m RKB; completion report, Sodir). Rig floor 22 m above sea level, water depth 353.5 m, leak-off test 1.68 g/cm3 at 1161 m. Its MDT pressures are `formation_pressure/35_11_10_mdt.las`. The pore-pressure, AVO and synthetic-seismogram example. |
 | `kgs/1046123714.las` | Morgan No. 1-17, a LAS example with blank and incorrect curve units, and generic CSV formation tops. |
 | `taranaki/` | Cheal-1 and Tuhua-7, onshore Taranaki Basin (New Zealand), with formation intervals; CDLA-Sharing-1.0. See `taranaki/README.md`. |
 | `teapot/` | Two 1970s Teapot Dome (Wyoming) wells as delivered, logged in feet, with casing near 500 ft. See `teapot/README.md`. |
+| `marcellus/` | Enerplus Snow Shoe 4-8HG through the Marcellus Shale (Pennsylvania): logs with spectral gamma ray, and 93 core samples with TOC, pyrolysis and XRD mineralogy; the source-rock (TOC) and brittleness example. USGS data release, CC0. See `marcellus/README.md`. |
 | `daydream/daydream1_cmr.las` | Daydream 1 processed CMR summary, 3755-4145 m. |
 | `daydream/daydream1_cmr_shallow.las` | Daydream 1 processed CMR summary, 2839.5-3050 m. |
 | `phillips/` | Six small NMR, paired core and COSTA capillary-pressure reference datasets from Craig Phillips. See `phillips/README.md` for provenance, units and limitations; CSV and Excel paths are available through `sample()`. |

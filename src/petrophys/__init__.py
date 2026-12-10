@@ -28,7 +28,7 @@ _PLOTS = (
     "nd_plot", "pef_plot", "mn_plot", "mid_plot", "pickett_plot", "hingle_plot", "buckles_plot",
     "flow_unit_plot", "poro_perm_plot",
     "nmr_panel", "fmi_panel", "xrf_panel", "triple_combo",
-    "saturation_height_plot", "pressure_plot", "contact_plot", "pretest_plot",
+    "saturation_height_plot", "pressure_plot", "contact_plot", "pretest_plot", "delta_log_r_plot", "brittleness_plot", "drilling_window_plot", "avo_plot", "synthetic_plot", "pore_throat_plot", "relative_permeability_plot",
     "calibration_plot", "core_on_logs", "zone_flags_plot",
     "bar_chart", "line_chart", "histograms", "heatmap", "tornado_plot", "multiwell_overlay",
 )
