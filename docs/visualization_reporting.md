@@ -217,7 +217,7 @@ pp.histograms(costa, "GR", density=True, histtype="step", xlabel="GR [API]", tit
 **Tornado**: how far each assumption moves the answer.
 {func}`~petrophys.evaluation.cutoff_sensitivity` re-applies the net-pay cutoffs to
 the interpreted curves, which stay fixed; it applies the cutoffs alone, so the samples
-`pp.interpret` leaves out of `NET_PAY` (bad hole, evaporite, coal, halite) count
+`pp.interpret` leaves out of `NET_PAY` (bad hole, evaporite, coal, igneous rock, halite) count
 here. The standard clastic cutoffs are VCL 0.4, PHIE 0.08 and Sw 0.6. Each case
 moves one cutoff to a low and a high value:
 

@@ -501,8 +501,9 @@ SW < 0.60; carbonate (limestone, chalk, dolomite, marl) VCL < 0.30,
 PHIE > 0.045, SW < 0.70. Samples that no lithology log or interval table
 classifies take the clastic standards, or the carbonate ones with
 `lithology="carbonate"` in `pp.interpret`. Evaporites (from the lithology log or
-intervals, or halite recognized from its log response), coal and bad hole are
-left out of net reservoir and net pay. The caliper washout and large-hole
+intervals, or halite recognized from its log response), coal, igneous rock
+(unless `igneous_reservoir=True`) and bad hole are left out of net reservoir
+and net pay. The caliper washout and large-hole
 tests for `BAD_HOLE` run only where a bit size is known (the BS curve, else a
 plausible 3-36 in header value); elsewhere `BAD_HOLE` comes from |DRHO| >
 0.15 g/cm3 alone, and a warning names the depths where a caliper reading has

@@ -118,6 +118,28 @@ class RockNames(unittest.TestCase):
         self.assertFalse(any(records_no_lithology(name) for name in ("Sandstone", "Gap", None)))
 
 
+class IgneousRock(unittest.TestCase):
+    """15/9-14 logs the Balder tuff (lithology codes of the igneous group) at 2404-2421 m."""
+
+    def test_left_out_of_net_reservoir_unless_kept(self):
+        well = pp.read(pp.sample("15_9-14"))
+        codes = np.asarray(well["LITHOLOGY_GEOLINK"].data, dtype=float)
+        igneous = np.isin(codes, (19, 20, 23, 24, 28))
+        self.assertGreater(igneous.sum(), 50)
+
+        default = pp.interpret(well)
+        labels = default.well["NET_EXCLUSION"].metadata.custom["category_labels"]
+        code = next(key for key, kind in labels.items() if kind == "igneous")
+        exclusion = np.asarray(default.well["NET_EXCLUSION"].data, dtype=float)
+        self.assertEqual(np.asarray(default.well["NET_RES"].data)[igneous].sum(), 0)
+        self.assertGreater(np.count_nonzero(exclusion[igneous] == code), 50)
+        self.assertGreater(np.asarray(default.well["NET_ROCK"].data)[igneous].sum(), 50)  # in net rock, like coal
+
+        kept = pp.interpret(well, igneous_reservoir=True)
+        self.assertNotIn("igneous", kept.well["NET_EXCLUSION"].metadata.custom["category_labels"].values())
+        self.assertGreater(np.asarray(kept.well["NET_RES"].data)[igneous].sum(), 50)
+
+
 class FormationWater(unittest.TestCase):
     def test_arps(self):
         # R2 = R1 (T1 + 6.77) / (T2 + 6.77) in degF; (T + 21.5) in degC

@@ -442,7 +442,7 @@ flowchart TB
     gv --> nr
     nr[["NET_ROCK: VCL cutoff"]]:::out --> nres[["NET_RES: and PHIE cutoff"]]:::out --> npay[["NET_PAY: and SW cutoff"]]:::out
     ex1["evaporite group or halite<br/>on the logs: out of all three"]:::skip
-    ex2["coal (group or logs) and<br/>BAD_HOLE: out of reservoir and pay"]:::skip
+    ex2["coal (group or logs), igneous<br/>group and BAD_HOLE:<br/>out of reservoir and pay"]:::skip
     ex1 -.-> nr
     ex2 -.-> nres
     npay --> exc[["NET_EXCLUSION, SEALFLAG<br/>(VCL 0.8 or more),<br/>CROSSOVER_FLAG"]]:::out

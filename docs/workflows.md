@@ -152,7 +152,7 @@ settings.loc[["rw", "rw_meas_temp", "bht", "lithology_domain", "matrix_type", "g
 ```
 
 Net-pay cutoffs left unset take the standard of each sample's lithology family: clastic VCL < 0.40, PHIE > 0.08 and SW < 0.60; carbonate VCL < 0.30, PHIE > 0.045 and SW < 0.70.
-Evaporite, coal, halite recognized on the logs and bad-hole samples are never net reservoir or net pay.
+Evaporite, coal, halite recognized on the logs and bad-hole samples are never net reservoir or net pay. Igneous rock (volcanic and intrusive rock, tuff, by the lithology log or table) is left out too: its porosity is computed on a sedimentary matrix, so a tuff of low gamma ray passes the clay and porosity cutoffs. `igneous_reservoir=True` keeps it for a volcanic or basement reservoir.
 {ref}`review-cutoffs` shows where to read both in the trace, and {ref}`review-pay` why a whole-well total can include marginal pay in shallow sections: read net pay per formation or over the reservoir interval.
 
 (calculation-profiles)=

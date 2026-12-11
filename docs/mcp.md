@@ -172,7 +172,7 @@ run["interpretation_id"], run["status"], run["resolved"], run["net_thickness"]
 ```
 
 `assumptions` says in plain words what the numbers rest on, and `review_notes` what to confirm with the user; this run has no review notes.
-The net-pay lines give the cutoffs of each lithology family and the samples left out of net reservoir and pay (evaporite, coal, halite recognized by its log response, bad hole), with the net pay each removed over the whole well, not just the summary window:
+The net-pay lines give the cutoffs of each lithology family and the samples left out of net reservoir and pay (evaporite, coal, igneous rock, halite recognized by its log response, bad hole), with the net pay each removed over the whole well, not just the summary window:
 
 ```{code-cell} python
 run["assumptions"] + run["review_notes"]

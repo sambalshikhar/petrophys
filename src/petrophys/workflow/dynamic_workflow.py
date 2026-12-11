@@ -353,10 +353,17 @@ EVAPORITE_LITHOLOGY_GROUPS = frozenset({
 #: Other lithology groups that a "current" run never counts as net reservoir
 #: or net pay. Coal logs a bulk density of 1.2-1.8 g/cm3 and a high
 #: resistivity (Asquith and Krygowski, 2004), so it passes the porosity and
-#: saturation cutoffs although it holds no movable hydrocarbon. The igneous,
-#: metamorphic and chert groups stay in: fractured basement and porous tuff
-#: or spiculite can be reservoirs.
+#: saturation cutoffs although it holds no movable hydrocarbon. The
+#: metamorphic and chert groups stay in: fractured basement and spiculite can
+#: be reservoirs.
 NON_RESERVOIR_LITHOLOGY_GROUPS = frozenset({"coal"})
+
+#: Igneous lithology groups (volcanic and intrusive rock, tuff). A "current"
+#: run leaves them out of net reservoir and net pay unless
+#: ``igneous_reservoir`` is set: outside a volcanic or basement play it is
+#: not reservoir rock, and its porosity is computed here on a sedimentary
+#: matrix, so a tuff of low gamma ray passes the clay and porosity cutoffs.
+IGNEOUS_LITHOLOGY_GROUPS = frozenset({"igneous"})
 
 
 def _halite_log_signature(well: "Well") -> np.ndarray:
@@ -480,7 +487,9 @@ def _log_halite(well: "Well", lithology: Union[str, np.ndarray]) -> np.ndarray:
 _NOT_ROCK_KINDS = ("evaporite", "halite_log_signature")
 
 
-def _non_reservoir_samples(well: "Well", lithology: Union[str, np.ndarray]) -> Dict[str, np.ndarray]:
+def _non_reservoir_samples(
+    well: "Well", lithology: Union[str, np.ndarray], igneous_reservoir: bool = False,
+) -> Dict[str, np.ndarray]:
     """Samples kept out of net reservoir and net pay under ``"current"``, by kind.
 
     * ``evaporite``: per-depth lithology groups in
@@ -496,6 +505,10 @@ def _non_reservoir_samples(well: "Well", lithology: Union[str, np.ndarray]) -> D
       records no lithology and has no group.
     * ``coal``: per-depth lithology groups in
       :data:`NON_RESERVOIR_LITHOLOGY_GROUPS`.
+    * ``igneous``: per-depth lithology groups in
+      :data:`IGNEOUS_LITHOLOGY_GROUPS` (volcanic and intrusive rock, tuff),
+      unless ``igneous_reservoir`` is True (a volcanic or basement
+      reservoir). Like coal, it stays in net rock.
     * ``halite_log_signature``: samples that no lithology group calls an
       evaporite but whose logs read like halite
       (:func:`_halite_log_signature`), such as salt below the end of a
@@ -516,8 +529,10 @@ def _non_reservoir_samples(well: "Well", lithology: Union[str, np.ndarray]) -> D
     kinds = [
         ("evaporite", _group_mask(lithology, EVAPORITE_LITHOLOGY_GROUPS, n_samples)),
         ("coal", coal_group),
-        ("halite_log_signature", _log_halite(well, lithology)),
     ]
+    if not reproducing_benchmark() and not igneous_reservoir:
+        kinds.append(("igneous", _group_mask(lithology, IGNEOUS_LITHOLOGY_GROUPS, n_samples)))
+    kinds.append(("halite_log_signature", _log_halite(well, lithology)))
     if not reproducing_benchmark():
         kinds.append(("coal_log_signature", _coal_log_signature(well) & ~coal_group))
     for kind, mask in kinds:
@@ -755,6 +770,10 @@ def _net_pay_detail_decisions(
     reasons = {
         "evaporite": "Evaporite lithology (salt, anhydrite, gypsum) is not reservoir rock",
         "coal": "Coal is not reservoir rock (low density and high resistivity pass the cutoffs)",
+        "igneous": (
+            "Igneous lithology (volcanic and intrusive rock, tuff) is not counted as reservoir; "
+            "igneous_reservoir=True keeps it"
+        ),
         "halite_log_signature": (
             "Halite on the logs where no lithology group calls the rock an evaporite (RHOB "
             "1.95-2.15 g/cm3, GR < 15 API, RT > 500 ohm.m or, without RT, CALI < BS - 0.5 in; "
@@ -1362,6 +1381,12 @@ class DynamicWorkflowConfig:
     #: ``"current"``), built when ``swirr`` is unset and the well has no SWIRR
     #: curve or NMR Swirr, so it changes PERM, RQI and FZI, not only net pay.
     phie_cutoff: Optional[Any] = None
+    #: True keeps igneous rock (volcanic and intrusive rock, tuff, by the
+    #: lithology log or table) in net reservoir and net pay, for a volcanic or
+    #: basement reservoir. By default it is left out, like coal and
+    #: evaporites, and recorded as ``igneous`` in ``NET_EXCLUSION``. The
+    #: benchmark profiles keep it in.
+    igneous_reservoir: bool = False
 
     # -- Gamma-ray clay volume ----------------------------------------------
     #: Clean-rock gamma-ray endpoint, API, used as given. None picks P5 of the
@@ -2221,7 +2246,7 @@ _CURRENT_RANGE_LIMITS = {"DTC": (38.5, 300.0), "SP": (-500.0, 500.0)}
 _BOOL_FIELDS = (
     "standardize_input", "rename_input_curves", "allow_default_rw",
     "mud_has_clay_or_kcl", "raise_on_error", "apply_hc_correction", "use_peer_core",
-    "reuse_input_resflag", "depth_check",
+    "reuse_input_resflag", "depth_check", "igneous_reservoir",
 )
 _POSITIVE_FIELDS = (
     "rw", "rmf_at_meas_temp", "rm", "rmf_salinity_ppm", "rmf_chlorides_mg_l", "salinity_ppm", "td_ft",
@@ -4814,7 +4839,8 @@ class DynamicWorkflow:
         A cutoff set in the config applies to every sample. An unset one takes
         the standard (:data:`~petrophys.evaluation.STANDARD_CUTOFFS`) of the
         sample's lithology family (:meth:`_cutoff_families`). Evaporite, coal,
-        log-identified halite and bad-hole samples are then removed from net
+        igneous (unless ``igneous_reservoir``), log-identified halite and
+        bad-hole samples are then removed from net
         reservoir and net pay (:func:`_non_reservoir_samples`); evaporite and
         log-identified halite leave net rock too. ``vcl_cutoff`` and ``phie_cutoff``, when given, replace the clay
         and porosity cutoffs. See :func:`_net_flags_by_family` for the result.
@@ -4828,7 +4854,7 @@ class DynamicWorkflow:
             well,
             self._cutoff_families(lithology),
             vcl, phie, sw, explicit,
-            _non_reservoir_samples(well, lithology),
+            _non_reservoir_samples(well, lithology, igneous_reservoir=self.config.igneous_reservoir),
         )
 
     def _swirr_by_lithology(self, well: "Well") -> np.ndarray:

@@ -234,7 +234,7 @@ The two combine: `steps.interpret()` puts the automatic workflow inside your own
 | `saturation` | Archie or a shaly-sand model | `SW`, `SXO` |
 | `permeability` | Timur, Coates, Wyllie-Rose (`k = 62500 PHIE^6 / Swirr^2`, the Morris-Biggs oil constant) or core-calibrated | `PERM` |
 | `rock_quality`, `bvw`, `mhi` | RQI and FZI, bulk volume water, moveable hydrocarbons | `RQI`, `FZI`, `BVW`, `MHI` |
-| `net_pay` | Cutoff flags, with each sample's lithology-family cutoffs where none is given; evaporite, coal, halite recognized on the logs and bad-hole samples are not net reservoir or pay (`exclude_non_reservoir=False` applies the cutoffs alone) | `NET_ROCK`, `NET_RES`, `NET_PAY` |
+| `net_pay` | Cutoff flags, with each sample's lithology-family cutoffs where none is given; evaporite, coal, igneous rock, halite recognized on the logs and bad-hole samples are not net reservoir or pay (`exclude_non_reservoir=False` applies the cutoffs alone; `igneous_reservoir=True` keeps igneous rock) | `NET_ROCK`, `NET_RES`, `NET_PAY` |
 | `spectral_gamma` | K-Th-U standardization and ratios | as available |
 | `interpret` | The whole of `pp.interpret` | `VCL`, `PHIE`, `SW`, `PERM`, ... |
 | `formation_summary` | Per-formation table | `run.artifacts[...]` |

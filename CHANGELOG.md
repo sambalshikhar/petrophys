@@ -79,6 +79,12 @@ Release notes for Petrophys: what each version of the library does.
   `shale_depth_range` of the Rcl step, and the step's own text), as it does for the
   neutron-density clay point: one value from deep shales is applied to the whole
   interval, shallow shales included.
+- Net reservoir and net pay leave igneous rock out (volcanic and intrusive rock, tuff,
+  by the lithology log or table), beside coal and evaporites: its porosity is computed
+  on a sedimentary matrix, so a tuff of low gamma ray passes the cutoffs. It stays in
+  net rock and is recorded as `igneous` in `NET_EXCLUSION` and the net-pay step's text.
+  `igneous_reservoir=True` (`pp.interpret` and `steps.net_pay`) keeps it for a volcanic
+  or basement reservoir; the benchmark profiles keep it in.
 - Lithology and formation tables: a `base_depth` column is read as the bottom depth.
 - Lithology tables: `Extrusive`, `Intrusive`, `Plutonic rock` and `Cinerite` are read as
   igneous rock, and an interval whose name records no lithology (`NO_LITHOLOGY_DATA`,
