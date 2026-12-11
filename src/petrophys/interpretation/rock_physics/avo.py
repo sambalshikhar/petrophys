@@ -55,7 +55,7 @@ from typing import Any, Optional, Sequence, Tuple
 
 import numpy as np
 
-from petrophys._internal.curve_lookup import find_well_curve
+from petrophys._internal.curve_lookup import find_well_curve, standard_curve_values
 
 AVO_CLASSES: Tuple[str, str, str, str] = ("I", "II", "III", "IV")
 
@@ -323,7 +323,8 @@ def synthetic_from_well(
         Curves to use; ``RHOB``, ``DTC`` and ``DTS`` by default. Each is a
         curve of the well or a standard name, found through the curve-name
         mapping and the alias tables (``RHOZ`` for ``RHOB``, ``DTSM`` for
-        ``DTS``).
+        ``DTS``), and converted by its unit label to g/cc or us/ft (a density
+        in kg/m3, a sonic in us/m).
     top, bottom : float, optional
         Depth interval; the interval where the logs are present by default.
         Gaps inside it are interpolated.
@@ -357,9 +358,9 @@ def synthetic_from_well(
     dts_name = pick((dts_curve,) if dts_curve else ("DTS", "DTSH"), "shear sonic", required=need_shear)
 
     depth = np.asarray(well.depth, dtype=float)
-    rhob = np.asarray(well.get(density_name).data, dtype=float)
-    dtc = np.asarray(well.get(dtc_name).data, dtype=float)
-    dts = np.asarray(well.get(dts_name).data, dtype=float) if dts_name else None
+    rhob = standard_curve_values(well, density_name, "RHOB")
+    dtc = standard_curve_values(well, dtc_name, "DTC")
+    dts = standard_curve_values(well, dts_name, "DTS") if dts_name else None
     valid = np.isfinite(depth) & np.isfinite(rhob) & (rhob > 0) & np.isfinite(dtc) & (dtc > 0)
     if dts is not None and need_shear:
         valid &= np.isfinite(dts) & (dts > dtc)

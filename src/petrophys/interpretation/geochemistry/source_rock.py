@@ -81,7 +81,7 @@ from typing import Any, Dict, Optional, Sequence, Tuple
 import numpy as np
 
 from petrophys._internal.advice import Advice
-from petrophys._internal.curve_lookup import find_well_curve
+from petrophys._internal.curve_lookup import find_well_curve, standard_curve_values
 
 #: Resistivity decades per unit of the porosity log in the ΔlogR overlay
 #: (Passey et al., 1990): sonic per us/ft, density per g/cc, neutron per v/v.
@@ -520,7 +520,9 @@ def source_rock_from_well(
         (``RHOB``) or neutron (``NPHI``), each found through the curve-name
         mapping and the alias tables in their priority order: the true
         resistivity of an array tool's inversion ranks above its deepest
-        curve. The result names the curves used.
+        curve. The result names the curves used. Each is converted by its
+        unit label to ohm.m, us/ft, g/cc or v/v (a sonic in us/m, a density
+        in kg/m3, a neutron in percent, a conductivity).
     fine_grained : array-like of bool, optional
         Samples of fine-grained rock, one per depth sample (e.g.
         ``well["VCL"].data > 0.5`` or a gamma-ray cut-off). TOC is reported on
@@ -551,8 +553,8 @@ def source_rock_from_well(
                 ("porosity_curve",)))
     else:
         porosity_curve = _named_curve(well, porosity_curve)
-    rt = np.asarray(well.get(rt_curve).data, dtype=float)
-    porosity = np.asarray(well.get(porosity_curve).data, dtype=float)
+    rt = standard_curve_values(well, rt_curve, "RDEP")
+    porosity = standard_curve_values(well, porosity_curve, _POROSITY_CURVES[kind])
     if kind == "neutron" and np.nanmedian(porosity) > 1.5:
         raise ValueError(f"{porosity_curve} looks like percent; the neutron overlay takes v/v")
 

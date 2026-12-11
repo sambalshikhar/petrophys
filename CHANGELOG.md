@@ -61,6 +61,11 @@ Release notes for Petrophys: what each version of the library does.
   inversion (`RT_HRLT`) ahead of its deepest curve (`RLA5`), a density named `RHOZ` or a
   sonic named `DT` is found without naming it, and `rt_curve=`, `porosity_curve=`,
   `density_curve=`, `dtc_curve=` and `dts_curve=` take the well's names or standard names.
+  Each curve is converted by its unit label to ohm.m, us/ft, g/cc or v/v, as the library
+  converts a curve it reads under that standard name: a sonic in us/m, a density in kg/m3,
+  a neutron in percent, a conductivity inverted to resistivity. A label with no conversion
+  raises a `DataQualityWarning` and the values are used as they are; a resistivity in such
+  a unit is refused.
 
 ### Plots
 

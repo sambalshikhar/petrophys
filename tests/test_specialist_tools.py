@@ -152,6 +152,45 @@ class CurveLookup(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "shear"):
             brittleness_from_well(well)
 
+    def test_tools_convert_units(self):
+        from petrophys.exceptions import DataQualityWarning
+
+        settings = dict(lom=10, baseline=(8380, 8460), toc_background=0.8)
+        well = pp.read(pp.sample("marcellus"))
+        relabelled = pp.read(pp.sample("marcellus"))
+        for name, factor, unit in (("DT", 3.28084, "us/m"), ("RHOZ", 1000.0, "kg/m3"), ("NPHI", 100.0, "%")):
+            relabelled[name].data = relabelled[name].data * factor
+            relabelled[name].unit = unit
+        relabelled["RT_HRLT"].data = 1000.0 / relabelled["RT_HRLT"].data       # conductivity
+        relabelled["RT_HRLT"].unit = "mmho/m"
+        for kind in ("sonic", "density", "neutron"):
+            expected = source_rock_from_well(well, kind=kind, **settings)
+            with self.assertWarnsRegex(DataQualityWarning, "conductivity"):
+                converted = source_rock_from_well(relabelled, kind=kind, **settings)
+            self.assertAlmostEqual(converted.rt_baseline, expected.rt_baseline, places=3)
+            self.assertAlmostEqual(converted.porosity_baseline, expected.porosity_baseline, places=3)
+            np.testing.assert_allclose(converted.toc, expected.toc, rtol=1e-4, atol=1e-4, equal_nan=True)
+        self.assertEqual(relabelled["DT"].unit, "us/m")                        # the well keeps its curves
+        # A resistivity in a unit with no conversion is refused; another log is used as it is, with a warning.
+        relabelled["RT_HRLT"].unit = "furlong"
+        with self.assertRaisesRegex(ValueError, "cannot be converted"):
+            source_rock_from_well(relabelled, **settings)
+        unknown = pp.read(pp.sample("marcellus"))
+        unknown["DT"].unit = "furlong"
+        with self.assertWarnsRegex(DataQualityWarning, "unconverted"):
+            source_rock_from_well(unknown, **settings)
+
+        north_sea = pp.read(pp.sample("35_11-10"))
+        metric = pp.read(pp.sample("35_11-10"))
+        for name, factor, unit in (("DTC", 3.28084, "us/m"), ("DTS", 3.28084, "us/m"), ("RHOB", 1000.0, "kg/m3")):
+            metric[name].data = metric[name].data * factor
+            metric[name].unit = unit
+        np.testing.assert_allclose(brittleness_from_well(metric).brittleness,
+                                   brittleness_from_well(north_sea).brittleness, rtol=1e-4, atol=1e-5, equal_nan=True)
+        angles = dict(angles=(0, 20), top=2200, bottom=2450)
+        np.testing.assert_allclose(synthetic_from_well(metric, **angles).traces,
+                                   synthetic_from_well(north_sea, **angles).traces, rtol=1e-3, atol=1e-5)
+
 
 class Brittleness(unittest.TestCase):
     def test_rickman_from_sonic_and_density(self):

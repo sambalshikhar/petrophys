@@ -54,11 +54,11 @@ Wang, F.P. and Gale, J.F.W. (2009). Screening criteria for shale-gas systems.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 import numpy as np
 
-from petrophys._internal.curve_lookup import find_well_curve
+from petrophys._internal.curve_lookup import find_well_curve, standard_curve_values
 from petrophys.interpretation.rock_physics.elastic import elastic_properties
 
 #: GPa per million psi.
@@ -295,7 +295,8 @@ def brittleness_from_well(
         default. A measured shear log is required. Each of the three names is
         a curve of the well or a standard name, found through the curve-name
         mapping and the alias tables (``RHOZ`` for ``RHOB``, ``DTSM`` for
-        ``DTS``).
+        ``DTS``), and converted by its unit label to g/cc or us/ft (a density
+        in kg/m3, a sonic in us/m).
     young_bounds_gpa, poisson_bounds : (float, float), optional
         Bounds of the index; those of Rickman et al. (2008) by default, so
         that wells compare on one scale.
@@ -310,17 +311,18 @@ def brittleness_from_well(
         "compressional": (dtc_curve,) if dtc_curve else ("DTC",),
         "shear": (dts_curve,) if dts_curve else ("DTS", "DTSH"),
     }
-    picked = {}
+    picked: Dict[str, str] = {}
     for role, candidates in names.items():
-        picked[role] = next((found for found in (find_well_curve(well, n) for n in candidates) if found), None)
-        if picked[role] is None:
+        found = next((name for name in (find_well_curve(well, n) for n in candidates) if name), None)
+        if found is None:
             raise ValueError(f"The well has no {role} curve ({' or '.join(candidates)}, by that name or as a "
                              f"standard name) among {list(well.curves)}")
+        picked[role] = found
     if not (np.isfinite(static_factor) and static_factor > 0):
         raise ValueError("static_factor must be positive")
-    rhob = np.asarray(well.get(picked["density"]).data, dtype=float)
-    dtc = np.asarray(well.get(picked["compressional"]).data, dtype=float)
-    dts = np.asarray(well.get(picked["shear"]).data, dtype=float)
+    rhob = standard_curve_values(well, picked["density"], "RHOB")
+    dtc = standard_curve_values(well, picked["compressional"], "DTC")
+    dts = standard_curve_values(well, picked["shear"], "DTS")
     elastic = elastic_properties(rhob, dtc, dts)
     young = np.asarray(elastic.young_mod_gpa, dtype=float) * float(static_factor)
     poisson = np.asarray(elastic.poisson_ratio, dtype=float)
