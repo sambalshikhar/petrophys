@@ -81,6 +81,7 @@ from typing import Any, Dict, Optional, Sequence, Tuple
 import numpy as np
 
 from petrophys._internal.advice import Advice
+from petrophys._internal.curve_lookup import find_well_curve
 
 #: Resistivity decades per unit of the porosity log in the ΔlogR overlay
 #: (Passey et al., 1990): sonic per us/ft, density per g/cc, neutron per v/v.
@@ -98,12 +99,8 @@ SOURCE_ROCK_TOC_THRESHOLDS: Tuple[float, float, float, float] = (0.5, 1.0, 2.0, 
 #: Source-rock quality labels, in order of increasing TOC.
 SOURCE_ROCK_CLASSES: Tuple[str, str, str, str, str] = ("poor", "fair", "good", "very good", "excellent")
 
-_POROSITY_CURVES = {
-    "sonic": ("DTC", "DT", "DTCO", "AC"),
-    "density": ("RHOB", "RHOZ", "DEN"),
-    "neutron": ("NPHI", "TNPH", "CNC"),
-}
-_RESISTIVITY_CURVES = ("RDEP", "RT", "RESD", "ILD", "LLD", "RLA5", "AT90")
+#: Standard name of the porosity log of each overlay.
+_POROSITY_CURVES = {"sonic": "DTC", "density": "RHOB", "neutron": "NPHI"}
 
 
 def _values(data: Any) -> np.ndarray:
@@ -471,6 +468,15 @@ class SourceRockResult:
                                 title=title, figsize=figsize)
 
 
+def _named_curve(well: Any, name: str) -> str:
+    """The well's curve for a name the caller gave: its own name, or a standard name."""
+    found = find_well_curve(well, name)
+    if found is None:
+        raise ValueError(f"The well has no curve {name!r}, by that name or as a standard name; "
+                         f"it has {list(well.curves)}")
+    return found
+
+
 def source_rock_from_well(
     well: Any,
     *,
@@ -509,8 +515,12 @@ def source_rock_from_well(
     kind : {"sonic", "density", "neutron"}
         Porosity log of the overlay; sonic is the original and most used.
     rt_curve, porosity_curve : str, optional
-        Curves to use; by default the first present of the usual names
-        (``RDEP``/``RT``; ``DTC``/``DT``, ``RHOB`` or ``NPHI``).
+        Curves to use, by the well's names or standard names. By default the
+        well's deep resistivity (``RDEP``) and its sonic (``DTC``), density
+        (``RHOB``) or neutron (``NPHI``), each found through the curve-name
+        mapping and the alias tables in their priority order: the true
+        resistivity of an array tool's inversion ranks above its deepest
+        curve. The result names the curves used.
     fine_grained : array-like of bool, optional
         Samples of fine-grained rock, one per depth sample (e.g.
         ``well["VCL"].data > 0.5`` or a gamma-ray cut-off). TOC is reported on
@@ -525,17 +535,22 @@ def source_rock_from_well(
     notes: list = []
     depth = np.asarray(well.depth, dtype=float)
     if rt_curve is None:
-        rt_curve = next((n for n in _RESISTIVITY_CURVES if well.get(n) is not None), None)
+        rt_curve = find_well_curve(well, "RDEP")
         if rt_curve is None:
-            raise ValueError(Advice(f"No deep resistivity among {_RESISTIVITY_CURVES}; pass rt_curve=", ("rt_curve",)))
+            raise ValueError(Advice(
+                f"No deep resistivity (RDEP or one of its aliases) among {list(well.curves)}; pass rt_curve=",
+                ("rt_curve",)))
+    else:
+        rt_curve = _named_curve(well, rt_curve)
     if porosity_curve is None:
-        names = _POROSITY_CURVES[kind]
-        porosity_curve = next((n for n in names if well.get(n) is not None), None)
+        standard = _POROSITY_CURVES[kind]
+        porosity_curve = find_well_curve(well, standard)
         if porosity_curve is None:
-            raise ValueError(Advice(f"No {kind} curve among {names}; pass porosity_curve=", ("porosity_curve",)))
-    for name in (rt_curve, porosity_curve):
-        if well.get(name) is None:
-            raise ValueError(f"The well has no curve {name!r}")
+            raise ValueError(Advice(
+                f"No {kind} log ({standard} or one of its aliases) among {list(well.curves)}; pass porosity_curve=",
+                ("porosity_curve",)))
+    else:
+        porosity_curve = _named_curve(well, porosity_curve)
     rt = np.asarray(well.get(rt_curve).data, dtype=float)
     porosity = np.asarray(well.get(porosity_curve).data, dtype=float)
     if kind == "neutron" and np.nanmedian(porosity) > 1.5:

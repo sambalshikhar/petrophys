@@ -58,6 +58,7 @@ from typing import Any, Optional, Tuple
 
 import numpy as np
 
+from petrophys._internal.curve_lookup import find_well_curve
 from petrophys.interpretation.rock_physics.elastic import elastic_properties
 
 #: GPa per million psi.
@@ -290,8 +291,11 @@ def brittleness_from_well(
     density_curve : str
         Bulk density (g/cc); default ``RHOB``.
     dtc_curve, dts_curve : str, optional
-        Compressional and shear slowness (us/ft); ``DTC``/``DT`` and
-        ``DTS``/``DTSM`` by default. A measured shear log is required.
+        Compressional and shear slowness (us/ft); ``DTC`` and ``DTS`` by
+        default. A measured shear log is required. Each of the three names is
+        a curve of the well or a standard name, found through the curve-name
+        mapping and the alias tables (``RHOZ`` for ``RHOB``, ``DTSM`` for
+        ``DTS``).
     young_bounds_gpa, poisson_bounds : (float, float), optional
         Bounds of the index; those of Rickman et al. (2008) by default, so
         that wells compare on one scale.
@@ -303,14 +307,15 @@ def brittleness_from_well(
     """
     names = {
         "density": (density_curve,),
-        "compressional": (dtc_curve,) if dtc_curve else ("DTC", "DT", "DTCO"),
-        "shear": (dts_curve,) if dts_curve else ("DTS", "DTSM", "DTSH"),
+        "compressional": (dtc_curve,) if dtc_curve else ("DTC",),
+        "shear": (dts_curve,) if dts_curve else ("DTS", "DTSH"),
     }
     picked = {}
     for role, candidates in names.items():
-        picked[role] = next((n for n in candidates if well.get(n) is not None), None)
+        picked[role] = next((found for found in (find_well_curve(well, n) for n in candidates) if found), None)
         if picked[role] is None:
-            raise ValueError(f"The well has no {role} curve among {candidates}")
+            raise ValueError(f"The well has no {role} curve ({' or '.join(candidates)}, by that name or as a "
+                             f"standard name) among {list(well.curves)}")
     if not (np.isfinite(static_factor) and static_factor > 0):
         raise ValueError("static_factor must be positive")
     rhob = np.asarray(well.get(picked["density"]).data, dtype=float)

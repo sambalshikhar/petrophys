@@ -55,6 +55,8 @@ from typing import Any, Optional, Sequence, Tuple
 
 import numpy as np
 
+from petrophys._internal.curve_lookup import find_well_curve
+
 AVO_CLASSES: Tuple[str, str, str, str] = ("I", "II", "III", "IV")
 
 
@@ -318,7 +320,10 @@ def synthetic_from_well(
     dt_s : float
         Time sample interval, s; 0.002 by default.
     density_curve, dtc_curve, dts_curve : str
-        Curves to use; ``RHOB``, ``DTC``/``DT`` and ``DTS``/``DTSM`` by default.
+        Curves to use; ``RHOB``, ``DTC`` and ``DTS`` by default. Each is a
+        curve of the well or a standard name, found through the curve-name
+        mapping and the alias tables (``RHOZ`` for ``RHOB``, ``DTSM`` for
+        ``DTS``).
     top, bottom : float, optional
         Depth interval; the interval where the logs are present by default.
         Gaps inside it are interpolated.
@@ -340,15 +345,16 @@ def synthetic_from_well(
     to_m = 0.3048 if unit == "ft" else 1.0
 
     def pick(candidates, role, required=True):
-        name = next((n for n in candidates if well.get(n) is not None), None)
+        name = next((found for found in (find_well_curve(well, n) for n in candidates) if found), None)
         if name is None and required:
-            raise ValueError(f"The well has no {role} curve among {tuple(candidates)}")
+            raise ValueError(f"The well has no {role} curve ({' or '.join(candidates)}, by that name or as a "
+                             f"standard name) among {list(well.curves)}")
         return name
 
     density_name = pick((density_curve,), "density")
-    dtc_name = pick((dtc_curve,) if dtc_curve else ("DTC", "DT", "DTCO"), "compressional sonic")
+    dtc_name = pick((dtc_curve,) if dtc_curve else ("DTC",), "compressional sonic")
     need_shear = bool(np.any(theta > 0))
-    dts_name = pick((dts_curve,) if dts_curve else ("DTS", "DTSM", "DTSH"), "shear sonic", required=need_shear)
+    dts_name = pick((dts_curve,) if dts_curve else ("DTS", "DTSH"), "shear sonic", required=need_shear)
 
     depth = np.asarray(well.depth, dtype=float)
     rhob = np.asarray(well.get(density_name).data, dtype=float)

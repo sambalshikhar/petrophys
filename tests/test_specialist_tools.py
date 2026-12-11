@@ -111,14 +111,46 @@ class SourceRock(unittest.TestCase):
         slope, intercept, rms = fit_toc_uranium(uranium, toc)
         self.assertLess(rms, 0.9)
         self.assertGreater(slope, 0.0)
-        result = source_rock_from_well(well, lom=10, baseline=(8380, 8460), rt_curve="RT_HRLT", toc_background=0.8)
-        self.assertEqual(result.porosity_curve, "DT")
+        # The well's curves by the alias tables: the inversion's true resistivity, DT, RHOZ.
+        result = source_rock_from_well(well, lom=10, baseline=(8380, 8460), toc_background=0.8)
+        self.assertEqual((result.rt_curve, result.porosity_curve), ("RT_HRLT", "DT"))
         self.assertAlmostEqual(result.rt_baseline, 74.6, delta=0.5)
+        by_name = source_rock_from_well(well, lom=10, baseline=(8380, 8460), rt_curve="RLA5", kind="density")
+        self.assertEqual((by_name.rt_curve, by_name.porosity_curve), ("RLA5", "RHOZ"))
+        self.assertAlmostEqual(by_name.rt_baseline, 70.8, delta=0.5)
+        standard = source_rock_from_well(well, lom=10, baseline=(8380, 8460), rt_curve="RDEP", porosity_curve="DTC")
+        self.assertEqual((standard.rt_curve, standard.porosity_curve), ("RT_HRLT", "DT"))
+        with self.assertRaises(ValueError):
+            source_rock_from_well(well, lom=10, baseline=(8380, 8460), rt_curve="NOPE")
         self.assertGreater(np.nanmedian(result.at(depth)["delta_log_r"]), 0.1)     # the source rock separates
         with self.assertRaises(ValueError):
             source_rock_from_well(well, lom=10)                         # no baseline
         with self.assertWarns(UserWarning):
             source_rock_from_well(well, lom=14, baseline=(8380, 8460), rt_curve="RT_HRLT")
+
+
+class CurveLookup(unittest.TestCase):
+    def test_standard_names_on_a_well(self):
+        from petrophys._internal.curve_lookup import find_well_curve
+
+        well = pp.read(pp.sample("marcellus"))
+        found = {name: find_well_curve(well, name) for name in ("RDEP", "RXO", "DTC", "RHOB", "RLA5", "DTS", "NOPE")}
+        self.assertEqual(found, {"RDEP": "RT_HRLT", "RXO": "RXO_HRLT", "DTC": "DT", "RHOB": "RHOZ", "RLA5": "RLA5",
+                                 "DTS": None, "NOPE": None})
+        # The user's curve-name mapping outranks the alias tables.
+        mapped = pp.read(pp.sample("marcellus"), curve_aliases={"RLA3": "RDEP"})
+        self.assertEqual(find_well_curve(mapped, "RDEP"), "RLA3")
+        self.assertIsNone(find_well_curve(mapped, "RMED"))
+        # A curve without a finite sample is passed over.
+        well["RT_HRLT"].data[:] = np.nan
+        self.assertEqual(find_well_curve(well, "RDEP"), "RLA5")
+
+    def test_tools_read_vendor_names(self):
+        well = pp.read(pp.sample("marcellus"))
+        synthetic = synthetic_from_well(well, top=8400, bottom=8800)       # RHOB is RHOZ, DTC is DT
+        self.assertEqual(synthetic.traces.shape[1], 1)
+        with self.assertRaisesRegex(ValueError, "shear"):
+            brittleness_from_well(well)
 
 
 class Brittleness(unittest.TestCase):

@@ -67,14 +67,17 @@ print(f"core is {shift:g} ft shallow of the logs; uranium correlation {max(match
 resistivity at 50 us/ft per resistivity decade and the two are made to meet
 in an organic-lean shale, the baseline. In organic-rich rock they separate,
 and the separation converts to TOC with the level of organic metamorphism
-(LOM). The baseline here is the shale above the Marcellus; `toc_background`
+(LOM). The tool takes the well's deep resistivity as the library reads it,
+here `RT_HRLT`, the true resistivity of the array laterolog's inversion;
+`rt_curve=` names another curve. The baseline is the shale above the
+Marcellus; `toc_background`
 is the organic carbon of that baseline shale, for which Passey et al. quote
 0.8 wt% in an average lean shale. LOM is fitted to the core:
 
 ```{code-cell} python
 from petrophys.interpretation.geochemistry import source_rock_from_well
 
-settings = dict(baseline=(8380, 8460), rt_curve="RT_HRLT", toc_background=0.8)
+settings = dict(baseline=(8380, 8460), toc_background=0.8)
 lom, misfit = source_rock_from_well(well, lom=10, **settings).calibrate(depth, toc)
 source = source_rock_from_well(well, lom=round(lom, 1), **settings)
 print(f"fitted LOM {lom:.1f}, misfit {misfit:.2f} wt%")

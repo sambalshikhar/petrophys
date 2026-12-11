@@ -55,6 +55,12 @@ Release notes for Petrophys: what each version of the library does.
 - Guide page "Source rock, geomechanics and seismic" runs each of these on the sample wells;
   tutorial 22 teaches them, and the capabilities gallery has a card for each.
 - The Schlumberger unit label `CFCF` is read as a volume fraction (v/v).
+- `source_rock_from_well`, `brittleness_from_well` and `synthetic_from_well` find their
+  curves as the library reads a well: the curve-name mapping first, then the standard name,
+  then its aliases in priority order. ΔlogR takes the true resistivity of an array tool's
+  inversion (`RT_HRLT`) ahead of its deepest curve (`RLA5`), a density named `RHOZ` or a
+  sonic named `DT` is found without naming it, and `rt_curve=`, `porosity_curve=`,
+  `density_curve=`, `dtc_curve=` and `dts_curve=` take the well's names or standard names.
 
 ### Plots
 
