@@ -67,8 +67,35 @@ Release notes for Petrophys: what each version of the library does.
   raises a `DataQualityWarning` and the values are used as they are; a resistivity in such
   a unit is refused.
 
+### Interpretation
+
+- Permeability: rock without effective porosity (`PHIE` of 0) has `SWIRR_APP` of 1 under
+  the Buckles irreducible water saturation and `PERM` of exactly 0 mD from the Coates,
+  Timur and Wyllie-Rose equations, like the low-porosity rock beside it; `PERM` is NaN
+  only where `PHIE` has no value. A log-scale comparison with core leaves the 0 mD
+  samples out.
+- The record of an interpretation gives the depths of the shale samples behind the clay
+  porosity and the clay resistivity (`phi_cl_depth_range` of the porosity step,
+  `shale_depth_range` of the Rcl step, and the step's own text), as it does for the
+  neutron-density clay point: one value from deep shales is applied to the whole
+  interval, shallow shales included.
+- Lithology and formation tables: a `base_depth` column is read as the bottom depth.
+- Lithology tables: `Extrusive`, `Intrusive`, `Plutonic rock` and `Cinerite` are read as
+  igneous rock, and an interval whose name records no lithology (`NO_LITHOLOGY_DATA`,
+  `N/A`, `none`) is a gap of the table, not an unmapped rock name.
+
 ### Plots
 
+- `pp.histograms`: with more than twenty datasets (one per layer of a well), the legend
+  names the twenty with the most values and counts the others (`and 325 more`), so it
+  stays inside the axes; every dataset is drawn.
+- Log plots: an interval of a lithology table whose name records no lithology
+  (`NO_LITHOLOGY_DATA`, `N/A`, `none`) is left blank in the lithology track and out of
+  its legend. A table with a rock outside the built-in names (`SHALY SANDSTONE`) keeps
+  the table's name for every rock in the legend; a table of built-in names is listed by
+  family (`Limestone/Chalk`).
+- Log plots: a compressional sonic slower than its 140-40 us/ft scale is drawn again,
+  dashed, on a 240-140 us/ft backup scale, as the gamma ray is on 150-300 API.
 - `pp.crossplot(well, "URANIUM", "THORIUM")` (either order, or `chart="th_u"`) draws the
   thorium-uranium chart: linear axes with the Th/U = 2 and 7 lines of Adams and Weaver
   (1958) and the marine reducing and continental oxidising fields.

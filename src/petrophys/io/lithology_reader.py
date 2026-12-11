@@ -91,7 +91,7 @@ def read_lithology_intervals(source, *, columns=None, well_name=None, well=None,
     """
     aliases = {
         "top": ("top", "topdepth", "from"),
-        "bottom": ("bottom", "bottomdepth", "base", "to"),
+        "bottom": ("bottom", "bottomdepth", "base", "basedepth", "to"),
         "lithology": ("lithology", "lith", "rocktype", "rock", "litho"),
     }
     table = _prepare_table(

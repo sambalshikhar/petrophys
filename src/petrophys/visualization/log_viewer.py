@@ -1170,6 +1170,9 @@ _RESISTIVITY_FAMILIES = {"RDEP", "RMED", "RSHA", "RXO"}
 #: Colours of a well's further resistivity curves in that track, beside the four families' own.
 _SPARE_RESISTIVITY_COLORS = ("#762a83", "#8c510a", "#e7298a", "#636363")
 
+#: Curves drawn again on a backup scale where they run past the high end of their scale.
+_BACKUP_SCALE_FAMILIES = {"GR", "SGR", "CGR", "DTC"}
+
 #: Flag curves; their vendor names are taken only for curves of 0 and 1.
 _FLAG_FAMILIES = {"NET_PAY", "NET_RES", "NET_ROCK"}
 
@@ -2852,30 +2855,32 @@ class LogViewer:
         return max(1, len(track.curves) + backups)
 
     def _backup_range(self, spec: LogCurveSpec, track: LogTrackSpec) -> Optional[Tuple[float, float]]:
-        """The backup scale of a gamma ray that runs past its scale in the window.
+        """The backup scale of a gamma ray or compressional sonic that runs past its scale in the window.
 
-        As on a printed log, values beyond the right end are drawn again on a
+        As on a printed log, values beyond the high end are drawn again on a
         second scale of the same width that starts there (150-300 API beside
-        0-150 API); None when the gamma ray stays on its scale.
+        0-150 API, 240-140 us/ft beside 140-40 us/ft); None when the curve
+        stays on its scale.
         """
         if str(track.scale).lower() == "log":
             return None
         curve = self._get_curve(spec)
-        if curve is None or str(get_standard_mnemonic(curve.mnemonic)).upper() not in {"GR", "SGR", "CGR"}:
+        if curve is None or str(get_standard_mnemonic(curve.mnemonic)).upper() not in _BACKUP_SCALE_FAMILIES:
             return None
         left = spec.left if spec.left is not None else track.left
         right = spec.right if spec.right is not None else track.right
-        if left is None or right is None or not right > left:
+        if left is None or right is None or right == left:
             return None
+        scale_end, span = max(float(left), float(right)), abs(float(right) - float(left))
         data = np.asarray(curve.data, dtype=float)
         depth = self._depth()
         low, high = getattr(self, "_plot_window", (None, None))
         inside = np.isfinite(data) & np.isfinite(depth)
         if low is not None and high is not None:
             inside &= (depth >= low) & (depth <= high)
-        if not np.any(data[inside] > right):
+        if not np.any(data[inside] > scale_end):
             return None
-        return float(right), float(right + (right - left))
+        return (scale_end, scale_end + span) if right > left else (scale_end + span, scale_end)
 
     def _is_mineral_volume_track(self, track: LogTrackSpec) -> bool:
         title = str(track.display_name).strip().upper()
@@ -3102,7 +3107,8 @@ class LogViewer:
             backup = None if discrete else self._backup_range(spec, track)
             if backup is not None:
                 # The part beyond the scale, dashed on the backup scale.
-                over = np.where(finite & (data > right), self._normalize(data, backup[0], backup[1], track.scale), np.nan)
+                over = np.where(finite & (data > max(left, right)),
+                                self._normalize(data, backup[0], backup[1], track.scale), np.nan)
                 (backup_line,) = ax.plot(over, depth, color=spec.color, linewidth=max(spec.line_width * 0.8, 0.6),
                                          linestyle="--", alpha=spec.alpha, zorder=3)
                 self._clip_past_frame(ax, backup_line)
@@ -3516,7 +3522,13 @@ class LogViewer:
         beds = []
         if self.lithology_intervals is not None:
             low, high = sorted((top, bottom))
-            labels = list(dict.fromkeys(self.lithology_intervals["lithology"]))
+            from petrophys.interpretation.lithology.labels import records_no_lithology
+
+            # An interval recording no lithology stays blank, like a depth the table does not cover.
+            labels = [
+                label for label in dict.fromkeys(self.lithology_intervals["lithology"])
+                if not records_no_lithology(label)
+            ]
             for index, label in enumerate(labels):
                 rows = self.lithology_intervals[self.lithology_intervals["lithology"] == label]
                 segments = [
@@ -3582,15 +3594,20 @@ class LogViewer:
             )
 
         # One legend entry per style drawn: a family name (Limestone/Chalk) when
-        # its members share one colour and pattern, each rock name otherwise.
+        # its members share one colour and pattern, each rock name otherwise. A
+        # lithology table with a rock outside the built-in names keeps the
+        # table's name for every rock, so the legend reads in one vocabulary.
         from matplotlib.colors import to_hex
 
+        own_names = self.lithology_intervals is not None and any(
+            _lithology_label_key(rock) not in BUILTIN_LITHOLOGY_LABEL_KEYS for _, rock, _, _, _ in legend_entries
+        )
         styles_by_family: Dict[str, set] = {}
         for family, _, color, style, _ in legend_entries:
             styles_by_family.setdefault(family, set()).add((to_hex(color), style))
         legend_handles_by_label: Dict[str, Patch] = {}
         for family, rock, color, style, legend_hatch in legend_entries:
-            name = family if len(styles_by_family[family]) == 1 else rock
+            name = family if len(styles_by_family[family]) == 1 and not own_names else rock
             if name not in legend_handles_by_label:
                 legend_handles_by_label[name] = Patch(
                     facecolor=color,

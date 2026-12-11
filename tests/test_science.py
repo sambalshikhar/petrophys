@@ -78,6 +78,45 @@ class Permeability(unittest.TestCase):
         self.assertAlmostEqual(calculate_phi_z(0.2), 0.25, places=12)
         self.assertAlmostEqual(calculate_fzi(rqi, 0.25), rqi / 0.25, places=12)
 
+    def test_rock_without_effective_porosity_has_no_permeability(self):
+        # Buckles: Swirr = BVWirr / PHIE, so Swirr is 1 and k is 0 where PHIE is 0, not undefined.
+        from petrophys.interpretation.permeability.perm_module import _resolve_swirr_details
+
+        well = pp.Well(name="sand over shale")
+        well.depth = np.arange(2000.0, 2020.0, 0.5)
+        well.depth_unit = "m"
+        pay = np.arange(40) < 30
+        phie = np.where(pay, 0.20, 0.0)
+        phie[-1] = np.nan
+        well.add_curve("PHIE", phie, "v/v")
+        well.add_curve("SW", np.where(pay, 0.30, 1.0), "v/v")
+        well.add_curve("RDEP", np.where(pay, 20.0, 2.0), "ohm.m")
+        well.add_curve("RESFLAG", pay.astype(float), "")
+        swirr, source, bvw_irr, _ = _resolve_swirr_details(well, phie)
+        self.assertEqual(source, "buckles_bvw_irr")
+        self.assertAlmostEqual(bvw_irr, 0.06, places=12)
+        np.testing.assert_allclose(swirr[:30], 0.30)
+        np.testing.assert_array_equal(swirr[30:-1], 1.0)
+        np.testing.assert_array_equal(coates_denoo(phie, swirr)[30:-1], 0.0)
+        self.assertTrue(np.isnan(swirr[-1]))  # no porosity value: no Swirr
+        from petrophys.interpretation.permeability.perm_module import PermeabilityModule
+
+        for method in ("coates", "timur", "wyllie_rose"):
+            perm = PermeabilityModule(method=method).calculate(well).perm
+            self.assertGreater(perm[0], 1.0)
+            np.testing.assert_array_equal(perm[30:-1], 0.0)  # exactly 0, so a log-scale comparison leaves it out
+            self.assertTrue(np.isnan(perm[-1]))
+
+
+class RockNames(unittest.TestCase):
+    def test_igneous_names_and_names_recording_no_lithology(self):
+        from petrophys.interpretation.lithology.labels import lithology_group_for_label, records_no_lithology
+
+        names = ("Extrusive", "INTRUSIVE", "Plutonic Rock", "Cinerite", "Volcanic Tuff")
+        self.assertEqual([lithology_group_for_label(name) for name in names], ["igneous"] * 5)
+        self.assertTrue(all(records_no_lithology(name) for name in ("NO_LITHOLOGY_DATA", "N/A", "none")))
+        self.assertFalse(any(records_no_lithology(name) for name in ("Sandstone", "Gap", None)))
+
 
 class FormationWater(unittest.TestCase):
     def test_arps(self):
@@ -196,6 +235,44 @@ class PlotObject(unittest.TestCase):
         plot = pp.zone_flags_plot(pp.interpret(pp.read(pp.sample("HW-3"))), ["NET_PAY"], top=7850, bottom=7900)
         self.assertEqual(sorted(plot.ax.get_ylim()), [7850.0, 7900.0])
         plot.close()
+
+    def test_histogram_legend_names_the_largest_of_many_datasets(self):
+        rng = np.random.default_rng(0)
+        layers = {f"L{index}": rng.normal(size=5 + index) for index in range(1, 31)}
+        plot = pp.histograms(layers)
+        labels = [text.get_text() for text in plot.ax.get_legend().get_texts()]
+        self.assertEqual(labels, [f"L{index}" for index in range(11, 31)] + ["and 10 more"])
+        self.assertEqual(len(plot.ax.containers), 30)  # every dataset is drawn
+        plot.close()
+        few = pp.histograms({"A": rng.normal(size=20), "B": rng.normal(size=30)})
+        self.assertEqual([text.get_text() for text in few.ax.get_legend().get_texts()], ["A", "B"])
+        few.close()
+
+    def test_lithology_table_on_the_log_plot(self):
+        import pandas as pd
+
+        well = pp.read(pp.sample("15_9-14"))
+        table = pd.DataFrame({
+            "top_depth": [480.0, 600.0, 650.0, 700.0],
+            "base_depth": [600.0, 650.0, 700.0, 800.0],
+            "lithology": ["NO_LITHOLOGY_DATA", "SILT", "SHALY SANDSTONE", "LIMESTONE"],
+        })
+        plot = pp.plot(well, lithology=table, curves=["DTC"], top=480, bottom=800)
+        legends = [axis.get_legend() for axis in plot.fig.axes if axis.get_legend() is not None]
+        # With a rock outside the built-in names, every rock keeps the table's name; an
+        # interval recording no lithology is left blank.
+        self.assertEqual([text.get_text() for text in legends[0].get_texts()], ["SILT", "SHALY SANDSTONE", "LIMESTONE"])
+        # A sonic slower than 140 us/ft is drawn again on the 240-140 us/ft backup scale.
+        header = [text.get_text() for axis in plot.fig.axes for text in axis.texts]
+        self.assertIn("backup", header)
+        self.assertIn("240", header)
+        plot.close()
+        joined = pp.plot(well, lithology=table.assign(lithology=["shale", "sandstone", "shale", "sandstone"]),
+                         curves=["DTC"], top=480, bottom=800)
+        legends = [axis.get_legend() for axis in joined.fig.axes if axis.get_legend() is not None]
+        names = [text.get_text() for text in legends[0].get_texts()]
+        joined.close()
+        self.assertEqual(names, ["Shale/Claystone", "Sandstone"])  # built-in names are listed by family
 
 
 if __name__ == "__main__":

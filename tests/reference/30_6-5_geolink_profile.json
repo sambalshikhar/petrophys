@@ -103,14 +103,14 @@
    "key_results": {
     "PERM": {
      "max": 10000.0,
-     "mean": 3815.9894107853834,
-     "median": 2985.506534062915,
+     "mean": 3728.2299140546597,
+     "median": 2531.105170567252,
      "min": 0.0,
-     "p10": 0.006614288255243796,
+     "p10": 0.0,
      "p90": 10000.0,
      "samples": 22176,
      "unit": "mD",
-     "valid": 21666
+     "valid": 22176
     },
     "PHIE": {
      "max": 0.5,
@@ -488,7 +488,7 @@
      "description": "Permeability (coates)",
      "mnemonic": "PERM",
      "unit": "mD",
-     "valid_fraction": 0.977
+     "valid_fraction": 1.0
     },
     {
      "description": "Permeability from core-calibrated poro-perm transform",
@@ -500,7 +500,7 @@
      "description": "Apparent irreducible water saturation from hydrocarbon-mask P5 method",
      "mnemonic": "SWIRR_APP",
      "unit": "v/v",
-     "valid_fraction": 0.977
+     "valid_fraction": 1.0
     },
     {
      "description": "Reservoir Quality Index",
@@ -789,12 +789,12 @@
    "p90": 5.654584000000002
   },
   "PERM": {
-   "finite": 21666,
+   "finite": 22176,
    "max": 10000.0,
-   "mean": 3815.9894107853834,
+   "mean": 3728.2299140546597,
    "min": 0.0,
-   "p10": 0.006614288255243796,
-   "p50": 2985.506534062915,
+   "p10": 0.0,
+   "p50": 2531.105170567252,
    "p90": 10000.0
   },
   "PERM_CC": {
@@ -1014,13 +1014,13 @@
    "p90": 69.12000000000002
   },
   "SWIRR_APP": {
-   "finite": 21666,
+   "finite": 22176,
    "max": 1.0,
-   "mean": 0.37938568524166444,
+   "mean": 0.39365847116007846,
    "min": 0.17718574218744976,
-   "p10": 0.18329846736393124,
-   "p50": 0.223436993654281,
-   "p90": 0.9194555223289088
+   "p10": 0.18349705835811375,
+   "p50": 0.22911044042323134,
+   "p90": 1.0
   },
   "SXO": {
    "finite": 22079,

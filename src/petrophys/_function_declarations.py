@@ -1233,6 +1233,9 @@ DECLARATIONS: Dict[str, FunctionDeclaration] = {
         lithology=text(),
         options=text(many=True),
     ),
+    "petrophys.interpretation.lithology.labels.records_no_lithology": fn(
+        label=text(),
+    ),
     "petrophys.interpretation.lithology.lithology_log.build_lithology_log": fn(
         depth=depth(),
         intervals=object_(),

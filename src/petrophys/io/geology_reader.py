@@ -479,7 +479,7 @@ def read_formations(source, *, columns=None, well_name=None, well=None, depth_un
     aliases = {
         "formation_name": ("formationname", "formation", "form", "formationgroup", "name", "surface", "zone", "zonename"),
         "top_depth": ("topdepth", "top", "mdtop", "topmd", "md", "depth", "measureddepth", "from"),
-        "bottom_depth": ("bottomdepth", "bottom", "base", "basemd", "mdbottom", "to"),
+        "bottom_depth": ("bottomdepth", "bottom", "base", "basedepth", "basemd", "mdbottom", "to"),
         "lithology": ("lithology", "majoritylithology"),
         "age": ("age", "geologicalage"), "rank": ("rank", "stratigraphicrank"),
         "parent": ("parent", "parentformation", "parentgroup"),

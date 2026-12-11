@@ -3924,11 +3924,16 @@ class DynamicWorkflow:
             labels = list(dict.fromkeys(table["lithology"]))
             codes = np.full(well.depth.shape, np.nan)
             groups = np.full(well.depth.shape, None, dtype=object)
-            from petrophys.interpretation.lithology.labels import lithology_group_for_label
+            from petrophys.interpretation.lithology.labels import lithology_group_for_label, records_no_lithology
 
             unknown = set()
             category_groups = {}
+            if not self._reproducing_benchmark:
+                # An interval whose name records no lithology is a gap of the table.
+                labels = [label for label in labels if not records_no_lithology(label)]
             for row in table.itertuples():
+                if row.lithology not in labels:
+                    continue
                 # The rock the name describes ("Sst", "shaly sandstone", "LST", ...).
                 group = lithology_group_for_label(row.lithology, known=self._group_to_matrix)
                 if group is None:
@@ -7083,6 +7088,7 @@ class DynamicWorkflow:
         )
         shale_sample_count = 0
         source = "default"
+        picked = None
         if rdep_curve is not None:
             rdep = np.asarray(rdep_curve.data, dtype=float)
             if shale_mask is not None:
@@ -7090,12 +7096,20 @@ class DynamicWorkflow:
                 if np.any(valid):
                     shale_sample_count = int(np.count_nonzero(valid))
                     source = "lithology_shale_median_rt"
+                    picked = valid
             if source == "default" and vcl_curve is not None:
                 vcl = np.asarray(vcl_curve.data, dtype=float)
                 valid = np.isfinite(rdep) & np.isfinite(vcl) & (vcl > 0.9)
                 if np.any(valid):
                     shale_sample_count = int(np.count_nonzero(valid))
                     source = "vcl_gt_0.9_median_rt"
+                    picked = valid
+        where = ""
+        if picked is not None and not self._reproducing_benchmark:
+            picked_depth = np.asarray(well.depth, dtype=float)[picked]
+            shale_range = [float(np.nanmin(picked_depth)), float(np.nanmax(picked_depth))]
+            trace.parameters["shale_depth_range"] = shale_range
+            where = f" at {shale_range[0]:g}-{shale_range[1]:g} {well.depth_unit or 'm'}"
 
         trace.method = source
         trace.parameters["rcl_computed"] = self._result.rcl_computed
@@ -7104,11 +7118,11 @@ class DynamicWorkflow:
         trace.parameters["shale_lithology_groups"] = shale_groups
         if source == "lithology_shale_median_rt":
             trace.decisions.append(
-                f"Rcl = {self._result.rcl_computed:.2f} ohm.m (median RT in shale lithology samples, n={shale_sample_count})"
+                f"Rcl = {self._result.rcl_computed:.2f} ohm.m (median RT in shale lithology samples{where}, n={shale_sample_count})"
             )
         elif source == "vcl_gt_0.9_median_rt":
             trace.decisions.append(
-                f"Rcl = {self._result.rcl_computed:.2f} ohm.m (median RT where VCL > 0.9, n={shale_sample_count})"
+                f"Rcl = {self._result.rcl_computed:.2f} ohm.m (median RT where VCL > 0.9{where}, n={shale_sample_count})"
             )
         else:
             trace.decisions.append(
@@ -8888,6 +8902,9 @@ class DynamicWorkflow:
             }
             if basis_matrix is not None:
                 info["phi_cl_matrix"] = basis_matrix
+            if not self._reproducing_benchmark:
+                picked_depth = np.asarray(well.depth, dtype=float)[valid_mask]
+                info["phi_cl_depth_range"] = [float(np.nanmin(picked_depth)), float(np.nanmax(picked_depth))]
             return info
 
         preferred = from_porosity(
@@ -9461,6 +9478,12 @@ class DynamicWorkflow:
                     "phi_cl averaged over the shale samples recomputed on the "
                     f"{phi_cl_info['phi_cl_matrix']} matrix endpoints of the PHIT it corrects"
                 )
+            if phi_cl_info.get("phi_cl_depth_range"):
+                shale_top, shale_bottom = phi_cl_info["phi_cl_depth_range"]
+                decisions.append(
+                    f"phi_cl is the mean of {phi_cl_info['phi_cl_basis_count']} shale samples at "
+                    f"{shale_top:g}-{shale_bottom:g} {well.depth_unit or 'm'}, one value for the whole interval"
+                )
             if phi_cl_info.get("phi_cl_source") == "config_or_default" and phi_cl_info.get("phi_cl_fallback_reason"):
                 decisions.append(
                     "Clay porosity phi_cl from the setting or its default, because "
@@ -9535,7 +9558,7 @@ class DynamicWorkflow:
         }
         if "phi_cl_matrix" in phi_cl_info:
             trace.parameters["phi_cl_matrix"] = phi_cl_info["phi_cl_matrix"]
-        for key in ("phi_cl_shale_point", "phi_cl_header_note"):
+        for key in ("phi_cl_shale_point", "phi_cl_header_note", "phi_cl_depth_range"):
             if key in phi_cl_info:
                 trace.parameters[key] = phi_cl_info[key]
         trace.decisions = decisions

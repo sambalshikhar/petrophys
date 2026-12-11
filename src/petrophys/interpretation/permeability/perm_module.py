@@ -415,7 +415,10 @@ def _resolve_swirr_details(
         if n_hc > 10:
             bvw_irr = float(np.median(phi[hc] * sw_arr[hc]))
             with np.errstate(invalid="ignore", divide="ignore"):
-                curve = np.clip(bvw_irr / np.where(phi > 1e-4, phi, np.nan), 0.01, 1.0)
+                # Rock without effective porosity holds only irreducible water:
+                # Swirr = 1 there, as in the low-porosity rock beside it.
+                phi_safe = np.where(np.isfinite(phi) & (phi <= 1e-4), 1e-4, phi)
+                curve = np.clip(bvw_irr / phi_safe, 0.01, 1.0)
             return curve, "buckles_bvw_irr", bvw_irr, {
                 "resflag_source": resflag_source,
                 "sw_curve": sw_source,
@@ -1237,6 +1240,12 @@ class PermeabilityModule:
             raise ValueError(f"Unknown permeability method: {empirical_method}")
 
         perm = _cap_permeability(perm)
+        if not reproducing_benchmark() and empirical_method in ("timur", "coates", "wyllie_rose"):
+            # No effective porosity, no flow: 0 mD, not the equation's value at
+            # the 0.001 porosity it is evaluated on.
+            phi_values = np.asarray(phi, dtype=float)
+            with np.errstate(invalid="ignore"):
+                perm = np.where(np.isfinite(phi_values) & (phi_values <= 1e-4), 0.0, perm)
         finite_count = int(np.count_nonzero(np.isfinite(perm)))
         if finite_count == 0:
             raise ValueError(f"{empirical_method} permeability produced no finite samples")

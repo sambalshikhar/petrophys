@@ -119,7 +119,7 @@ intervals[["name", "top_depth", "bottom_depth", "thickness"]]
 | --- | --- |
 | Required columns | `formation_name`, `top_depth`; `bottom_depth` is optional |
 | Optional columns | `lithology`, `age`, `rank`, `parent`, `well`, `depth_unit`, `depth_reference`, `datum` |
-| Header aliases | `formation`, `name`, `surface`, `zone`; `top`, `md`, `depth`, `from`; `bottom`, `base`, `to` |
+| Header aliases | `formation`, `name`, `surface`, `zone`; `top`, `md`, `depth`, `from`; `bottom`, `base`, `base_depth`, `to` |
 | Missing name, non-finite depth, `top_depth >= bottom_depth` | Error naming the row |
 | Groups and formations mixed | Kept, with their `rank`; select one level with `rank="formation"` |
 | Nested levels in summaries | Totals use the union of covered samples, so nesting never double counts |
@@ -151,8 +151,8 @@ lithology.attrs["import_report"]["ignored_columns"]
 
 | Rule | Behaviour |
 | --- | --- |
-| Required columns | `top`, `bottom`, `lithology` (aliases `from`, `to`, `base`, `lith`, `rock`, `rocktype`) |
-| Rock names | Kept as written; known names get the plot's colours and patterns |
+| Required columns | `top`, `bottom`, `lithology` (aliases `top_depth`, `from`, `bottom_depth`, `base`, `base_depth`, `to`, `lith`, `rock`, `rocktype`) |
+| Rock names | Kept as written; known names get the plot's colours and patterns. A name that records no lithology (`NO_LITHOLOGY_DATA`, `N/A`, `none`) makes the interval a gap: blank in the plot and not covered in `pp.interpret` |
 | Lithology group | Read from the name's main rock word: abbreviations (`Sst`, `SH`, `LST`, `DOL`, `ANH`), modifiers (`shaly sandstone`, `argillaceous limestone`, `Sandstone, calcareous`), carbonate textures, coal and igneous names. Mixed names (`sand/shale`, `sandstone and shale`) and unrecognized names get no group, with a warning listing them |
 | Overlaps, zero or reversed intervals, empty names | Error naming the row |
 | Gaps | Left unfilled |
