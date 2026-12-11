@@ -25,6 +25,8 @@ ALIAS_MAP: Dict[str, List[str]] = {
         "LLD",
         "AT90",
         "AT60",
+        # RT_HRLT is the true resistivity of the HRLA inversion.
+        "RT_HRLT",
         "HRLT",
         "RESD",
         "RD",
@@ -95,6 +97,7 @@ ALIAS_MAP: Dict[str, List[str]] = {
         "MCFL",
         "MLL",
         "RXOZ",
+        "RXO_HRLT",
         "RXO",
         "RMLL",
         "PL",
@@ -237,7 +240,7 @@ NEUTRON_MATRIX_REFERENCE: Dict[str, str] = {
 #: NPHI aliases the benchmark context packages did not have.
 _BENCHMARK_MISSING_NPHI_ALIASES = ("NPHI_LS", "NPSS", "CNSS", "NPHI_SS", "CNC")
 #: Deep-resistivity aliases the benchmark context packages did not have.
-_BENCHMARK_MISSING_RDEP_ALIASES = ("AHT90", "AHO90", "AHF90", "AHT60", "AHO60", "HLLD", "HDRS", "IDPH")
+_BENCHMARK_MISSING_RDEP_ALIASES = ("AHT90", "AHO90", "AHF90", "AHT60", "AHO60", "HLLD", "HDRS", "IDPH", "RT_HRLT")
 #: Other aliases the benchmark context packages did not have: the density and
 #: microlog calipers, the density correction CORR, the medium induction RILM,
 #: the shallow laterolog-3 and the AIT-H/M and HRLA/HALS curves.
@@ -261,7 +264,7 @@ _BENCHMARK_ALIAS_MAP: Dict[str, List[str]] = {
     ],
     "GR": [*ALIAS_MAP["GR"][:ALIAS_MAP["GR"].index("HGR")], "HCGR", *ALIAS_MAP["GR"][ALIAS_MAP["GR"].index("HGR"):]],
     "CGR": [name for name in ALIAS_MAP["CGR"] if name != "HCGR"],
-    "RXO": [name for name in ALIAS_MAP["RXO"] if name != "RMIC"],
+    "RXO": [name for name in ALIAS_MAP["RXO"] if name not in ("RMIC", "RXO_HRLT")],
     "NPHI": [name for name in ALIAS_MAP["NPHI"] if name not in _BENCHMARK_MISSING_NPHI_ALIASES],
     **{
         standard: [name for name in ALIAS_MAP[standard] if name not in missing]
@@ -271,6 +274,7 @@ _BENCHMARK_ALIAS_MAP: Dict[str, List[str]] = {
 _BENCHMARK_REVERSE_MAP: Dict[str, str] = {
     "HCGR": "GR",
     "RMIC": "RMIC",
+    "RXO_HRLT": "RXO_HRLT",
     **{name: name for name in _BENCHMARK_MISSING_NPHI_ALIASES},
     **{name: name for name in _BENCHMARK_MISSING_RDEP_ALIASES},
     "PERM_CORECAL": "PERM_CORECAL",

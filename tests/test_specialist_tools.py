@@ -348,6 +348,48 @@ class Plots(unittest.TestCase):
         with self.assertRaises(ValueError):
             pp.drilling_window_plot(depth, overburden[:-1], hydrostatic)
 
+    def test_hrla_curves_on_the_resistivity_track(self):
+        import matplotlib
+
+        matplotlib.use("Agg")
+        from petrophys._internal.benchmark import historical_benchmark
+        from petrophys.preprocessing.standardization.alias_map import get_aliases, get_standard_mnemonic
+
+        self.assertEqual(get_standard_mnemonic("RT_HRLT"), "RDEP")
+        self.assertEqual(get_standard_mnemonic("RXO_HRLT"), "RXO")
+        with historical_benchmark():
+            # The benchmark packages were built without these names.
+            self.assertEqual(get_standard_mnemonic("RT_HRLT"), "RT_HRLT")
+            self.assertEqual(get_standard_mnemonic("RXO_HRLT"), "RXO_HRLT")
+            self.assertNotIn("RT_HRLT", get_aliases("RDEP"))
+            self.assertNotIn("RXO_HRLT", get_aliases("RXO"))
+
+        well = pp.read(pp.sample("marcellus"))
+
+        def tracks(**options):
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                plot = pp.plot(well, top=8500, bottom=8600, **options)
+            found = {track.display_name: track for track in plot.template.tracks}
+            plot.close()
+            return found
+
+        # Every resistivity curve of the well, on the logarithmic track; none on a generic one.
+        drawn = tracks()
+        self.assertEqual(drawn["RESISTIVITY"].scale, "log")
+        self.assertEqual(len(drawn["RESISTIVITY"].curves), 5)
+        self.assertEqual(drawn["RESISTIVITY"].curves[-1].curve_name, "RLA5")
+        generic = {spec.curve_name.upper() for name, track in drawn.items() if name != "RESISTIVITY"
+                   for spec in track.curves}
+        self.assertFalse(generic & {"RT_HRLT", "RXO_HRLT", "RLA1", "RLA3", "RLA5"})
+        # Asked for alone, a curve of a family takes the family's place and style.
+        alone = tracks(curves=["GR", "RLA5"])["RESISTIVITY"].curves
+        self.assertEqual([(spec.curve_name, spec.display_name, spec.color) for spec in alone],
+                         [("RLA5", "RLA5", "#a50f15")])
+        both = tracks(curves=["RT_HRLT", "RLA5"])["RESISTIVITY"].curves
+        self.assertEqual(len(both), 2)
+        self.assertNotEqual(both[0].color, both[1].color)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -63,6 +63,13 @@ Release notes for Petrophys: what each version of the library does.
   (1958) and the marine reducing and continental oxidising fields.
 - Log plots: the labels of a fill legend (the mineral-volume track) shrink to the row
   spacing in a short figure, so they do not overlap.
+- Curve names: `RT_HRLT` and `RXO_HRLT`, the true and flushed-zone resistivity of the
+  HRLA inversion, are read as deep resistivity (`RDEP`, ranked above `RLA5`) and
+  flushed-zone resistivity (`RXO`); the benchmark context profiles leave both names out.
+- Log plots: a well's further curves of a resistivity family (`RLA5` beside `RT_HRLT`,
+  `AT60` beside `AT90`) are drawn in the resistivity track on its logarithmic scale; an
+  interpretation's plot draws them when `curves=` names them. A curve of a family asked
+  for without the family's first curve takes that curve's place and style.
 
 ### Documentation
 
