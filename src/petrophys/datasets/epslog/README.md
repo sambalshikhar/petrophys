@@ -17,6 +17,13 @@ Tutorial 12 executes the examples without external downloads.
 | `epslog_ede_01_scanner` | XRF concentrations, merged grain-size P50, scanner strength, probe permeability, colour indices and clustering | 7,607 rows, 1031.01-1217.79 m |
 | `ede_01_composite` | GR, RHOB, resistivity, DTC/DTS, cased-hole neutron and spectral gamma, caliper, bit size and acquisition flags | 17,162 rows, approximately 8.26-1315.92 m |
 
+`formations_ede-01.csv` holds the well's lithostratigraphy, 28 units with top and
+base, from the *Stratigrafie* table of NLOG.NL's
+[thematic borehole data](https://www.nlog.nl/en/boreholes) (23 September 2026,
+interpretation source "EINDSLIP", the final well log). Depths are along hole in m
+from the rotary table, 12.73 m above NAP, the same reference as the logs. The
+names are NLOG's; only the columns are selected and renamed.
+
 Scanner finite counts: 6,848 per concentration channel; 4,512 merged P50;
 4,477 probe permeability; 6,263 strength. Missing measurements are preserved.
 

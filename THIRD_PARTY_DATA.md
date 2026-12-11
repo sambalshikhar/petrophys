@@ -84,6 +84,8 @@ well **EDE 01**. The companion EDE-01 composite contains conventional well logs.
 Credit NLOG.NL, EBN, EpsLog and the acquisition providers identified in the
 original file headers. Filenames are normalized; LAS contents are unchanged.
 Original filenames and SHA-256 checksums are in `epslog/source_manifest.json`.
+`formations_ede-01.csv` is the well's lithostratigraphy from NLOG.NL's thematic
+borehole data, with its columns selected and renamed.
 
 [NLOG's reuse terms](https://www.nlog.nl/en/disclaimer) permit copying,
 distribution and processing of website information with NLOG.NL attribution.
@@ -119,8 +121,9 @@ are not relicensed as MIT software.
 
 ## GeoLink
 
-Files: `src/petrophys/datasets/geolink/*.las` and the associated 30/6-5
-formation/lithology CSV tables. Data attribution: **GEOLINK**
+Files: `src/petrophys/datasets/geolink/*.las`, the formation tables of these
+wells (`src/petrophys/datasets/formations_{15_9-14,16_7-1,25_5-1,25_5-3,30_6-5}.csv`,
+from the Norwegian Offshore Directorate, see below) and the 30/6-5 lithology table. Data attribution: **GEOLINK**
 (<https://www.geolink-s2.com/>).
 
 GEOLINK released these North Sea well logs and lithology interpretations

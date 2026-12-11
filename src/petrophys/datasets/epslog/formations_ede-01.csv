@@ -1,0 +1,29 @@
+well,formation_name,top_depth,bottom_depth,depth_unit,rank
+EDE-01,Boxtel Formation,0.0,13.5,m,formation
+EDE-01,Eem Formation,13.5,19.5,m,formation
+EDE-01,Drente Formation,19.5,47.2,m,formation
+EDE-01,Upper North Sea Group,47.2,113.7,m,group
+EDE-01,Maassluis Formation,113.7,168.7,m,formation
+EDE-01,Oosterhout Formation,168.7,209.0,m,formation
+EDE-01,Breda Formation,209.0,505.0,m,formation
+EDE-01,Wintelre Member,505.0,604.5,m,member
+EDE-01,Voort Member,604.5,643.4,m,member
+EDE-01,Boom Member,643.4,729.0,m,member
+EDE-01,Berg Member,729.0,740.0,m,member
+EDE-01,Ieper Member,740.0,749.1,m,member
+EDE-01,Oosteind Member,749.1,752.3,m,member
+EDE-01,Liessel Member,752.3,790.0,m,member
+EDE-01,Orp Member,790.0,800.7,m,member
+EDE-01,Upper Holland Marl Member,800.7,909.0,m,member
+EDE-01,Middle Holland Claystone Member,909.0,917.0,m,member
+EDE-01,Lower Holland Marl Member,917.0,961.3,m,member
+EDE-01,Vlieland Claystone Formation,961.3,1060.5,m,formation
+EDE-01,Vlieland Sandstone Formation,1060.5,1106.0,m,formation
+EDE-01,Red-brown Salt Clay Member,1106.0,1107.2,m,member
+EDE-01,Z1 Middle Claystone Member,1107.2,1115.7,m,member
+EDE-01,Z1 Fringe Carbonate Member,1115.7,1142.5,m,member
+EDE-01,Z1 Lower Claystone Member,1142.5,1153.5,m,member
+EDE-01,Fringe Coppershale Member,1153.5,1156.5,m,member
+EDE-01,Slochteren Formation,1156.5,1216.0,m,formation
+EDE-01,Tubbergen Formation,1216.0,1254.8,m,formation
+EDE-01,Maurits Formation,1254.8,1315.0,m,formation

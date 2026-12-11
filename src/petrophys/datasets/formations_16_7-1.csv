@@ -1,0 +1,17 @@
+formation_name,top_depth,bottom_depth,depth_unit,rank,parent
+NORDLAND GP.,106.0,1017.0,m,group,
+Utsira Fm.,808.0,1017.0,m,formation,NORDLAND GP.
+HORDALAND GP.,1017.0,1670.0,m,group,
+ROGALAND GP.,1670.0,1856.0,m,group,
+Balder Fm.,1670.0,1711.0,m,formation,ROGALAND GP.
+Sele Fm.,1711.0,1734.0,m,formation,ROGALAND GP.
+Lista Fm.,1734.0,1846.0,m,formation,ROGALAND GP.
+Vaale Fm.,1846.0,1856.0,m,formation,ROGALAND GP.
+SHETLAND GP.,1856.0,1995.0,m,group,
+Tor Fm.,1856.0,1955.0,m,formation,SHETLAND GP.
+Hod Fm.,1955.0,1995.0,m,formation,SHETLAND GP.
+CROMER KNOLL GP.,1995.0,2085.0,m,group,
+Roedby Fm.,1995.0,2016.0,m,formation,CROMER KNOLL GP.
+Sola Fm.,2016.0,2040.0,m,formation,CROMER KNOLL GP.
+Aasgard Fm.,2040.0,2085.0,m,formation,CROMER KNOLL GP.
+ZECHSTEIN GP.,2085.0,2781.0,m,group,

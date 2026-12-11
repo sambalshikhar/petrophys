@@ -1,0 +1,28 @@
+formation_name,top_depth,bottom_depth,depth_unit,rank,parent
+NORDLAND GP.,143.0,920.0,m,group,
+Utsira Fm.,612.0,920.0,m,formation,NORDLAND GP.
+HORDALAND GP.,920.0,2169.0,m,group,
+Skade Fm.,951.0,1102.0,m,formation,HORDALAND GP.
+Grid Fm.,1287.0,1345.0,m,formation,HORDALAND GP.
+ROGALAND GP.,2169.0,2588.0,m,group,
+Balder Fm.,2169.0,2200.0,m,formation,ROGALAND GP.
+Intra Balder Fm. Sst.,2200.0,2214.0,m,formation,ROGALAND GP.
+Balder Fm.,2214.0,2240.0,m,formation,ROGALAND GP.
+Sele Fm.,2240.0,2275.0,m,formation,ROGALAND GP.
+Lista Fm.,2275.0,2400.0,m,formation,ROGALAND GP.
+Ty Fm.,2400.0,2570.0,m,formation,ROGALAND GP.
+Vaale Fm.,2570.0,2588.0,m,formation,ROGALAND GP.
+SHETLAND GP.,2588.0,2900.0,m,group,
+Hardraade Fm.,2588.0,2802.0,m,formation,SHETLAND GP.
+Kyrre Fm.,2802.0,2900.0,m,formation,SHETLAND GP.
+CROMER KNOLL GP.,2900.0,2905.0,m,group,
+VIKING GP.,2905.0,2984.0,m,group,
+Draupne Fm.,2905.0,2955.0,m,formation,VIKING GP.
+Heather Fm.,2955.0,2984.0,m,formation,VIKING GP.
+VESTLAND GP.,2984.0,3060.0,m,group,
+Hugin Fm.,2984.0,2996.0,m,formation,VESTLAND GP.
+Sleipner Fm.,2996.0,3060.0,m,formation,VESTLAND GP.
+DUNLIN GP.,3060.0,3232.0,m,group,
+Drake Fm.,3060.0,3129.0,m,formation,DUNLIN GP.
+Amundsen Fm.,3129.0,3232.0,m,formation,DUNLIN GP.
+Statfjord Fm.,3232.0,3374.0,m,formation,
