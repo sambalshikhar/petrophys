@@ -5214,7 +5214,7 @@ def _compact_curve_note(
             if curve == "LITHO":
                 return (
                     "LITHO: largest of clay, calcite and dolomite where the calcite-dolomite solve has a "
-                    "solution; unknown elsewhere."
+                    "solution; no lithology elsewhere."
                 )
             return f"{curve}: {closure}"
         return (

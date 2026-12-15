@@ -277,6 +277,37 @@ class RwSourceOrder(unittest.TestCase):
         self.assertLess(salinity, 0.5 * header)
 
 
+class NoLithology(unittest.TestCase):
+    """A sample with no mineral solution has no lithology: LITHO 0, named no_lithology."""
+
+    def test_unsolved_carbonate_samples_have_no_lithology(self):
+        from petrophys.interpretation.lithology.labels import NO_LITHOLOGY, records_no_lithology
+        from petrophys.interpretation.lithology.lithology_module import LithologyModule
+
+        self.assertEqual(NO_LITHOLOGY, "no_lithology")
+        self.assertEqual(LithologyModule.LITHOLOGY_CODES[NO_LITHOLOGY], 0)
+        self.assertTrue(records_no_lithology(NO_LITHOLOGY))
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            well = pp.interpret(pp.sample("HW-4"), lithology_domain="carbonate").well
+        litho = np.asarray(well["LITHO"].data, dtype=float)
+        solved = np.isfinite(np.asarray(well["VCALC"].data, dtype=float))
+        # HW-4: the calcite-dolomite solve has a solution at 214 of 361 samples.
+        self.assertEqual((int(solved.sum()), solved.size), (214, 361))
+        self.assertTrue(np.all(litho[~solved] == 0))
+        self.assertTrue(np.all(litho[solved] > 0))
+        self.assertEqual(well["LITHO"].metadata.custom["category_labels"][0], NO_LITHOLOGY)
+
+    def test_a_clastic_sample_without_density_has_no_lithology(self):
+        from petrophys.interpretation.lithology.labels import NO_LITHOLOGY
+        from petrophys.interpretation.lithology.lithology_module import LithologyModule
+
+        name = LithologyModule(lithology="auto")._classify_sample(
+            rhob=float("nan"), nphi=0.2, gr=40.0, dtc=float("nan"), vcl=0.1,
+            v_quartz=0.6, v_calcite=0.0, v_dolomite=0.0, v_anhydrite=0.0)
+        self.assertEqual(name, NO_LITHOLOGY)
+
+
 class CarbonatePermeabilityWithoutCore(unittest.TestCase):
     """HW-3 carries core-corrected PERM_CC; without it a carbonate run warns that PERM has no core behind it."""
 

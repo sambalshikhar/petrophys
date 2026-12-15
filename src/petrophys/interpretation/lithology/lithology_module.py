@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Optional, List
 from dataclasses import dataclass
 import numpy as np
 
+from petrophys.interpretation.lithology.labels import NO_LITHOLOGY
 from petrophys.interpretation.lithology.multi_mineral_solver import MultiMineralSolver
 from petrophys._internal.analysis_helpers import get_curve_data_depthwise
 from petrophys._internal.benchmark import reproducing_benchmark
@@ -140,7 +141,7 @@ class LithologyModule:
         "salt": 6,
         "coal": 7,
         "mixed": 8,
-        "unknown": 0,
+        NO_LITHOLOGY: 0,
     }
 
     def __init__(
@@ -320,7 +321,7 @@ class LithologyModule:
             grains["anhydrite"] = 0.0
         matrix_total = sum(grains.values())
         if clay <= 0.0 and matrix_total <= 1e-6:
-            return "unknown"
+            return NO_LITHOLOGY
         # Clay cut on the whole-rock clay fraction (standard Vsh-style threshold).
         if clay >= self.SHALE_CLAY_CUT or matrix_total <= 1e-6:
             return "shale"
@@ -374,7 +375,7 @@ class LithologyModule:
             base & (mt > 1e-6) & (dom_frac < self.MATRIX_DOMINANCE) & (carb_frac >= self.MATRIX_DOMINANCE),
         ]
         choices = [
-            np.full(n, C["coal"]), np.full(n, C["salt"]), np.full(n, C["unknown"]),
+            np.full(n, C["coal"]), np.full(n, C["salt"]), np.full(n, C[NO_LITHOLOGY]),
             np.full(n, C["shale"]), dom_code, carb_code,
         ]
         return np.select(conds, choices, default=C["mixed"]).astype(int)
@@ -440,7 +441,7 @@ class LithologyModule:
         petrophysical families aligned with field-observed lithologies.
         """
         if not np.isfinite(rhob):
-            return "unknown"
+            return NO_LITHOLOGY
 
         carbonate_volume = v_calcite + v_dolomite
         nphi_valid = np.isfinite(nphi)

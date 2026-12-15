@@ -43,7 +43,7 @@ print(describe_context_profile("danish"))
   carbonate interpretation. Its LAS files ship with petrophys
   (`petrophys/datasets/costa`), and it is the package export
   `pp.export_context(folder, out, layout="package", lithology_domain="carbonate",
-  formations=tops, split_by_lithology=False)`: `lithology_domain="carbonate"`
+  formations=tops, split_by_lithology=True)`: `lithology_domain="carbonate"`
   is the only interpretation setting. Rw with its temperature, the bottom-hole
   temperature and the Archie exponents are read from each LAS header; clay
   volume, porosity, saturation, permeability, the calcite-dolomite solve and
@@ -52,8 +52,14 @@ print(describe_context_profile("danish"))
   dataset's own saturation, is the run's SW wherever it holds a value (about
   half of the samples), with Archie at the other depths, as the workflow
   keeps any input saturation curve of that name. Each well is one formation, `KHARAIB-2 FM. TOP`, from its
-  first logged sample, and one context group, so the package has six files
-  per well. The context notes are the ones the export builds from the run.
+  first logged sample, split into lithology groups: each run of one computed
+  lithology thicker than 2 ft (the export's `minimum_group_thickness` of 2.0,
+  in the wells' depth unit) is a group with six files. The calcite-dolomite solve finds limestone almost
+  throughout, so most groups are `LIMESTONE_GROUP_n`, with a few
+  `DOLOMITE_GROUP_n`; samples the solve leaves without a solution have no
+  lithology, and a run of them is a `NO_LITHOLOGY_DATA_GROUP_n`. The package
+  has 190 groups (1,140 files). The context notes are the ones the export builds
+  from the run.
 - `costa_v1` covers the same 17 wells with per-well tables that ship with
   petrophys: interpretation parameters and reference calcite and dolomite
   volumes (`costa_interpretation_parameters.csv` and
@@ -110,7 +116,7 @@ python scripts/generate_benchmark_context.py --dataset costa --input-dir "src/pe
 You can replace the input directory with another copy of the COSTA delivery.
 The profile interprets each well with the regular carbonate workflow, reading
 Rw, temperature and the Archie exponents from its LAS header, and writes one
-context group per well. `--dataset costa_v1` computes the package of the
+context group per lithology run thicker than 2 ft. `--dataset costa_v1` computes the package of the
 per-well parameter tables: VCL by each well's method, carbonate volumes from
 the bundled reference calcite/dolomite data where that table has the depth,
 and the collection's settings.

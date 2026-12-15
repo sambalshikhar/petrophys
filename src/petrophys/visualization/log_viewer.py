@@ -235,7 +235,7 @@ MINERAL_VOLUME_LITHOLOGY_LABELS: Dict[str, str] = {
 
 
 COMPUTED_LITHOLOGY_CODE_LABELS: Dict[int, str] = {
-    0: "Unknown",
+    0: "No lithology",
     1: "Sandstone",
     2: "Limestone",
     3: "Dolomite",
@@ -366,6 +366,7 @@ INDUSTRY_LITHOLOGY_LABEL_ALIASES: Dict[str, str] = {
     "sylvinite": "HALITE",
     "tuff": "TUFF",
     "unknown": "UNKNOWN",
+    "no lithology": "UNKNOWN",
     "volcanic": "VOLCANICS",
     "volcanic rock": "VOLCANICS",
     "volcanic tuff": "TUFF",
@@ -586,6 +587,7 @@ def _default_geolink_lithology_mapping() -> Dict[Any, str]:
 # are visually distinguishable, not just told apart by their pattern.
 LITHOLOGY_LABEL_COLORS: Dict[str, str] = {
     "unknown": "#d9d9d9",
+    "no lithology": "#d9d9d9",
     "gap": "#ffffff",
     # --- shale / clay (brown family) ---
     "claystone/mudstone": "#8b6208",
@@ -979,6 +981,7 @@ LITHOLOGY_TILE_PATTERNS = {
 
 COMMON_LITHOLOGY_LEGEND_LABELS: Dict[str, str] = {
     "unknown": "Unknown",
+    "no lithology": "No lithology",
     "gap": "Gap",
     "claystone/mudstone": "Shale/Claystone",
     "mudstone": "Shale/Claystone",

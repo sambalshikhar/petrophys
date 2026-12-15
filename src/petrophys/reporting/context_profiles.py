@@ -62,7 +62,7 @@ _PROFILES = {
             "The COSTA six-category context package for the 17 COSTA wells, computed from the "
             "COSTA LAS files (by default the copies bundled in petrophys.datasets) with the "
             "regular carbonate interpretation: Rw, temperature and Archie exponents from each "
-            "LAS header, one formation and one group per well."
+            "LAS header, one formation per well, split into lithology groups."
         ),
         well_names=COSTA_WELLS,
         required_inputs=(),
@@ -718,7 +718,7 @@ def interpretation_group_records(
         the GeoLink, GeoLink training and Danish profiles).
     minimum_group_thickness : float, default 2.0
         Groups this thick or thinner are left out, as in the context
-        (``costa_v1`` uses 2 m in feet; ``costa_v2`` has one group per well).
+        (``costa_v1`` uses 2 m in feet; ``costa_v2`` uses the 2.0 of a regular export, 2 ft).
     documents : bool, default False
         Also return the six full context documents of each group.
 

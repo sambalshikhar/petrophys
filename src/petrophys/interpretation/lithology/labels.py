@@ -51,6 +51,11 @@ ROCK_TERMS = {
     "extrusive": "igneous", "intrusive": "igneous", "plutonic": "igneous", "cinerite": "igneous",
 }
 
+#: The lithology of a sample with no mineral solution and no log
+#: classification: the name of lithology code 0 (``LithologyModule.LITHOLOGY_CODES``).
+#: :func:`records_no_lithology` is true of it.
+NO_LITHOLOGY = "no_lithology"
+
 #: Names that record no lithology for an interval, in lower case with a space
 #: for each run of punctuation ("NO_LITHOLOGY_DATA", "N/A").
 NO_LITHOLOGY_NAMES = frozenset({
@@ -164,6 +169,6 @@ def lithology_choice(lithology: object, options: Collection[str]) -> Optional[st
 
 
 __all__ = [
-    "NO_LITHOLOGY_NAMES", "ROCK_PHRASES", "ROCK_TERMS", "lithology_choice", "lithology_group_for_label",
+    "NO_LITHOLOGY", "NO_LITHOLOGY_NAMES", "ROCK_PHRASES", "ROCK_TERMS", "lithology_choice", "lithology_group_for_label",
     "records_no_lithology",
 ]

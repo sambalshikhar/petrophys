@@ -8,7 +8,7 @@ package. The profile's call is::
         folder, out, layout="package",
         lithology_domain="carbonate",          # the only interpretation setting
         formations=tops,                       # one formation per well
-        split_by_lithology=False,              # one group per formation
+        split_by_lithology=True,               # one group per lithology run
     )
 
 Nothing comes from a table of per-well parameters:
@@ -25,10 +25,14 @@ Nothing comes from a table of per-well parameters:
 
 Each well is one formation, ``KHARAIB-2 FM. TOP``, from its first logged
 sample (:func:`~petrophys.reporting._costa_context.write_costa_formation_tops`),
-and one context group. The calcite-dolomite solve finds limestone almost
-throughout (about 1% of the samples are dolomite) and leaves about 12% of the
-samples, in runs of one to four, without a solution; a split by lithology
-would cut each well at those samples.
+split into context groups by the lithology the run computes, as any package
+with ``split_by_lithology=True`` is: each run of one lithology thicker than
+2 ft (the export's ``minimum_group_thickness`` of 2.0, in the wells' depth
+unit) is a group. The calcite-dolomite solve finds limestone almost throughout
+(about 1% of the samples are dolomite) and leaves about 12% of the samples
+without a solution; those samples have no lithology (``LITHO`` 0,
+``no_lithology``), and a run of them is a group of its own, named
+``NO_LITHOLOGY_DATA_GROUP_n``.
 
 ``costa_v1`` (:mod:`petrophys.reporting._costa_context`) computes the package
 of the same wells that takes per-well parameters and reference mineral
@@ -45,8 +49,8 @@ from petrophys.reporting._costa_context import _costa_source, write_costa_format
 
 #: The interpretation settings of the profile, as keywords of ``petrophys.export_context``.
 COSTA_V2_SETTINGS = {"lithology_domain": "carbonate"}
-#: Each formation (the whole well) is one context group.
-COSTA_V2_SPLIT_BY_LITHOLOGY = False
+#: Each well's formation is split into one context group per lithology run.
+COSTA_V2_SPLIT_BY_LITHOLOGY = True
 _TOPS_NAME = "costa_formation_tops_whole_well.xlsx"
 
 
@@ -59,7 +63,7 @@ def _export_costa_v2(
     tops_file: Optional[str | Path] = None,
     **options: Any,
 ):
-    """Interpret the COSTA LAS as a regular package export does, with the profile's three settings."""
+    """Interpret the COSTA LAS as a regular package export does, with the profile's settings."""
     from petrophys.reporting.reference_export import (
         export_reference_json_work_package_by_category_formation_lithology as exporter,
     )

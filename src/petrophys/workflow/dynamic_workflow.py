@@ -7190,8 +7190,9 @@ class DynamicWorkflow:
         Every sample with RHOB and a neutron reading is classified by the log
         cutoff tree of :meth:`LithologyModule._classify_sample` from RHOB,
         NPHI, GR, the screened DTC, VCL and the solved mineral volumes of
-        ``result``; any other sample is unknown (code 0).
+        ``result``; any other sample has no lithology (code 0).
         """
+        from petrophys.interpretation.lithology.labels import NO_LITHOLOGY
         from petrophys.interpretation.lithology.lithology_module import LithologyModule
 
         n_samples = well.n_samples
@@ -7211,7 +7212,7 @@ class DynamicWorkflow:
         classifier = LithologyModule(lithology="auto")
         codes = np.zeros(n_samples, dtype=int)
         for i in range(n_samples):
-            name = "unknown"
+            name = NO_LITHOLOGY
             if np.isfinite(rhob[i]) and np.isfinite(nphi[i]):
                 name = classifier._classify_sample(
                     rhob=float(rhob[i]),

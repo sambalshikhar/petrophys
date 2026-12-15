@@ -71,6 +71,12 @@ Release notes for Petrophys: what each version of the library does.
 
 ### Interpretation
 
+- Lithology: a sample with no mineral solution has no lithology. The computed `LITHO` is 0
+  there and the code is named `no_lithology` (`LithologyModule.LITHOLOGY_CODES`,
+  `petrophys.interpretation.lithology.labels.NO_LITHOLOGY`), in the calcite-dolomite solve
+  and in the clastic classification alike; the lithology track draws those samples grey as
+  "No lithology", the context note of `LITHO` says so, and in a context export split by
+  lithology a run of them is a `NO_LITHOLOGY_DATA_GROUP_n`.
 - Saturation: an input saturation curve named `SW_INPUT`, `SW_CC` or `SW_SOURCE` is the
   run's SW wherever it holds a value between 0 and 1, as input `PHIE_CC` and `PERM_CC`
   are the run's core-corrected curves; the saturation equation computes SW at the other
@@ -164,11 +170,12 @@ Release notes for Petrophys: what each version of the library does.
 
 - The `costa` context profile is `costa_v2`: the 17 COSTA wells interpreted by the regular
   carbonate workflow, as `pp.export_context(folder, out, layout="package",
-  lithology_domain="carbonate", formations=tops, split_by_lithology=False)`. Rw with its
+  lithology_domain="carbonate", formations=tops, split_by_lithology=True)`. Rw with its
   temperature, the bottom-hole temperature and the Archie exponents are read from each LAS
   header, the files' `PHIE_CC` and `PERM_CC` are the core-corrected curves, `SW_INPUT` is
-  SW where it holds a value, and each well is one formation (`KHARAIB-2 FM. TOP`) and one
-  context group, six files per well. `costa_v1` computes the COSTA package of the per-well
+  SW where it holds a value, and each well is one formation (`KHARAIB-2 FM. TOP`) split into
+  lithology groups thicker than 2 ft (190 groups, six files each); a run of samples without
+  a mineral solution is a `NO_LITHOLOGY_DATA_GROUP_n`. `costa_v1` computes the COSTA package of the per-well
   parameter and reference-volume tables.
 - The context notes of a carbonate-domain run give the calcite-dolomite density solve with
   the run's constants (`Mineral volumes (VCALC, VDOLO)` and `LITHO`), and name each set of

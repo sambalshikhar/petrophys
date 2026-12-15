@@ -39,6 +39,7 @@ import numpy as np
 
 from petrophys._internal.analysis_helpers import get_curve_data_depthwise
 from petrophys.interpretation.lithology import costa_carbonate as costa
+from petrophys.interpretation.lithology.labels import NO_LITHOLOGY
 from petrophys.interpretation.lithology.lithology_module import LithologyResult
 from petrophys.model.constants import MatrixProperties
 
@@ -165,7 +166,7 @@ def solve_carbonate_minerals(
     LithologyResult
         Bulk volumes (NaN where not solved; quartz and anhydrite are 0 where
         solved), the clay volume used as ``v_clay``, the dominant component as
-        lithology (``unknown`` where not solved) and ``mineral_selection``
+        lithology (``no_lithology`` where not solved) and ``mineral_selection``
         recording the calibration and constants.
 
     Raises
@@ -206,7 +207,7 @@ def solve_carbonate_minerals(
     clay = np.asarray(clay, dtype=float)
     stack = np.column_stack((clay, solution["calcite"], solution["dolomite"]))
     dominant = np.argmax(np.where(np.isfinite(stack), stack, -np.inf), axis=1)
-    names = np.full(well.n_samples, "unknown", dtype=object)
+    names = np.full(well.n_samples, NO_LITHOLOGY, dtype=object)
     for index, name in enumerate(_LITHOLOGY_CODES):
         names[solved & (dominant == index)] = name
     codes = np.zeros(well.n_samples, dtype=int)

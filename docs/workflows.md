@@ -328,7 +328,7 @@ pp.plot(hw3, tracks=["GAMMA / HOLE", "DENSITY / NEUTRON", "MINERAL VOLUMES"])
 ```
 
 The carbonate solve is closed-form over whole arrays, through the apparent matrix density (Clavier and Rust, 1976), so a whole well takes well under a second; the "geolink" calculation profile keeps the COSTA notebooks' sample-by-sample solve, which takes about a second on a COSTA interval but minutes on a whole well.
-Where the solved volumes miss RHOB by more than 0.02 g/cm3 (an apparent matrix density outside calcite-dolomite, such as quartz, anhydrite or bad hole), mineral volumes are NaN and QC-flagged; closure alone does not prove a mineral model right.
+Where the solved volumes miss RHOB by more than 0.02 g/cm3 (an apparent matrix density outside calcite-dolomite, such as quartz, anhydrite or bad hole), mineral volumes are NaN and QC-flagged; closure alone does not prove a mineral model right. Those samples have no lithology: the computed `LITHO` is 0 there, named `no_lithology` (`LithologyModule.LITHOLOGY_CODES`), the lithology track draws them grey as "No lithology", and in a context export split by lithology a run of them is a group of its own, `NO_LITHOLOGY_DATA_GROUP_n`. A clastic sample with no density reading, or with neither clay nor a solved mineral, has no lithology in the same way.
 
 (workflows-batch)=
 ## Zoned and batch runs

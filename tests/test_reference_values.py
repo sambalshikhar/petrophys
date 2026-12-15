@@ -67,7 +67,7 @@ class ReferenceValueTests(unittest.TestCase):
 
 
 class CostaProfileTests(unittest.TestCase):
-    """The "costa" context profile is the regular carbonate package export."""
+    """The "costa" context profile is the regular carbonate package export, split by lithology."""
 
     WELLS = ("HW-3", "HW-10")
 
@@ -92,19 +92,25 @@ class CostaProfileTests(unittest.TestCase):
             pp.export_context(None, root / "profile", layout="package", context_profile="costa",
                               well_names=list(self.WELLS))
             pp.export_context(wells, root / "regular", layout="package", lithology_domain="carbonate",
-                              formations=tops, split_by_lithology=False)
+                              formations=tops, split_by_lithology=True)
             profile = {path.relative_to(root / "profile").as_posix(): path.read_bytes()
                        for path in (root / "profile").rglob("*.json")}
             regular = {path.relative_to(root / "regular").as_posix(): path.read_bytes()
                        for path in (root / "regular").rglob("*.json")}
-            # Six category files per well and the curve-name mapping.
-            self.assertEqual(len(profile), 6 * len(self.WELLS) + 1)
+            # Six category files per lithology group (13 in HW-3, three in HW-10) and the curve-name mapping.
+            self.assertEqual(len(profile), 6 * (13 + 3) + 1)
             self.assertEqual(sorted(profile), sorted(regular))
             self.assertEqual([name for name in profile if profile[name] != regular[name]], [])
 
-            document = json.loads(profile["saturation/HW-3/KHARAIB-2 FM. TOP/KHARAIB-2 FM. TOP_saturation.json"])
+            groups = sorted(name.rsplit("/", 1)[1] for name in profile if name.startswith("lithology/HW-10/"))
+            self.assertEqual(groups, [f"KHARAIB-2 FM. TOP_{group}_lithology.json"
+                                      for group in ("DOLOMITE_GROUP_2", "LIMESTONE_GROUP_2", "LIMESTONE_GROUP_3")])
+            document = json.loads(
+                profile["saturation/HW-3/KHARAIB-2 FM. TOP/KHARAIB-2 FM. TOP_LIMESTONE_GROUP_17_saturation.json"])
             self.assertEqual(document["formation_info"]["name"], "KHARAIB-2 FM. TOP")
             analysis = document["analysis_results"]
+            self.assertEqual(analysis["lithology"], "LIMESTONE")
+            self.assertEqual(analysis["lithology_group_info"]["data_points"], 99)
             notes = analysis["data_completeness"]["derived_log_computation_notes"]
             # Rw is the LAS header's, and the notes are the export's own.
             self.assertTrue(any(note.startswith("RW: LAS metadata; measured RW=0.0682 ohm.m at 68 F") for note in notes))
@@ -112,10 +118,10 @@ class CostaProfileTests(unittest.TestCase):
             self.assertFalse(any("costa_params" in note for note in notes))
             # SW is the file's input saturation where it has values, as the regular workflow keeps it.
             self.assertIn("SW_INPUT", analysis["input_logs_present"])
-            self.assertTrue(any(note.startswith("SW: input curve SW_INPUT as given at 321/431 samples; computed elsewhere")
+            self.assertTrue(any(note.startswith("SW: input curve SW_INPUT as given at 29/99 samples; computed elsewhere")
                                 for note in notes))
-            self.assertEqual(analysis["statistics"]["SW_overall"]["minimum"],
-                             analysis["statistics"]["SW_INPUT_overall"]["minimum"])
+            # Samples the calcite-dolomite solve leaves without a solution have no lithology.
+            self.assertTrue(any(note.endswith("solution; no lithology elsewhere.") for note in notes))
 
 
 if __name__ == "__main__":

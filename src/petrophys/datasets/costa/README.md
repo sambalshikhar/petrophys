@@ -27,7 +27,8 @@ Related HPMI data and fitted parameters are available as
 computes the COSTA context package from these files with the regular carbonate
 interpretation: Rw with its temperature, the bottom-hole temperature and the
 Archie exponents come from each LAS header, SW is `SW_INPUT` where it holds a
-value, and each well is one formation and one context group.
+value, and each well is one formation, split into lithology groups thicker
+than 2 ft.
 
 `petrophys/_internal/data/costa_interpretation_parameters.csv` and
 `costa_reference_carbonate_volumes.csv` beside it hold the other inputs of the
