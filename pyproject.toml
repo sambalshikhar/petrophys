@@ -270,7 +270,6 @@ module = [
     "petrophys.visualization.multi_well_plot",
     "petrophys.visualization.pickett",
     "petrophys.visualization.saturation_height",
-    "petrophys.visualization.specialist_panels",
     "petrophys.workflow.comprehensive_analysis",
     "petrophys.workflow.dynamic_workflow",
     "petrophys.workflow.quick_look",

@@ -138,6 +138,10 @@ Release notes for Petrophys: what each version of the library does.
   (1958) and the marine reducing and continental oxidising fields.
 - Log plots: the labels of a fill legend (the mineral-volume track) shrink to the row
   spacing in a short figure, so they do not overlap.
+- `nmr_panel` and `has_nmr_curves` are defined in `petrophys.visualization.nmr` and
+  `fmi_panel` in `petrophys.visualization.fmi`, one module per panel as `xrf_panel` has
+  in `petrophys.visualization.xrf`, in place of `petrophys.visualization.specialist_panels`.
+  `pp.nmr_panel`, `pp.fmi_panel` and `from petrophys.visualization import ...` are the same.
 - Curve names: `RT_HRLT` and `RXO_HRLT`, the true and flushed-zone resistivity of the
   HRLA inversion, are read as deep resistivity (`RDEP`, ranked above `RLA5`) and
   flushed-zone resistivity (`RXO`); the benchmark context profiles leave both names out.

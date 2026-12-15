@@ -2661,7 +2661,7 @@ DECLARATIONS: Dict[str, FunctionDeclaration] = {
         title=text(),
         data_label=text(),
     ),
-    "petrophys.visualization.specialist_panels.fmi_panel": fn(
+    "petrophys.visualization.fmi.fmi_panel": fn(
         fmi_image=object_(),
         top=window("top"),
         bottom=window("bottom"),
@@ -2669,13 +2669,13 @@ DECLARATIONS: Dict[str, FunctionDeclaration] = {
         equalize=choice("dynamic", "static", "none", "raw", "false"),
         figsize=values(unit="in"),
     ),
-    "petrophys.visualization.specialist_panels.nmr_panel": fn(
+    "petrophys.visualization.nmr.nmr_panel": fn(
         well=well(),
         top=window("top"),
         bottom=window("bottom"),
         figsize=values(unit="in"),
     ),
-    "petrophys.visualization.specialist_panels.has_nmr_curves": fn(
+    "petrophys.visualization.nmr.has_nmr_curves": fn(
         well=well(),
     ),
     "petrophys.visualization.style.display_unit": fn(
