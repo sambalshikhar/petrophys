@@ -126,6 +126,19 @@ Settings = Annotated[
 #: Settings that name files or session objects rather than plain values.
 _PATH_SETTINGS = ("lithology_csv", "lithology_intervals", "lithology_codes", "zones")
 
+#: Arguments of pp.interpret that are not settings: they read or write files
+#: of their own, so over MCP the tool that checks the folder does that work.
+_NOT_SETTINGS = {
+    "output": "save results with export_results",
+    "formations": "attach tops when loading (load_well formations=<file>, or load_sample_well)",
+    "lithology": "use the settings lithology_domain, lithology_curve or lithology_intervals",
+    "curve_aliases": "name the curve in the setting that takes it (e.g. gr_curve), or rename it in the file",
+    "config": "give the settings themselves, e.g. {'rw': 0.07}",
+    "inplace": "each interpretation is stored as its own run",
+    "depth_unit": "set it when loading (load_well depth_unit=)",
+    "context_profile": "the benchmark context profiles read their own package files",
+}
+
 #: Most values (depths x curves, depth included) curve_values returns.
 _MAX_CURVE_VALUES = 1000
 
@@ -338,6 +351,12 @@ def create_server(
         if not isinstance(settings, dict):
             raise ToolError("settings must be a JSON object such as {'rw': 0.07}.")
         prepared = dict(settings)
+        refused = [name for name in prepared if name in _NOT_SETTINGS]
+        if refused:
+            raise ToolError(
+                "; ".join(f"{name!r} is not an interpretation setting here: {_NOT_SETTINGS[name]}" for name in refused)
+                + ". See interpretation_settings for the settings."
+            )
         if default_profile is not None:
             prepared.setdefault("calculation_profile", default_profile)
         for name in _PATH_SETTINGS:
@@ -375,7 +394,9 @@ def create_server(
             if str(settings["lithology_domain"]).strip().lower() == "carbonate":
                 settings.setdefault("carbonate_calibration", "costa")
         with _captured_warnings() as messages:
-            result = pp.interpret(well, **settings)
+            # As config: only interpretation settings pass, never the arguments
+            # of pp.interpret that read or write files of their own.
+            result = pp.interpret(well, config=settings)
         return state.add_interpretation(well_id, result), result, messages
 
     def new_curves(well_id: str, result: Any) -> List[str]:
@@ -777,7 +798,7 @@ def create_server(
                 "'name'), e.g. [{'kind': 'clay_volume', 'method': 'gr', 'gr_clean': 20, "
                 "'gr_shale': 110}, {'kind': 'porosity', 'method': 'density', "
                 "'matrix_density': 2.65}, {'kind': 'formation_water', 'rw': 0.07, "
-                "'rw_temp_f': 230}, {'kind': 'saturation', 'model': 'archie'}, "
+                "'rw_meas_temp': 230}, {'kind': 'saturation', 'model': 'archie'}, "
                 "{'kind': 'net_pay', 'vcl_cutoff': 0.35, 'phie_cutoff': 0.1, "
                 "'sw_cutoff': 0.6}]."
             ),
@@ -796,7 +817,7 @@ def create_server(
         - clay_volume: method gr|sp|neutron_density, gr_clean, gr_shale -> VCL
         - porosity: method density|neutron_density|neutron|sonic, matrix,
           matrix_density (g/cc) -> PHIT, PHIE
-        - formation_water: rw (ohm.m) with rw_temp_f (degF), or rw='header' -> RW
+        - formation_water: rw (ohm.m) with rw_meas_temp (degF), or rw='header' -> RW
         - saturation: model archie|simandoux|indonesia|..., a, m, n -> SW
         - net_pay: vcl_cutoff, phie_cutoff, sw_cutoff (v/v) -> NET_PAY
         - also standardize, temperature, permeability, mud_filtrate, bvw, mhi,

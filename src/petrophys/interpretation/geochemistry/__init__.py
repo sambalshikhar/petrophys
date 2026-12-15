@@ -14,6 +14,23 @@ from petrophys.interpretation.geochemistry.elemental_spectroscopy import (
     interpret_elemental_spectroscopy,
     oxide_closure,
 )
+from petrophys.interpretation.geochemistry.source_rock import (
+    DELTA_LOG_R_SCALES,
+    PASSEY_LOM_RANGE,
+    SCHMOKER_HESTER_BAKKEN,
+    SOURCE_ROCK_CLASSES,
+    SOURCE_ROCK_TOC_THRESHOLDS,
+    SourceRockResult,
+    classify_source_rock,
+    delta_log_r,
+    fit_lom,
+    fit_toc_density,
+    fit_toc_uranium,
+    source_rock_from_well,
+    toc_from_delta_log_r,
+    toc_from_uranium,
+    toc_schmoker,
+)
 from petrophys.interpretation.geochemistry.spectral_gamma import (
     DEFAULT_API_COEFFICIENTS,
     SpectralGammaResult,
@@ -32,6 +49,21 @@ from petrophys.interpretation.geochemistry.thorium_uranium import (
 from petrophys.interpretation.geochemistry.xrf import XRFData
 
 __all__ = [
+    "DELTA_LOG_R_SCALES",
+    "PASSEY_LOM_RANGE",
+    "SCHMOKER_HESTER_BAKKEN",
+    "SOURCE_ROCK_CLASSES",
+    "SOURCE_ROCK_TOC_THRESHOLDS",
+    "SourceRockResult",
+    "classify_source_rock",
+    "delta_log_r",
+    "fit_lom",
+    "fit_toc_density",
+    "fit_toc_uranium",
+    "source_rock_from_well",
+    "toc_from_delta_log_r",
+    "toc_from_uranium",
+    "toc_schmoker",
     "TH_K_CLAY_TYPES",
     "ClayTypingResult",
     "classify_clay_th_k",

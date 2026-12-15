@@ -4,6 +4,154 @@ Release notes for Petrophys: what each version of the library does.
 
 ## Unreleased
 
+### Source rock, geomechanics and seismic
+
+- Total organic carbon from logs (`petrophys.interpretation.geochemistry`):
+  `source_rock_from_well` overlays a sonic, density or neutron log on deep resistivity and
+  converts the separation to TOC with the level of organic metamorphism (ΔlogR; Passey et
+  al., 1990), with the baseline from a stated lean-shale interval, an optional baseline-shale
+  TOC, a fine-grained mask and `calibrate` to fit LOM to core. `toc_schmoker` and
+  `fit_toc_density` give the density line of Schmoker and Hester (1983), `toc_from_uranium`
+  and `fit_toc_uranium` the uranium line of Fertl and Chilingar (1988), and
+  `classify_source_rock` the TOC classes of Peters and Cassa (1994).
+- Brittleness (`petrophys.interpretation.rock_physics`): `brittleness_from_well` and
+  `rickman_brittleness` give the elastic index of Rickman et al. (2008) from dynamic
+  Young's modulus and Poisson's ratio; `mineral_brittleness` the mineral indices of Jarvie
+  et al. (2007), Wang and Gale (2009) and Jin et al. (2014); `lame_parameters` the
+  lambda-rho and mu-rho of Goodway et al. (1997).
+- Pore pressure and fracture pressure (`petrophys.interpretation.pore_pressure`):
+  `bowers_pore_pressure`, `bowers_effective_stress` and `fit_bowers` implement the loading
+  and unloading curves of Bowers (1995), the unloading curve on the samples a mask
+  gives (`unloading=`: the shale inside the velocity reversal, below the depth where the
+  velocity reached `v_max_ft_s`); `fracture_pressure` the effective stress ratio
+  form of Eaton (1969) and Matthews and Kelly (1967), with `stress_ratio_from_poisson` and
+  `stress_ratio_from_leak_off` to set the ratio.
+- Seismic reflectivity (`petrophys.interpretation.rock_physics`): `zoeppritz_pp`,
+  `aki_richards` and `shuey` give the P-P reflection coefficient of an interface against
+  angle; `avo_intercept_gradient` and `avo_class` its intercept, gradient and class
+  (Rutherford and Williams, 1989; Castagna and Swan, 1997); `synthetic_from_well` a
+  primaries-only synthetic seismogram or angle gather of a well's logs with a Ricker
+  wavelet (`ricker_wavelet`).
+- Mercury injection (`petrophys.interpretation.saturation.height`): `pore_throat_radius`
+  and `pore_throat_distribution` (Washburn, 1921); `purcell_permeability` (Purcell, 1949)
+  and `swanson_permeability` (Swanson, 1981), tabulated for every plug by
+  `CapillaryPressureData.permeability_estimates`; `burdine_relative_permeability`, the
+  drainage relative permeabilities of Burdine (1953); and `fit_pore_throat_modes`, one or
+  two Gaussian (Xu and Torres-Verdin, 2013) or generalized-extreme-value modes fitted to a
+  plug's pore-throat distribution. For tables of fitted Thomeer parameters:
+  `thomeer_bulk_volume`, the hyperbola of one or several pore systems (Thomeer, 1960);
+  `thomeer_permeability` (Thomeer, 1983); and `capillary_pressure_from_thomeer`, which
+  rebuilds the curves the parameters describe.
+- Plots: `pp.delta_log_r_plot`, `pp.brittleness_plot`, `pp.drilling_window_plot`
+  (pore pressure, fracture pressure and overburden as equivalent mud weight, with mud
+  weights, leak-off tests and measured pressures), `pp.synthetic_plot`, `pp.avo_plot`,
+  `pp.pore_throat_plot` and `pp.relative_permeability_plot`.
+- Sample data: the Marcellus Shale well Snow Shoe 4-8HG with 93 core samples of TOC,
+  pyrolysis and X-ray diffraction mineralogy (`pp.sample("marcellus")`,
+  `"marcellus_core"`; U.S. Geological Survey data release, CC0), and the GeoLink well
+  35/11-10 with compressional and shear sonic (`pp.sample("35_11-10")`); and the Arab D
+  "Rosetta Stone" table of Clerke et al. (2008), 444 plugs with porosity, permeability,
+  Thomeer parameters and petrophysical rock type (`pp.sample("arab_d")`).
+- Spectral gamma ray: the Schlumberger HNGS mnemonics `HTHO` and `HURA` are read as
+  thorium and uranium.
+- Guide page "Source rock, geomechanics and seismic" runs each of these on the sample wells;
+  tutorial 22 teaches them, and the capabilities gallery has a card for each.
+- The Schlumberger unit label `CFCF` is read as a volume fraction (v/v).
+- `source_rock_from_well`, `brittleness_from_well` and `synthetic_from_well` find their
+  curves as the library reads a well: the curve-name mapping first, then the standard name,
+  then its aliases in priority order. ΔlogR takes the true resistivity of an array tool's
+  inversion (`RT_HRLT`) ahead of its deepest curve (`RLA5`), a density named `RHOZ` or a
+  sonic named `DT` is found without naming it, and `rt_curve=`, `porosity_curve=`,
+  `density_curve=`, `dtc_curve=` and `dts_curve=` take the well's names or standard names.
+  Each curve is converted by its unit label to ohm.m, us/ft, g/cc or v/v, as the library
+  converts a curve it reads under that standard name: a sonic in us/m, a density in kg/m3,
+  a neutron in percent, a conductivity inverted to resistivity. A label with no conversion
+  raises a `DataQualityWarning` and the values are used as they are; a resistivity in such
+  a unit is refused.
+
+### Interpretation
+
+- Permeability: rock without effective porosity (`PHIE` of 0) has `SWIRR_APP` of 1 under
+  the Buckles irreducible water saturation and `PERM` of exactly 0 mD from the Coates,
+  Timur and Wyllie-Rose equations, like the low-porosity rock beside it; `PERM` is NaN
+  only where `PHIE` has no value. A log-scale comparison with core leaves the 0 mD
+  samples out.
+- The record of an interpretation gives the depths of the shale samples behind the clay
+  porosity and the clay resistivity (`phi_cl_depth_range` of the porosity step,
+  `shale_depth_range` of the Rcl step, and the step's own text), as it does for the
+  neutron-density clay point: one value from deep shales is applied to the whole
+  interval, shallow shales included.
+- Net reservoir and net pay leave igneous rock out (volcanic and intrusive rock, tuff,
+  by the lithology log or table), beside coal and evaporites: its porosity is computed
+  on a sedimentary matrix, so a tuff of low gamma ray passes the cutoffs. It stays in
+  net rock and is recorded as `igneous` in `NET_EXCLUSION` and the net-pay step's text.
+  `igneous_reservoir=True` (`pp.interpret` and `steps.net_pay`) keeps it for a volcanic
+  or basement reservoir; the benchmark profiles keep it in.
+  A run warns when the exclusion removes net pay. `Granite wash`, an arkosic clastic
+  rock, is read as coarse clastic rock, not as granite.
+- Rw from the SP in `pp.interpret` is one water: the median salinity that
+  `Rw = Rmf / 10^(-SSP / K)` gives over the clean water sands, carried along the
+  temperature profile (`salinity_ppm_estimated` of the rw step). That salinity chooses
+  the shaly-sand equation as for the other Rw sources: on 15/9-14, about 66,000 ppm
+  and Simandoux. The "geolink" profile keeps the value of each depth.
+- `rw_from_ssp_bateman_konen` gives Rw from the SSP by the chart procedure with
+  equivalent resistivities (Schlumberger charts SP-1 and SP-2 as fitted by Bateman and
+  Konen, 1977): Rmf at 75 degF gives Rmfe (0.85 Rmf above 0.1 ohm.m, else
+  (146 Rmf - 5) / (337 Rmf + 77)), `Rwe = Rmfe / 10^(-SSP / K)`, and Rwe gives Rw at
+  75 degF ((77 Rwe + 5) / (146 - 337 Rwe) to 0.12 ohm.m, else
+  10^(0.69 Rwe - 0.24) - 0.58). The interpretation and the other SP tools take Rmf and
+  Rw themselves as the equivalent resistivities.
+- A header RMF without a measurement temperature (RMFT) is taken at 75 degF with a
+  warning; where the header also gives filtrate chlorides, the warning states the Rmf
+  they give and the temperature at which the two agree (30/6-5: 0.08 ohm.m against
+  0.19 ohm.m at 75 degF, agreeing near 187 degF).
+- `eaton_from_well` finds the density curve by the library's curve names (`RHOZ`, `DEN`)
+  and converts it to g/cm3 by its unit label (kg/m3); a density whose median is outside
+  1 to 3.5 g/cm3 is refused. The sonic or resistivity is read as stored, since the
+  method takes its ratio to the trend fitted on the same curve.
+- `NMRData.from_las` reads porosities without a recognised unit label that are at most
+  1.5 everywhere as v/v, with a warning, as `from_dataframe` does; `porosity_unit=`
+  states the unit.
+- `synthetic_from_well` returns one trace sample per time sample on an interval shorter
+  in two-way time than the wavelet (the zero-phase wavelet is centred on each
+  reflection coefficient), and refuses a `dt_s` of 0 or less and a depth that does not
+  increase.
+- Lithology and formation tables: a `base_depth` column is read as the bottom depth.
+- Lithology tables: `Extrusive`, `Intrusive`, `Plutonic rock` and `Cinerite` are read as
+  igneous rock, and an interval whose name records no lithology (`NO_LITHOLOGY_DATA`,
+  `N/A`, `none`) is a gap of the table, not an unmapped rock name.
+
+### Plots
+
+- `pp.histograms`: with more than twenty datasets (one per layer of a well), the legend
+  names the twenty with the most values and counts the others (`and 325 more`), so it
+  stays inside the axes; every dataset is drawn.
+- Log plots: an interval of a lithology table whose name records no lithology
+  (`NO_LITHOLOGY_DATA`, `N/A`, `none`) is left blank in the lithology track and out of
+  its legend. A table with a rock outside the built-in names (`SHALY SANDSTONE`) keeps
+  the table's name for every rock in the legend; a table of built-in names is listed by
+  family (`Limestone/Chalk`).
+- Log plots: a compressional sonic slower than its 140-40 us/ft scale is drawn again,
+  dashed, on a 240-140 us/ft backup scale, as the gamma ray is on 150-300 API.
+- `pp.crossplot(well, "URANIUM", "THORIUM")` (either order, or `chart="th_u"`) draws the
+  thorium-uranium chart: linear axes with the Th/U = 2 and 7 lines of Adams and Weaver
+  (1958) and the marine reducing and continental oxidising fields.
+- Log plots: the labels of a fill legend (the mineral-volume track) shrink to the row
+  spacing in a short figure, so they do not overlap.
+- Curve names: `RT_HRLT` and `RXO_HRLT`, the true and flushed-zone resistivity of the
+  HRLA inversion, are read as deep resistivity (`RDEP`, ranked above `RLA5`) and
+  flushed-zone resistivity (`RXO`); the benchmark context profiles leave both names out.
+- Log plots: a well's further curves of a resistivity family (`RLA5` beside `RT_HRLT`,
+  `AT60` beside `AT90`) are drawn in the resistivity track on its logarithmic scale; an
+  interpretation's plot draws them when `curves=` names them. A curve of a family asked
+  for without the family's first curve takes that curve's place and style.
+
+### Sample data
+
+- Formation tops for five more sample wells: GeoLink 15/9-14, 16/7-1, 25/5-1 and 25/5-3
+  (`pp.sample("formations_15_9-14")` and so on; Norwegian Offshore Directorate) and EDE-01
+  (`pp.sample("formations_ede-01")`; NLOG.NL). Each row has a top, a base and a rank.
+
 ### Documentation
 
 - Sample well GeoLink 25/5-3 (`pp.sample("25_5-3")`): a Hugin Formation gas column over
@@ -20,6 +168,15 @@ Release notes for Petrophys: what each version of the library does.
 
 ### MCP server
 
+- `interpret_well` and `interpret_wells` take interpretation settings only. The
+  arguments of `pp.interpret` that read or write files of their own (`output`,
+  `formations`, `lithology`, `curve_aliases`, `config`) are refused with the tool to use
+  (`export_results`, `load_well`), so a setting cannot reach a file outside the allowed
+  folders.
+- A file pattern with a `..` step that leaves the allowed folders is refused
+  (`export_plots` also refuses it in the library), and a network (UNC) path under no
+  allowed folder is refused by its text, before the file system is asked about it.
+- The `run_workflow` description names the formation-water step's `rw_meas_temp`.
 - Every public function of the library is reachable over MCP. `find_functions`
   searches them by what they compute, `describe_function` gives each input's
   kind, unit and default with how to give it, and `call_function` runs one on

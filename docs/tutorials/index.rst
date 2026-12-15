@@ -9,7 +9,7 @@ Google Colab from the button at its top, or in Jupyter on your own computer.
 The curriculum uses public well data bundled with the package: North Sea
 GeoLink wells (chiefly 30/6-5, with 15/9-14, 16/7-1 and 25/5-1), 17 wells from
 the COSTA carbonate benchmark (each file covers only the Kharaib-2 reservoir
-interval), and Daydream 1 NMR logs. The borehole-image lesson uses a 112 MB
+interval), Daydream 1 NMR logs, and a Marcellus Shale well with core. The borehole-image lesson uses a 112 MB
 Daydream 1 DLIS file that is downloaded on first use.
 
 Choose a path
@@ -51,11 +51,11 @@ well, then your own files; the lessons below go deeper.
 
       Work with workflow orchestration, formation intervals, core calibration,
       imputation, NMR, saturation height, borehole images, visualization,
-      multiwell analysis, LLM context export, LLM agents over MCP, and your own
-      reusable custom workflows.
+      multiwell analysis, LLM context export, LLM agents over MCP, your own
+      reusable custom workflows, and source rock, geomechanics and seismic.
 
       +++
-      12 focused lessons (10-21)
+      13 focused lessons (10-22)
 
    .. grid-item-card:: Case studies
       :class-card: ph-card-green

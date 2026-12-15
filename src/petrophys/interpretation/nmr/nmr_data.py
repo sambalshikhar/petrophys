@@ -88,6 +88,11 @@ def _finite_median(values: np.ndarray, default: float) -> float:
     return float(np.nanmedian(finite)) if finite.size else float(default)
 
 
+#: Unit labels of a porosity given as a fraction and in porosity units (percent).
+_FRACTION_UNITS = frozenset({"v/v", "vv", "frac", "fraction", "decimal", "dec", "m3/m3", "ft3/ft3", "cfcf", "1"})
+_PERCENT_UNITS = frozenset({"pu", "p.u.", "p.u", "%", "percent", "pct", "perc"})
+
+
 def _looks_fractional(values: np.ndarray) -> bool:
     finite = np.asarray(values, dtype=float)
     finite = finite[np.isfinite(finite)]
@@ -430,6 +435,7 @@ class NMRData:
         t2_cutoff: Optional[float] = None,
         null_value: float = -999.25,
         derive_mbvi: bool = True,
+        porosity_unit: Optional[str] = None,
     ) -> "NMRData":
         """
         Load NMR data from a LAS file.
@@ -463,6 +469,12 @@ class NMRData:
             When the file has no bound-fluid curve but has a free-fluid
             curve, take MBVI as MPHI - MFFI (NaN where that is negative).
             False leaves MBVI unset.
+        porosity_unit : {"v/v", "pu"}, optional
+            Unit of the porosity curves and bins. Default: each curve's unit
+            label in the file (a fraction label such as V/V is multiplied
+            by 100 to porosity units); where the total porosity has no
+            recognised label and is at most 1.5 everywhere, the porosities
+            are read as v/v, with a warning.
         """
         if not HAS_LASIO:
             raise ImportError("lasio is required: pip install lasio")
@@ -512,24 +524,38 @@ class NMRData:
         )
 
         depth = np.array(las.index, dtype=float)
-        mphi = _porosity_to_pu(
-            _get_resolved(mphi_name),
-            _unit(mphi_name),
-            mphi_name or "",
-        )
+        # One scale for the porosities and bins when it is stated or has to be
+        # read from the values; otherwise each curve by its own unit label.
+        stated = porosity_unit.strip().lower().replace(" ", "") if porosity_unit else None
+        if stated is not None and stated not in _FRACTION_UNITS | _PERCENT_UNITS:
+            raise ValueError(f"porosity_unit is 'v/v' or 'pu'; got {porosity_unit!r}")
+        as_fraction: Optional[bool] = None if stated is None else stated in _FRACTION_UNITS
+        total = _get_resolved(mphi_name)
+        if as_fraction is None and total is not None:
+            label = _unit(mphi_name).strip().lower().replace(" ", "")
+            by_label = _porosity_to_pu(total, _unit(mphi_name), mphi_name or "")
+            read_as_fraction = by_label is not None and not np.array_equal(by_label, total, equal_nan=True)
+            if not read_as_fraction and label not in _PERCENT_UNITS and _looks_fractional(total):
+                warnings.warn(
+                    Advice(f"NMR porosity {mphi_name!r} has the unit {_unit(mphi_name)!r} and is at most 1.5 "
+                           "everywhere, so the porosities are read as v/v and multiplied by 100 to porosity "
+                           "units (pu); pass porosity_unit='pu' if they are already in pu.", ('porosity_unit',)),
+                    UserWarning, stacklevel=2,
+                )
+                as_fraction = True
+
+        def _to_pu(name: Optional[str]) -> Optional[np.ndarray]:
+            values = _get_resolved(name)
+            if values is None or as_fraction is None:
+                return _porosity_to_pu(values, _unit(name), name or "")
+            return values * 100.0 if as_fraction else values
+
+        mphi = _to_pu(mphi_name)
         if mphi is None:
             raise ValueError(f"MPHI mnemonic '{mphi_mnemonic}' not found in {filepath}")
 
-        mffi = _porosity_to_pu(
-            _get_resolved(mffi_name),
-            _unit(mffi_name),
-            mffi_name or "",
-        )
-        mbvi = _porosity_to_pu(
-            _get_resolved(mbvi_name),
-            _unit(mbvi_name),
-            mbvi_name or "",
-        )
+        mffi = _to_pu(mffi_name)
+        mbvi = _to_pu(mbvi_name)
         if mbvi is None and derive_mbvi and mffi is not None:
             with np.errstate(invalid="ignore"):
                 mbvi = np.where(
@@ -550,10 +576,7 @@ class NMRData:
             resolved_bins = [_resolve(mn) for mn in bin_mnemonics]
 
         if resolved_bins:
-            arrays = [
-                _porosity_to_pu(_get_resolved(mn), _unit(mn), mn or "")
-                for mn in resolved_bins
-            ]
+            arrays = [_to_pu(mn) for mn in resolved_bins]
             if all(a is not None for a in arrays):
                 bins = np.column_stack(arrays).astype(float)
 
@@ -583,7 +606,7 @@ class NMRData:
             if arr is None:
                 continue
             if resolved.upper() == "CMRP_3MS":
-                arr = _porosity_to_pu(arr, _unit(resolved), resolved)
+                arr = _to_pu(resolved)
             extra_curves[resolved.upper()] = arr
         if t2_cutoff_curve is not None:
             extra_curves["T2CUTOFF"] = t2_cutoff_curve

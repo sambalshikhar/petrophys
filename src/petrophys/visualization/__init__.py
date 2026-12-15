@@ -29,6 +29,11 @@ from petrophys.visualization.charts import (
 )
 from petrophys.visualization.formation_pressure_plot import contact_plot, pressure_plot
 from petrophys.visualization.mdt_pretest_plot import pretest_plot
+from petrophys.visualization.source_rock import delta_log_r_plot
+from petrophys.visualization.brittleness import brittleness_plot
+from petrophys.visualization.drilling_window import drilling_window_plot
+from petrophys.visualization.synthetic import avo_plot, synthetic_plot
+from petrophys.visualization.pore_throats import pore_throat_plot, relative_permeability_plot
 from petrophys.visualization.batch_export import (
     BatchVisualizationResult,
     export_plots,
@@ -94,6 +99,13 @@ __all__ = [
     # Pressures
     "pressure_plot",
     "contact_plot",
+    "delta_log_r_plot",
+    "brittleness_plot",
+    "drilling_window_plot",
+    "avo_plot",
+    "synthetic_plot",
+    "pore_throat_plot",
+    "relative_permeability_plot",
     "pretest_plot",
     # Core data
     "calibration_plot",

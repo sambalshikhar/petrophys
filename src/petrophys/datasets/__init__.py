@@ -104,7 +104,7 @@ def sample_kind(name: str) -> str:
         return "nmr"
     if stem == "ede_01_composite":
         return "logs"
-    if folder in {"epslog", "phillips"}:
+    if folder in {"epslog", "phillips"} or (folder == "marcellus" and path.suffix.lower() == ".csv"):
         return "core"
     return "logs"
 

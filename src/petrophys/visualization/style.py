@@ -106,6 +106,21 @@ def _styled_plot(function):
     return wrapped
 
 
+def _legend_below(ax, **options):
+    """Place an axes legend under its x-axis label, clear of the data.
+
+    The legend hangs a fixed distance (in points) below the axes, so it clears
+    the tick labels and axis label in a small figure as in a large one, and
+    ``tight_layout`` makes room for it.
+    """
+    from matplotlib.transforms import ScaledTranslation
+
+    below = ax.transAxes + ScaledTranslation(0.0, -38.0 / 72.0, ax.figure.dpi_scale_trans)
+    settings = {"fontsize": 7, "frameon": False}
+    settings.update(options)
+    return ax.legend(loc="upper center", bbox_to_anchor=(0.5, 0.0), bbox_transform=below, **settings)
+
+
 def _label_short_log_axes(result):
     """Label 1-2-5 steps on log axes spanning under two decades.
 

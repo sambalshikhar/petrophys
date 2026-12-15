@@ -1847,7 +1847,8 @@ def _run_mhi(ctx: _StepContext, *, sw_curve: str, sxo_curve: str) -> None:
 def net_pay(*, vcl_cutoff: Optional[float] = None, phie_cutoff: Optional[float] = None,
             sw_cutoff: Optional[float] = None, lithology: str = "clastic",
             vcl_curve: Optional[str] = "VCL", phie_curve: str = "PHIE", sw_curve: str = "SW",
-            exclude_non_reservoir: bool = True, name: Optional[str] = None) -> Step:
+            exclude_non_reservoir: bool = True, igneous_reservoir: bool = False,
+            name: Optional[str] = None) -> Step:
     """Net rock, net reservoir and net pay flags.
 
     ``NET_ROCK`` where ``VCL < vcl_cutoff``; ``NET_RES`` where also
@@ -1861,8 +1862,8 @@ def net_pay(*, vcl_cutoff: Optional[float] = None, phie_cutoff: Optional[float] 
     lithology code table), limestone, chalk, dolomite and marl codes are carbonate and the
     other codes clastic; samples without a code take ``lithology``. With
     ``exclude_non_reservoir``, the samples :func:`petrophys.interpret` keeps
-    out of net reservoir and net pay leave them here too: evaporite and coal
-    codes, halite recognised on the logs (RHOB 1.95-2.15 g/cm3, GR < 15 API
+    out of net reservoir and net pay leave them here too: evaporite, coal and
+    igneous codes, halite recognised on the logs (RHOB 1.95-2.15 g/cm3, GR < 15 API
     and RT > 500 ohm.m), and ``BAD_HOLE`` = 1. Uses
     :class:`~petrophys.evaluation.NetPayModule`.
 
@@ -1884,9 +1885,12 @@ def net_pay(*, vcl_cutoff: Optional[float] = None, phie_cutoff: Optional[float] 
     sw_curve : str, default "SW"
         Water saturation curve.
     exclude_non_reservoir : bool, default True
-        Leave non-reservoir samples (evaporite, coal, halite on the logs, bad
-        hole) out of net reservoir and net pay. False applies the cutoffs
-        alone.
+        Leave non-reservoir samples (evaporite, coal, igneous rock, halite on
+        the logs, bad hole) out of net reservoir and net pay. False applies
+        the cutoffs alone.
+    igneous_reservoir : bool, default False
+        True keeps igneous rock (volcanic and intrusive rock, tuff) in net
+        reservoir and net pay, for a volcanic or basement reservoir.
     name : str, optional
         Step name; defaults to ``"net_pay"``.
 
@@ -1911,6 +1915,7 @@ def net_pay(*, vcl_cutoff: Optional[float] = None, phie_cutoff: Optional[float] 
         "phie_curve": check.required_curve("phie_curve", phie_curve),
         "sw_curve": check.required_curve("sw_curve", sw_curve),
         "exclude_non_reservoir": check.flag("exclude_non_reservoir", exclude_non_reservoir),
+        "igneous_reservoir": check.flag("igneous_reservoir", igneous_reservoir),
     }
     if vcl_curve is None and vcl_cutoff is not None:
         check.add("vcl_cutoff needs a clay volume curve; remove it or set vcl_curve")
@@ -1932,7 +1937,8 @@ def net_pay(*, vcl_cutoff: Optional[float] = None, phie_cutoff: Optional[float] 
 
 def _run_net_pay(ctx: _StepContext, *, vcl_cutoff: Optional[float], phie_cutoff: Optional[float],
                  sw_cutoff: Optional[float], lithology: str, vcl_curve: Optional[str],
-                 phie_curve: str, sw_curve: str, exclude_non_reservoir: bool) -> None:
+                 phie_curve: str, sw_curve: str, exclude_non_reservoir: bool,
+                 igneous_reservoir: bool = False) -> None:
     from petrophys._internal.analysis_helpers import get_curve
     from petrophys.interpretation.lithology.matrix_inference import find_lithology_code_curve
     from petrophys.workflow import dynamic_workflow as workflow
@@ -1952,7 +1958,7 @@ def _run_net_pay(ctx: _StepContext, *, vcl_cutoff: Optional[float], phie_cutoff:
         )
     excluded = {}
     if exclude_non_reservoir:
-        excluded = workflow._non_reservoir_samples(well, groups)
+        excluded = workflow._non_reservoir_samples(well, groups, igneous_reservoir=igneous_reservoir)
     vcl = ctx.data(vcl_curve) if vcl_curve else np.zeros(well.n_samples)
     explicit = {"vcl_cutoff": vcl_cutoff, "phie_cutoff": phie_cutoff, "sw_cutoff": sw_cutoff}
     _, result, details = workflow._net_flags_by_family(

@@ -51,8 +51,8 @@ class NetPayModule:
 
     The flags come from the cutoffs alone, with no samples left out unless a
     ``quality_mask`` is given. :func:`petrophys.interpret` also takes each
-    sample's lithology-family cutoffs and leaves evaporite, coal, halite
-    recognised on the logs and bad-hole samples out of net reservoir and net
+    sample's lithology-family cutoffs and leaves evaporite, coal, igneous rock,
+    halite recognised on the logs and bad-hole samples out of net reservoir and net
     pay, so on an interpreted well these flags differ from its ``NET_PAY``;
     summarize those with ``result.summary(top, bottom)``.
     """
@@ -287,7 +287,7 @@ def calculate_net_pay(
     -----
     The flags are recomputed with one cutoff set and no exclusions; they are
     not an interpretation's ``NET_PAY``, which also leaves evaporite, coal,
-    log-identified halite and bad-hole samples out (see
+    igneous rock, log-identified halite and bad-hole samples out (see
     :class:`NetPayModule`). Summarize those flags with
     ``result.summary(top, bottom)``.
     """

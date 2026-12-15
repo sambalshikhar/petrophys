@@ -38,11 +38,11 @@ DEFAULT_API_COEFFICIENTS: Mapping[str, float] = {
 
 
 _ALIASES: Mapping[str, Tuple[str, ...]] = {
-    # SLB: POTA/HFK, THOR, URAN.  Baker Hughes: K/K40/KC, TH/TH232/THC,
+    # SLB: POTA/HFK, THOR/HTHO, URAN/HURA.  Baker Hughes: K/K40/KC, TH/TH232/THC,
     # U/U238/UC.  Halliburton commonly delivers POTA/THOR/URAN.
     "POTASSIUM": ("POTASSIUM", "POTA", "KC", "K40", "HFK", "K"),
-    "THORIUM": ("THORIUM", "THOR", "THC", "TH232", "TH"),
-    "URANIUM": ("URANIUM", "URAN", "UC", "U238", "U"),
+    "THORIUM": ("THORIUM", "THOR", "HTHO", "THC", "TH232", "TH"),
+    "URANIUM": ("URANIUM", "URAN", "HURA", "UC", "U238", "U"),
     # GRSL/GRSLC and KTH/KTHC are present in Baker Hughes PWLS mappings;
     # GRTO is present in Halliburton mappings.  KTH candidates require API-unit
     # or explicit gamma-minus-uranium description evidence.

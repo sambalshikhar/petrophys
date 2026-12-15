@@ -48,7 +48,7 @@ alongside the source copies. Preserve the underlying COSTA attribution too.
 
 Files: `src/petrophys/datasets/phillips/`.
 
-Six data files are copied without content changes from E. Craig Phillips
+Seven data files are copied without content changes from E. Craig Phillips
 ([Philliec459](https://github.com/Philliec459)), under descriptive filenames:
 
 - [NMR bin example](https://github.com/Philliec459/NMR-Echo-Train-Inversion-to-created-a-typical-NMR-log):
@@ -59,6 +59,14 @@ Six data files are copied without content changes from E. Craig Phillips
   `GulfCoast_NMR.xlsx`.
 - The COSTA workflow repository above: `Costa_core_data.xlsx` and
   `Thomeer_results_final.xlsx`; underlying COSTA attribution remains applicable.
+- [Arab D calibration data](https://github.com/Philliec459/NEW-Carbonate-Characterization-Workflow-Jupiter-Notebook-Modules-with-Clerke-Arab-D-Calibration-Data):
+  `RosettaStone_Arab_D.xlsx`, the Thomeer-parameter table of Clerke, E.A.,
+  Mueller, H.W., Phillips, E.C., Eyvazzadeh, R.Y., Jones, D.H., Ramamoorthy, R.
+  and Srivastava, A. (2008), Application of Thomeer Hyperbolas to decode the pore
+  systems, facies and reservoir properties of the Upper Jurassic Arab D
+  Limestone, Ghawar field, Saudi Arabia: A "Rosetta Stone" approach, *GeoArabia*
+  13(4), 113-160. The repository publishes the table under its MIT notice, and
+  Petrophys redistributes it with permission.
 
 Each source repository publishes an MIT notice. Copies of the original notices
 (copyright 2021 and 2022) are included as `LICENSE-Craig-2021.txt` and
@@ -84,6 +92,8 @@ well **EDE 01**. The companion EDE-01 composite contains conventional well logs.
 Credit NLOG.NL, EBN, EpsLog and the acquisition providers identified in the
 original file headers. Filenames are normalized; LAS contents are unchanged.
 Original filenames and SHA-256 checksums are in `epslog/source_manifest.json`.
+`formations_ede-01.csv` is the well's lithostratigraphy from NLOG.NL's thematic
+borehole data, with its columns selected and renamed.
 
 [NLOG's reuse terms](https://www.nlog.nl/en/disclaimer) permit copying,
 distribution and processing of website information with NLOG.NL attribution.
@@ -119,8 +129,9 @@ are not relicensed as MIT software.
 
 ## GeoLink
 
-Files: `src/petrophys/datasets/geolink/*.las` and the associated 30/6-5
-formation/lithology CSV tables. Data attribution: **GEOLINK**
+Files: `src/petrophys/datasets/geolink/*.las`, the formation tables of these
+wells (`src/petrophys/datasets/formations_{15_9-14,16_7-1,25_5-1,25_5-3,30_6-5}.csv`,
+from the Norwegian Offshore Directorate, see below) and the 30/6-5 lithology table. Data attribution: **GEOLINK**
 (<https://www.geolink-s2.com/>).
 
 GEOLINK released these North Sea well logs and lithology interpretations
@@ -194,6 +205,19 @@ the collection README.
 
 Dataset citation: W.S.R. de Carvalho et al. (2020), *Taranaki Basin Curated Well
 Logs*, version 1.0, [DOI 10.5281/zenodo.3832955](https://doi.org/10.5281/zenodo.3832955).
+
+## Marcellus Shale, Snow Shoe 4-8HG (USGS)
+
+Files: `src/petrophys/datasets/marcellus/` (logs and core measurements of the
+Enerplus Snow Shoe 4-8HG well, Centre County, Pennsylvania).
+Source: Flaum, J.A. and Birdwell, J.E. (2025), *Wireline geophysical logs, bulk
+geochemistry, and mineralogical data for the Devonian Marcellus Shale interval
+in the Enerplus Snow Shoe 4-8HG wellbore and core, Centre County,
+Pennsylvania*, U.S. Geological Survey data release,
+[DOI 10.5066/P14MHAZT](https://doi.org/10.5066/P14MHAZT), marked CC0 1.0
+Universal (public domain). The files are a modified extract (three LAS files
+combined over 8000-8922 ft, 32 of the 83 core columns); see the collection
+README.
 
 ## Teapot Dome (NPR-3)
 

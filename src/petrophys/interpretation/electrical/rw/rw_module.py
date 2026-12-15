@@ -246,7 +246,6 @@ class RwModule:
                         _, sp_shale = sp_lines(sp_data)
 
                 ssp = sp_clean - sp_shale
-                rw = rw_from_sp(sp_clean, sp_shale, rmf, temperature)
                 # The median of per-sample Rw corresponds to the MEDIAN profile
                 # temperature, not the reference/BHT temperature; record that
                 # basis so downstream labels can state it (and Arps-shift it).
@@ -254,6 +253,7 @@ class RwModule:
                 eff_temp = (
                     float(np.nanmedian(temp_arr)) if temp_arr.ndim else float(temp_arr)
                 )
+                rw = rw_from_sp(sp_clean, sp_shale, rmf, temperature)
                 rw_sp = float(np.nanmedian(np.asarray(rw, dtype=float)))
                 metadata = {
                     "sp_clean_mv": float(sp_clean),

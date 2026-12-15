@@ -39,6 +39,9 @@ references for the equations or the data.
   C0009A pretest examples, [expedition proceedings](https://doi.org/10.2204/iodp.proc.319.2010).
 - RMOTC/U.S. Department of Energy and the named log-acquisition providers:
   Teapot Dome examples.
+- J.A. Flaum and J.E. Birdwell, U.S. Geological Survey, with logs acquired for
+  Enerplus Resources: the Marcellus Shale Snow Shoe 4-8HG logs and core
+  measurements, [data release](https://doi.org/10.5066/P14MHAZT).
 - NLOG.NL, EBN and EpsLog: EDE-01 core-scanner products and matching
   composite well logs downloaded through the NLOG map viewer.
   Provenance and the terms of the separate data sources are recorded in

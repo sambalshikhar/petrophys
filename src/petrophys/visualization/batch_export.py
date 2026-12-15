@@ -77,6 +77,12 @@ def export_plots(
     output_path = Path(output_dir)
     if not input_path.is_dir():
         raise NotADirectoryError(f"Input directory {str(input_path)!r} does not exist")
+    pattern_path = Path(str(pattern))
+    if pattern_path.is_absolute() or ".." in pattern_path.parts:
+        raise ValueError(
+            f"pattern {pattern!r} must name files inside input_dir: a relative pattern without '..' "
+            "(for another folder, pass it as input_dir)"
+        )
     files = sorted(input_path.rglob(pattern) if recursive else input_path.glob(pattern))
 
     results: List[BatchVisualizationResult] = []

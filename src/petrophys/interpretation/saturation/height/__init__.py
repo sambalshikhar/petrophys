@@ -37,13 +37,30 @@ from petrophys.interpretation.saturation.height.mdt_pretest import (
 )
 
 from petrophys.interpretation.saturation.height.scal import (
+    THOMEER_PERMEABILITY_COEFFICIENTS,
     CapillaryPressureData,
     FWLFromLogs,
+    capillary_pressure_from_thomeer,
     find_fwl,
     fit_j_function_from_core,
     fit_thomeer,
     read_capillary_pressure,
+    thomeer_bulk_volume,
+    thomeer_permeability,
     water_contact_from_fwl,
+)
+
+from petrophys.interpretation.saturation.height.micp import (
+    PURCELL_LITHOLOGY_FACTOR,
+    SWANSON_COEFFICIENTS,
+    PoreThroatModes,
+    RelativePermeability,
+    burdine_relative_permeability,
+    fit_pore_throat_modes,
+    pore_throat_distribution,
+    pore_throat_radius,
+    purcell_permeability,
+    swanson_permeability,
 )
 
 from petrophys.interpretation.saturation.height.empirical import (
@@ -55,6 +72,20 @@ from petrophys.interpretation.saturation.height.empirical import (
 )
 
 __all__ = [
+    "THOMEER_PERMEABILITY_COEFFICIENTS",
+    "capillary_pressure_from_thomeer",
+    "thomeer_bulk_volume",
+    "thomeer_permeability",
+    "PURCELL_LITHOLOGY_FACTOR",
+    "SWANSON_COEFFICIENTS",
+    "PoreThroatModes",
+    "RelativePermeability",
+    "burdine_relative_permeability",
+    "fit_pore_throat_modes",
+    "pore_throat_distribution",
+    "pore_throat_radius",
+    "purcell_permeability",
+    "swanson_permeability",
     "SATURATION_HEIGHT_MODELS",
     "FittedSaturationHeight",
     "fit_saturation_height",

@@ -353,10 +353,17 @@ EVAPORITE_LITHOLOGY_GROUPS = frozenset({
 #: Other lithology groups that a "current" run never counts as net reservoir
 #: or net pay. Coal logs a bulk density of 1.2-1.8 g/cm3 and a high
 #: resistivity (Asquith and Krygowski, 2004), so it passes the porosity and
-#: saturation cutoffs although it holds no movable hydrocarbon. The igneous,
-#: metamorphic and chert groups stay in: fractured basement and porous tuff
-#: or spiculite can be reservoirs.
+#: saturation cutoffs although it holds no movable hydrocarbon. The
+#: metamorphic and chert groups stay in.
 NON_RESERVOIR_LITHOLOGY_GROUPS = frozenset({"coal"})
+
+#: Igneous lithology groups (volcanic and intrusive rock, tuff, and a table's
+#: "basement" or "granite"). A "current" run leaves them out of net reservoir
+#: and net pay unless ``igneous_reservoir`` is set: outside a volcanic or
+#: basement play it is not reservoir rock, and its porosity is computed here
+#: on a sedimentary matrix, so a tuff of low gamma ray passes the clay and
+#: porosity cutoffs. The run warns when the exclusion removes net pay.
+IGNEOUS_LITHOLOGY_GROUPS = frozenset({"igneous"})
 
 
 def _halite_log_signature(well: "Well") -> np.ndarray:
@@ -480,7 +487,9 @@ def _log_halite(well: "Well", lithology: Union[str, np.ndarray]) -> np.ndarray:
 _NOT_ROCK_KINDS = ("evaporite", "halite_log_signature")
 
 
-def _non_reservoir_samples(well: "Well", lithology: Union[str, np.ndarray]) -> Dict[str, np.ndarray]:
+def _non_reservoir_samples(
+    well: "Well", lithology: Union[str, np.ndarray], igneous_reservoir: bool = False,
+) -> Dict[str, np.ndarray]:
     """Samples kept out of net reservoir and net pay under ``"current"``, by kind.
 
     * ``evaporite``: per-depth lithology groups in
@@ -496,6 +505,10 @@ def _non_reservoir_samples(well: "Well", lithology: Union[str, np.ndarray]) -> D
       records no lithology and has no group.
     * ``coal``: per-depth lithology groups in
       :data:`NON_RESERVOIR_LITHOLOGY_GROUPS`.
+    * ``igneous``: per-depth lithology groups in
+      :data:`IGNEOUS_LITHOLOGY_GROUPS` (volcanic and intrusive rock, tuff),
+      unless ``igneous_reservoir`` is True (a volcanic or basement
+      reservoir). Like coal, it stays in net rock.
     * ``halite_log_signature``: samples that no lithology group calls an
       evaporite but whose logs read like halite
       (:func:`_halite_log_signature`), such as salt below the end of a
@@ -516,8 +529,10 @@ def _non_reservoir_samples(well: "Well", lithology: Union[str, np.ndarray]) -> D
     kinds = [
         ("evaporite", _group_mask(lithology, EVAPORITE_LITHOLOGY_GROUPS, n_samples)),
         ("coal", coal_group),
-        ("halite_log_signature", _log_halite(well, lithology)),
     ]
+    if not reproducing_benchmark() and not igneous_reservoir:
+        kinds.append(("igneous", _group_mask(lithology, IGNEOUS_LITHOLOGY_GROUPS, n_samples)))
+    kinds.append(("halite_log_signature", _log_halite(well, lithology)))
     if not reproducing_benchmark():
         kinds.append(("coal_log_signature", _coal_log_signature(well) & ~coal_group))
     for kind, mask in kinds:
@@ -755,6 +770,10 @@ def _net_pay_detail_decisions(
     reasons = {
         "evaporite": "Evaporite lithology (salt, anhydrite, gypsum) is not reservoir rock",
         "coal": "Coal is not reservoir rock (low density and high resistivity pass the cutoffs)",
+        "igneous": (
+            "Igneous lithology (volcanic and intrusive rock, tuff) is not counted as reservoir; "
+            "igneous_reservoir=True keeps it"
+        ),
         "halite_log_signature": (
             "Halite on the logs where no lithology group calls the rock an evaporite (RHOB "
             "1.95-2.15 g/cm3, GR < 15 API, RT > 500 ohm.m or, without RT, CALI < BS - 0.5 in; "
@@ -1362,6 +1381,12 @@ class DynamicWorkflowConfig:
     #: ``"current"``), built when ``swirr`` is unset and the well has no SWIRR
     #: curve or NMR Swirr, so it changes PERM, RQI and FZI, not only net pay.
     phie_cutoff: Optional[Any] = None
+    #: True keeps igneous rock (volcanic and intrusive rock, tuff, by the
+    #: lithology log or table) in net reservoir and net pay, for a volcanic or
+    #: basement reservoir. By default it is left out, like coal and
+    #: evaporites, and recorded as ``igneous`` in ``NET_EXCLUSION``. The
+    #: benchmark profiles keep it in.
+    igneous_reservoir: bool = False
 
     # -- Gamma-ray clay volume ----------------------------------------------
     #: Clean-rock gamma-ray endpoint, API, used as given. None picks P5 of the
@@ -2221,7 +2246,7 @@ _CURRENT_RANGE_LIMITS = {"DTC": (38.5, 300.0), "SP": (-500.0, 500.0)}
 _BOOL_FIELDS = (
     "standardize_input", "rename_input_curves", "allow_default_rw",
     "mud_has_clay_or_kcl", "raise_on_error", "apply_hc_correction", "use_peer_core",
-    "reuse_input_resflag", "depth_check",
+    "reuse_input_resflag", "depth_check", "igneous_reservoir",
 )
 _POSITIVE_FIELDS = (
     "rw", "rmf_at_meas_temp", "rm", "rmf_salinity_ppm", "rmf_chlorides_mg_l", "salinity_ppm", "td_ft",
@@ -3113,7 +3138,7 @@ def _account_step_curves(
 
 
 #: Warnings that count over the whole well, left out of a zone run's messages.
-_WHOLE_WELL_TALLIES = ("Bad hole removed",)
+_WHOLE_WELL_TALLIES = ("Bad hole removed", "Igneous rock removed")
 
 #: Clay-volume aliases the workflow writes next to their standard names.
 _CLAY_ALIASES = {"VCLAY": "VCL", "VCLGR": "VCL_GR", "VCLSP": "VCL_SP", "VCLND": "VCL_ND"}
@@ -3924,11 +3949,16 @@ class DynamicWorkflow:
             labels = list(dict.fromkeys(table["lithology"]))
             codes = np.full(well.depth.shape, np.nan)
             groups = np.full(well.depth.shape, None, dtype=object)
-            from petrophys.interpretation.lithology.labels import lithology_group_for_label
+            from petrophys.interpretation.lithology.labels import lithology_group_for_label, records_no_lithology
 
             unknown = set()
             category_groups = {}
+            if not self._reproducing_benchmark:
+                # An interval whose name records no lithology is a gap of the table.
+                labels = [label for label in labels if not records_no_lithology(label)]
             for row in table.itertuples():
+                if row.lithology not in labels:
+                    continue
                 # The rock the name describes ("Sst", "shaly sandstone", "LST", ...).
                 group = lithology_group_for_label(row.lithology, known=self._group_to_matrix)
                 if group is None:
@@ -4809,7 +4839,8 @@ class DynamicWorkflow:
         A cutoff set in the config applies to every sample. An unset one takes
         the standard (:data:`~petrophys.evaluation.STANDARD_CUTOFFS`) of the
         sample's lithology family (:meth:`_cutoff_families`). Evaporite, coal,
-        log-identified halite and bad-hole samples are then removed from net
+        igneous (unless ``igneous_reservoir``), log-identified halite and
+        bad-hole samples are then removed from net
         reservoir and net pay (:func:`_non_reservoir_samples`); evaporite and
         log-identified halite leave net rock too. ``vcl_cutoff`` and ``phie_cutoff``, when given, replace the clay
         and porosity cutoffs. See :func:`_net_flags_by_family` for the result.
@@ -4823,7 +4854,7 @@ class DynamicWorkflow:
             well,
             self._cutoff_families(lithology),
             vcl, phie, sw, explicit,
-            _non_reservoir_samples(well, lithology),
+            _non_reservoir_samples(well, lithology, igneous_reservoir=self.config.igneous_reservoir),
         )
 
     def _swirr_by_lithology(self, well: "Well") -> np.ndarray:
@@ -7083,6 +7114,7 @@ class DynamicWorkflow:
         )
         shale_sample_count = 0
         source = "default"
+        picked = None
         if rdep_curve is not None:
             rdep = np.asarray(rdep_curve.data, dtype=float)
             if shale_mask is not None:
@@ -7090,12 +7122,20 @@ class DynamicWorkflow:
                 if np.any(valid):
                     shale_sample_count = int(np.count_nonzero(valid))
                     source = "lithology_shale_median_rt"
+                    picked = valid
             if source == "default" and vcl_curve is not None:
                 vcl = np.asarray(vcl_curve.data, dtype=float)
                 valid = np.isfinite(rdep) & np.isfinite(vcl) & (vcl > 0.9)
                 if np.any(valid):
                     shale_sample_count = int(np.count_nonzero(valid))
                     source = "vcl_gt_0.9_median_rt"
+                    picked = valid
+        where = ""
+        if picked is not None and not self._reproducing_benchmark:
+            picked_depth = np.asarray(well.depth, dtype=float)[picked]
+            shale_range = [float(np.nanmin(picked_depth)), float(np.nanmax(picked_depth))]
+            trace.parameters["shale_depth_range"] = shale_range
+            where = f" at {shale_range[0]:g}-{shale_range[1]:g} {well.depth_unit or 'm'}"
 
         trace.method = source
         trace.parameters["rcl_computed"] = self._result.rcl_computed
@@ -7104,11 +7144,11 @@ class DynamicWorkflow:
         trace.parameters["shale_lithology_groups"] = shale_groups
         if source == "lithology_shale_median_rt":
             trace.decisions.append(
-                f"Rcl = {self._result.rcl_computed:.2f} ohm.m (median RT in shale lithology samples, n={shale_sample_count})"
+                f"Rcl = {self._result.rcl_computed:.2f} ohm.m (median RT in shale lithology samples{where}, n={shale_sample_count})"
             )
         elif source == "vcl_gt_0.9_median_rt":
             trace.decisions.append(
-                f"Rcl = {self._result.rcl_computed:.2f} ohm.m (median RT where VCL > 0.9, n={shale_sample_count})"
+                f"Rcl = {self._result.rcl_computed:.2f} ohm.m (median RT where VCL > 0.9{where}, n={shale_sample_count})"
             )
         else:
             trace.decisions.append(
@@ -7551,6 +7591,24 @@ class DynamicWorkflow:
             decisions.append(
                 f"Rmf from LAS metadata used assumed reference temperature {assumed_temp_f:.1f}F and was corrected along the temperature profile"
             )
+            if not self._reproducing_benchmark:
+                # A mud-filtrate resistivity means little without the temperature it was measured at.
+                message = (
+                    f"Header RMF {float(las_rmf):g} ohm.m has no measurement temperature (RMFT) and is taken at "
+                    f"{assumed_temp_f:.0f} degF; set rmf_meas_temp. It sets SXO, MHI and an Rw estimated from "
+                    "the SP or Rxo/Rt."
+                )
+                if self.config.rmf_chlorides_mg_l is not None:
+                    # The header's filtrate chlorides give a second Rmf to hold it against.
+                    by_chlorides = float(rw_from_salinity(
+                        chlorides_to_nacl_ppm(float(self.config.rmf_chlorides_mg_l)), assumed_temp_f))
+                    agree_at = by_chlorides / float(las_rmf) * (assumed_temp_f + 6.77) - 6.77
+                    message += (
+                        f" The filtrate chlorides ({float(self.config.rmf_chlorides_mg_l):g} mg/l) give "
+                        f"{by_chlorides:.3g} ohm.m at {assumed_temp_f:.0f} degF; the two agree at about "
+                        f"{agree_at:.0f} degF (Arps)."
+                    )
+                self._warn_assumed(message)
             return _finalize_rmf(
                 "las_metadata_assumed_reference_temperature",
                 result.rmf,
@@ -8209,6 +8267,7 @@ class DynamicWorkflow:
                                 sp_shale = float(self.config.sp_min)
                                 decisions.append(f"SPshale = sp_min = {sp_shale:g} mV (user)")
 
+                        sp_parameters: Dict[str, Any] = {}
                         rw_curve = rw_from_sp(sp_clean, sp_shale, rmf_curve, temp_profile)
                         decisions.append(
                             f"Rw via SP clean-water method with SPclean={sp_clean:.2f} mV and SPshale={sp_shale:.2f} mV across the temperature profile"
@@ -8229,6 +8288,25 @@ class DynamicWorkflow:
                             self._warn_assumed(message)
                             decisions.append(message)
                             raise _SpRwRejected()
+                        if not self._historical:
+                            # One water for the well, as for the other Rw sources: the
+                            # median salinity the SP gives in the clean water sands its
+                            # line is read in, carried along the temperature profile.
+                            # That salinity also chooses the shaly-sand equation.
+                            sand = clean_mask if clean_mask is not None else np.ones(well.n_samples, dtype=bool)
+                            sand = sand & np.isfinite(sp_data)
+                            with np.errstate(invalid="ignore"):
+                                by_depth = np.asarray(salinity_from_rw(rw_curve, temp_profile), dtype=float)
+                            if not np.any(sand & np.isfinite(by_depth)):
+                                sand = np.isfinite(by_depth)
+                            if np.any(sand & np.isfinite(by_depth)):
+                                salinity_sp = float(np.nanmedian(by_depth[sand]))
+                                rw_curve = np.asarray(rw_from_salinity(salinity_sp, temp_profile), dtype=float)
+                                sp_parameters = {"salinity_ppm_estimated": salinity_sp}
+                                decisions.append(
+                                    f"That water, {salinity_sp:,.0f} ppm NaCl (the median over the clean water "
+                                    "sands), carried along the temperature profile"
+                                )
                         self._warn_assumed(
                             "Rw was estimated from the SP; set rw or salinity_ppm for a measured value."
                         )
@@ -8241,6 +8319,7 @@ class DynamicWorkflow:
                                 "sp_clean_mv": float(sp_clean),
                                 "sp_shale_mv": float(sp_shale),
                                 "ssp_mv": float(sp_clean - sp_shale),
+                                **sp_parameters,
                                 "source_priority": "rmf -> SP",
                             },
                             ["SP"],
@@ -8888,6 +8967,9 @@ class DynamicWorkflow:
             }
             if basis_matrix is not None:
                 info["phi_cl_matrix"] = basis_matrix
+            if not self._reproducing_benchmark:
+                picked_depth = np.asarray(well.depth, dtype=float)[valid_mask]
+                info["phi_cl_depth_range"] = [float(np.nanmin(picked_depth)), float(np.nanmax(picked_depth))]
             return info
 
         preferred = from_porosity(
@@ -9461,6 +9543,12 @@ class DynamicWorkflow:
                     "phi_cl averaged over the shale samples recomputed on the "
                     f"{phi_cl_info['phi_cl_matrix']} matrix endpoints of the PHIT it corrects"
                 )
+            if phi_cl_info.get("phi_cl_depth_range"):
+                shale_top, shale_bottom = phi_cl_info["phi_cl_depth_range"]
+                decisions.append(
+                    f"phi_cl is the mean of {phi_cl_info['phi_cl_basis_count']} shale samples at "
+                    f"{shale_top:g}-{shale_bottom:g} {well.depth_unit or 'm'}, one value for the whole interval"
+                )
             if phi_cl_info.get("phi_cl_source") == "config_or_default" and phi_cl_info.get("phi_cl_fallback_reason"):
                 decisions.append(
                     "Clay porosity phi_cl from the setting or its default, because "
@@ -9535,7 +9623,7 @@ class DynamicWorkflow:
         }
         if "phi_cl_matrix" in phi_cl_info:
             trace.parameters["phi_cl_matrix"] = phi_cl_info["phi_cl_matrix"]
-        for key in ("phi_cl_shale_point", "phi_cl_header_note"):
+        for key in ("phi_cl_shale_point", "phi_cl_header_note", "phi_cl_depth_range"):
             if key in phi_cl_info:
                 trace.parameters[key] = phi_cl_info[key]
         trace.decisions = decisions
@@ -10771,6 +10859,14 @@ class DynamicWorkflow:
                     f"(BAD_HOLE at {bad_hole['samples']} of {well.n_samples} samples). Check the "
                     "flag against the caliper and DRHO; bad_hole={'drho': ..., 'cali': ...} sets "
                     "its thresholds and skip_steps=['bad_hole'] keeps the pay."
+                )
+            igneous = excluded.get("igneous")
+            if igneous and igneous["net_pay_removed"] > 0 and not self._reproducing_benchmark:
+                self._result.warnings.append(
+                    f"Igneous rock removed {igneous['net_pay_removed']:g} {unit} of net pay and "
+                    f"{igneous['net_reservoir_removed']:g} {unit} of net reservoir ({igneous['samples']} samples "
+                    "the lithology log or table calls igneous: volcanic or intrusive rock, tuff, basement). "
+                    "igneous_reservoir=True keeps it, for a volcanic or fractured-basement reservoir."
                 )
         trace.decisions.append(f"SEALFLAG: VCL >= 0.8 -> {n_seal} samples ({n_seal*step_len:.1f} {unit})")
         if well.get("CROSSOVER_FLAG") is not None:

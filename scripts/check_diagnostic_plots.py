@@ -183,6 +183,23 @@ class DiagnosticPlotChecks(unittest.TestCase):
         expanded = _pickett_chart(w, .08, ylim=(.1, 10000.))
         self.assertFalse(any("outside" in t.get_text() for t in expanded.ax.texts))
 
+    def test_th_u_chart_draws_the_adams_weaver_lines(self):
+        w = control()
+        w.add_curve("URANIUM", np.array([.5, 2., 5., 12.]), "ppm")
+        w.add_curve("THORIUM", np.array([8., 12., 9., 10.]), "ppm")
+        plot = crossplot(w, "THORIUM", "URANIUM")   # either order: uranium on x
+        self.assertTrue(plot.ax.get_xlabel().startswith("URANIUM"))
+        self.assertEqual((plot.ax.get_xscale(), plot.ax.get_yscale()), ("linear", "linear"))
+        ratios = {}
+        for line in plot.ax.lines:
+            uranium, thorium = line.get_data()
+            ratios[line.get_label()] = thorium[-1] / uranium[-1]
+        self.assertEqual(ratios, {"Th/U = 2": 2.0, "Th/U = 7": 7.0})
+        plot.fig.canvas.draw()
+        for text in plot.ax.texts:
+            box = text.get_window_extent()
+            self.assertTrue(plot.ax.bbox.xmin <= box.xmin and box.xmax <= plot.ax.bbox.xmax, text.get_text())
+
     def test_colour_gaps_do_not_drop_data(self):
         w = control(); w.get("GR").data[1] = np.nan
         fig = _nd_chart(w)

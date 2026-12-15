@@ -17,6 +17,9 @@ ROCK_TERMS = {
     "quartzite": "sandstone", "clastic": "sandstone", "clastics": "sandstone",
     "arkose": "clastic_coarse", "conglomerate": "clastic_coarse", "cgl": "clastic_coarse",
     "breccia": "clastic_coarse", "gravel": "clastic_coarse",
+    # A wash is the detritus shed from an uplift: "granite wash" is arkosic sand
+    # and conglomerate, a clastic reservoir, not granite.
+    "wash": "clastic_coarse",
     # Silt
     "siltstone": "silt", "silt": "silt", "sltst": "silt", "slst": "silt",
     # Shales and mudrocks
@@ -45,7 +48,14 @@ ROCK_TERMS = {
     "igneous": "igneous", "basalt": "igneous", "granite": "igneous", "tuff": "igneous",
     "volcanic": "igneous", "volcanics": "igneous", "andesite": "igneous", "rhyolite": "igneous",
     "dolerite": "igneous", "gabbro": "igneous", "diorite": "igneous", "basement": "igneous",
+    "extrusive": "igneous", "intrusive": "igneous", "plutonic": "igneous", "cinerite": "igneous",
 }
+
+#: Names that record no lithology for an interval, in lower case with a space
+#: for each run of punctuation ("NO_LITHOLOGY_DATA", "N/A").
+NO_LITHOLOGY_NAMES = frozenset({
+    "no lithology data", "no lithology", "no data", "not logged", "missing", "nan", "none", "n a",
+})
 
 #: Names whose words together mean something else than their last rock word.
 ROCK_PHRASES = {
@@ -59,6 +69,16 @@ ROCK_PHRASES = {
 }
 
 _MIXTURE_WORDS = {"and", "or", "interbedded", "interbeds", "interlaminated", "alternating"}
+
+
+def records_no_lithology(label: object) -> bool:
+    """True when ``label`` says no lithology is recorded (``NO_LITHOLOGY_DATA``, ``N/A``, ``none``).
+
+    Such an interval of a lithology table is a gap: plots leave it blank and
+    an interpretation treats its samples as not covered by the table.
+    """
+    key = re.sub(r"[^a-z0-9]+", " ", str(label if label is not None else "").lower()).strip()
+    return key in NO_LITHOLOGY_NAMES
 
 
 def lithology_group_for_label(label: object, known: Optional[Collection[str]] = None) -> Optional[str]:
@@ -143,4 +163,7 @@ def lithology_choice(lithology: object, options: Collection[str]) -> Optional[st
     return None
 
 
-__all__ = ["ROCK_PHRASES", "ROCK_TERMS", "lithology_choice", "lithology_group_for_label"]
+__all__ = [
+    "NO_LITHOLOGY_NAMES", "ROCK_PHRASES", "ROCK_TERMS", "lithology_choice", "lithology_group_for_label",
+    "records_no_lithology",
+]

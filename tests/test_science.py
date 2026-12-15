@@ -4,6 +4,7 @@ that moves a result is caught before the reference suite runs."""
 
 import math
 import tempfile
+import warnings
 import unittest
 from pathlib import Path
 
@@ -78,6 +79,136 @@ class Permeability(unittest.TestCase):
         self.assertAlmostEqual(calculate_phi_z(0.2), 0.25, places=12)
         self.assertAlmostEqual(calculate_fzi(rqi, 0.25), rqi / 0.25, places=12)
 
+    def test_rock_without_effective_porosity_has_no_permeability(self):
+        # Buckles: Swirr = BVWirr / PHIE, so Swirr is 1 and k is 0 where PHIE is 0, not undefined.
+        from petrophys.interpretation.permeability.perm_module import _resolve_swirr_details
+
+        well = pp.Well(name="sand over shale")
+        well.depth = np.arange(2000.0, 2020.0, 0.5)
+        well.depth_unit = "m"
+        pay = np.arange(40) < 30
+        phie = np.where(pay, 0.20, 0.0)
+        phie[-1] = np.nan
+        well.add_curve("PHIE", phie, "v/v")
+        well.add_curve("SW", np.where(pay, 0.30, 1.0), "v/v")
+        well.add_curve("RDEP", np.where(pay, 20.0, 2.0), "ohm.m")
+        well.add_curve("RESFLAG", pay.astype(float), "")
+        swirr, source, bvw_irr, _ = _resolve_swirr_details(well, phie)
+        self.assertEqual(source, "buckles_bvw_irr")
+        self.assertAlmostEqual(bvw_irr, 0.06, places=12)
+        np.testing.assert_allclose(swirr[:30], 0.30)
+        np.testing.assert_array_equal(swirr[30:-1], 1.0)
+        np.testing.assert_array_equal(coates_denoo(phie, swirr)[30:-1], 0.0)
+        self.assertTrue(np.isnan(swirr[-1]))  # no porosity value: no Swirr
+        from petrophys.interpretation.permeability.perm_module import PermeabilityModule
+
+        for method in ("coates", "timur", "wyllie_rose"):
+            perm = PermeabilityModule(method=method).calculate(well).perm
+            self.assertGreater(perm[0], 1.0)
+            np.testing.assert_array_equal(perm[30:-1], 0.0)  # exactly 0, so a log-scale comparison leaves it out
+            self.assertTrue(np.isnan(perm[-1]))
+
+
+class RockNames(unittest.TestCase):
+    def test_igneous_names_and_names_recording_no_lithology(self):
+        from petrophys.interpretation.lithology.labels import lithology_group_for_label, records_no_lithology
+
+        names = ("Extrusive", "INTRUSIVE", "Plutonic Rock", "Cinerite", "Volcanic Tuff")
+        self.assertEqual([lithology_group_for_label(name) for name in names], ["igneous"] * 5)
+        self.assertTrue(all(records_no_lithology(name) for name in ("NO_LITHOLOGY_DATA", "N/A", "none")))
+        self.assertFalse(any(records_no_lithology(name) for name in ("Sandstone", "Gap", None)))
+
+
+class IgneousRock(unittest.TestCase):
+    """15/9-14 logs the Balder tuff (lithology codes of the igneous group) at 2404-2421 m."""
+
+    def test_left_out_of_net_reservoir_unless_kept(self):
+        well = pp.read(pp.sample("15_9-14"))
+        codes = np.asarray(well["LITHOLOGY_GEOLINK"].data, dtype=float)
+        igneous = np.isin(codes, (19, 20, 23, 24, 28))
+        self.assertGreater(igneous.sum(), 50)
+
+        default = pp.interpret(well)
+        labels = default.well["NET_EXCLUSION"].metadata.custom["category_labels"]
+        code = next(key for key, kind in labels.items() if kind == "igneous")
+        exclusion = np.asarray(default.well["NET_EXCLUSION"].data, dtype=float)
+        self.assertEqual(np.asarray(default.well["NET_RES"].data)[igneous].sum(), 0)
+        self.assertGreater(np.count_nonzero(exclusion[igneous] == code), 50)
+        self.assertGreater(np.asarray(default.well["NET_ROCK"].data)[igneous].sum(), 50)  # in net rock, like coal
+
+        kept = pp.interpret(well, igneous_reservoir=True)
+        self.assertNotIn("igneous", kept.well["NET_EXCLUSION"].metadata.custom["category_labels"].values())
+        self.assertGreater(np.asarray(kept.well["NET_RES"].data)[igneous].sum(), 50)
+
+
+class NmrPorosityUnits(unittest.TestCase):
+    """A LAS with fractional NMR porosity: SDR 4 phi^4 T2lm^2 = 64 mD at 20 pu and 100 ms whatever the unit label."""
+
+    @staticmethod
+    def las(folder, unit):
+        path = Path(folder) / "nmr.las"
+        path.write_text(
+            "~Version\nVERS. 2.0 :\nWRAP. NO :\n~Well\nSTRT.M 1000.0 :\nSTOP.M 1000.5 :\nSTEP.M 0.5 :\nNULL. -999.25 :\n"
+            f"~Curve\nDEPT.M :\nMPHI.{unit} :\nMFFI.{unit} :\nMBVI.{unit} :\nT2LM.MS :\n"
+            "~A\n1000.0 0.20 0.15 0.05 100\n1000.5 0.22 0.16 0.06 100\n", encoding="utf-8")
+        return path
+
+    def test_unlabelled_fraction_is_read_as_fraction(self):
+        from petrophys.interpretation.nmr.nmr_data import NMRData
+
+        with tempfile.TemporaryDirectory() as folder:
+            with warnings.catch_warnings():
+                warnings.simplefilter("error")
+                labelled = NMRData.from_las(self.las(folder, "V/V"))
+                stated = NMRData.from_las(self.las(folder, ""), porosity_unit="v/v")
+                as_given = NMRData.from_las(self.las(folder, ""), porosity_unit="pu")
+            with self.assertWarnsRegex(UserWarning, "read as v/v"):
+                unlabelled = NMRData.from_las(self.las(folder, ""))
+        for data in (labelled, stated, unlabelled):
+            np.testing.assert_allclose(data.mphi, [20.0, 22.0])
+            np.testing.assert_allclose(data.mffi, [15.0, 16.0])
+            np.testing.assert_allclose(data.mbvi, [5.0, 6.0])
+        np.testing.assert_allclose(as_given.mphi, [0.20, 0.22])
+
+
+class LithologyNamesAndNetPay(unittest.TestCase):
+    def test_granite_wash_is_clastic_and_basement_warns(self):
+        import pandas as pd
+        from petrophys.interpretation.lithology.labels import lithology_group_for_label
+
+        self.assertEqual([lithology_group_for_label(name) for name in ("Granite Wash", "Lower Granite Wash", "Granite")],
+                         ["clastic_coarse", "clastic_coarse", "igneous"])
+        well = pp.read(pp.sample("cheal-1"))
+
+        def run(rock, **settings):
+            table = pd.DataFrame({"top": [float(well.depth[0])], "bottom": [float(well.depth[-1])], "lithology": [rock]})
+            result = pp.interpret(well, lithology_intervals=table, **settings)
+            pay = int(np.nansum(np.asarray(result.well["NET_PAY"].data, dtype=float)))
+            return pay, [message for message in result.warnings if message.startswith("Igneous rock removed")]
+
+        wash_pay, wash_warning = run("Granite Wash")
+        basement_pay, basement_warning = run("Basement")
+        kept_pay, kept_warning = run("Basement", igneous_reservoir=True)
+        self.assertGreater(wash_pay, 0)
+        self.assertEqual(wash_warning, [])
+        self.assertEqual(basement_pay, 0)
+        self.assertEqual(len(basement_warning), 1)
+        self.assertIn("igneous_reservoir=True", basement_warning[0])
+        self.assertGreater(kept_pay, 0)
+        self.assertEqual(kept_warning, [])
+
+
+class MudFiltrateTemperature(unittest.TestCase):
+    def test_header_rmf_without_a_temperature_warns(self):
+        # 30/6-5 gives RMF 0.08 ohm.m without RMFT, and filtrate chlorides that put that value near 187 degF.
+        well = pp.read(pp.sample("30_6-5"))
+        assumed = [m for m in pp.interpret(well, skip_steps=["permeability"]).warnings if m.startswith("Header RMF")]
+        self.assertEqual(len(assumed), 1)
+        self.assertIn("75 degF", assumed[0])
+        self.assertIn("agree at about 187 degF", assumed[0])
+        stated = pp.interpret(well, skip_steps=["permeability"], rmf_meas_temp="187 degF").warnings
+        self.assertFalse([m for m in stated if m.startswith("Header RMF")])
+
 
 class FormationWater(unittest.TestCase):
     def test_arps(self):
@@ -91,6 +222,39 @@ class FormationWater(unittest.TestCase):
         # Saltier water conducts better; hotter water too.
         self.assertLess(float(rw_from_salinity(200000.0, 75.0)), float(rw_from_salinity(35000.0, 75.0)))
         self.assertLess(float(rw_from_salinity(35000.0, 200.0)), float(rw_from_salinity(35000.0, 75.0)))
+
+
+class SpWaterResistivity(unittest.TestCase):
+    def test_equivalent_resistivities(self):
+        # Bateman and Konen (1977): Rmfe = 0.85 Rmf above 0.1 ohm.m at 75 degF, Rwe = Rmfe / 10^(-SSP/K),
+        # K = 61 + 0.133 T; Rw at 75 degF = (77 Rwe + 5) / (146 - 337 Rwe) to Rwe 0.12, else 10^(0.69 Rwe - 0.24) - 0.58.
+        from petrophys.interpretation.electrical.rw import rw_from_ssp_bateman_konen as rw_sp
+
+        k = 61.0 + 0.133 * 150.0
+        rwe = 0.85 * 0.5 / 10 ** (50.0 / k)
+        self.assertAlmostEqual(rw_sp(-50.0, 0.5, 75.0, 150.0), (77 * rwe + 5) / (146 - 337 * rwe) * 81.77 / 156.77, places=12)
+        self.assertAlmostEqual(rw_sp(-50.0, 0.5, 75.0, 150.0), 0.060334, places=5)
+        fresh = 0.85 * 0.5 / 10 ** (-20.0 / k)                                  # above 0.12: the other branch
+        self.assertAlmostEqual(rw_sp(20.0, 0.5, 75.0, 150.0), (10 ** (0.69 * fresh - 0.24) - 0.58) * 81.77 / 156.77, places=12)
+        salty = (146 * 0.05 - 5) / (337 * 0.05 + 77)                            # Rmf at most 0.1 ohm.m at 75 degF
+        self.assertAlmostEqual(rw_sp(0.0, 0.05, 75.0, 75.0), (77 * salty + 5) / (146 - 337 * salty), places=12)
+        self.assertAlmostEqual(rw_sp(0.0, 0.05, 75.0, 75.0), 0.05, places=12)   # no deflection: the filtrate itself
+        self.assertAlmostEqual(rw_sp(-50.0, 0.5, 23.889, 65.556, "C"), rw_sp(-50.0, 0.5, 75.0, 150.0), places=5)
+        self.assertTrue(np.isnan(rw_sp(-20.0, 0.03, 75.0, 150.0)))             # salt-saturated mud: outside the fit
+
+    def test_sp_water_is_one_salinity_and_chooses_the_equation(self):
+        # 15/9-14 has no Rw in its header: the SP gives a saline water, so the shaly sands take Simandoux.
+        result = pp.interpret(pp.read(pp.sample("15_9-14")))
+        rw, saturation = result.step("rw"), result.step("saturation")
+        self.assertEqual(rw.method, "sp_clean_water")
+        salinity = rw.parameters["salinity_ppm_estimated"]
+        self.assertGreater(salinity, 20000.0)
+        self.assertEqual(saturation.parameters["salinity_ppm"], salinity)
+        self.assertEqual(saturation.parameters["sw_model"], "simandoux+archie")
+        temperature = np.asarray(result.well["TEMP"].data, dtype=float)
+        np.testing.assert_allclose(np.asarray(result.well["RW"].data, dtype=float),
+                                   rw_from_salinity(salinity, temperature), rtol=1e-9)
+        self.assertTrue(any("RMFT" in message or "Rw was estimated from the SP" in message for message in result.warnings))
 
 
 class RwSourceOrder(unittest.TestCase):
@@ -196,6 +360,44 @@ class PlotObject(unittest.TestCase):
         plot = pp.zone_flags_plot(pp.interpret(pp.read(pp.sample("HW-3"))), ["NET_PAY"], top=7850, bottom=7900)
         self.assertEqual(sorted(plot.ax.get_ylim()), [7850.0, 7900.0])
         plot.close()
+
+    def test_histogram_legend_names_the_largest_of_many_datasets(self):
+        rng = np.random.default_rng(0)
+        layers = {f"L{index}": rng.normal(size=5 + index) for index in range(1, 31)}
+        plot = pp.histograms(layers)
+        labels = [text.get_text() for text in plot.ax.get_legend().get_texts()]
+        self.assertEqual(labels, [f"L{index}" for index in range(11, 31)] + ["and 10 more"])
+        self.assertEqual(len(plot.ax.containers), 30)  # every dataset is drawn
+        plot.close()
+        few = pp.histograms({"A": rng.normal(size=20), "B": rng.normal(size=30)})
+        self.assertEqual([text.get_text() for text in few.ax.get_legend().get_texts()], ["A", "B"])
+        few.close()
+
+    def test_lithology_table_on_the_log_plot(self):
+        import pandas as pd
+
+        well = pp.read(pp.sample("15_9-14"))
+        table = pd.DataFrame({
+            "top_depth": [480.0, 600.0, 650.0, 700.0],
+            "base_depth": [600.0, 650.0, 700.0, 800.0],
+            "lithology": ["NO_LITHOLOGY_DATA", "SILT", "SHALY SANDSTONE", "LIMESTONE"],
+        })
+        plot = pp.plot(well, lithology=table, curves=["DTC"], top=480, bottom=800)
+        legends = [axis.get_legend() for axis in plot.fig.axes if axis.get_legend() is not None]
+        # With a rock outside the built-in names, every rock keeps the table's name; an
+        # interval recording no lithology is left blank.
+        self.assertEqual([text.get_text() for text in legends[0].get_texts()], ["SILT", "SHALY SANDSTONE", "LIMESTONE"])
+        # A sonic slower than 140 us/ft is drawn again on the 240-140 us/ft backup scale.
+        header = [text.get_text() for axis in plot.fig.axes for text in axis.texts]
+        self.assertIn("backup", header)
+        self.assertIn("240", header)
+        plot.close()
+        joined = pp.plot(well, lithology=table.assign(lithology=["shale", "sandstone", "shale", "sandstone"]),
+                         curves=["DTC"], top=480, bottom=800)
+        legends = [axis.get_legend() for axis in joined.fig.axes if axis.get_legend() is not None]
+        names = [text.get_text() for text in legends[0].get_texts()]
+        joined.close()
+        self.assertEqual(names, ["Shale/Claystone", "Sandstone"])  # built-in names are listed by family
 
 
 if __name__ == "__main__":

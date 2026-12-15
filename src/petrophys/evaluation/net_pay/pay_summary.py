@@ -246,8 +246,8 @@ def summarize_pay(
     The flags are recomputed from the curves with one cutoff set and no
     exclusions, so they are not an interpretation's ``NET_PAY``:
     :func:`petrophys.interpret` takes each sample's lithology-family cutoffs
-    and leaves evaporite, coal, halite recognised on the logs and bad-hole
-    samples out. Summarize an interpretation's own flags with
+    and leaves evaporite, coal, igneous rock, halite recognised on the logs and
+    bad-hole samples out. Summarize an interpretation's own flags with
     ``result.summary(top, bottom)`` or ``result.formation_summary()``.
 
     Parameters

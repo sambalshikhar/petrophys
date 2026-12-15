@@ -99,6 +99,7 @@ vendor permeability from T2 calculations; tutorial 16 reads the real Daydream 1 
 | 19 | [`19_llm_context_generation.ipynb`](part_b_advanced/19_llm_context_generation.ipynb) | Portable LAS-to-JSON context generation |
 | 20 | [`20_mcp_server.ipynb`](part_b_advanced/20_mcp_server.ipynb) | Petrophys for LLM agents through the MCP server |
 | 21 | [`21_custom_workflows.ipynb`](part_b_advanced/21_custom_workflows.ipynb) | Build, check, save and run your own interpretation workflows |
+| 22 | [`22_source_rock_geomechanics_seismic.ipynb`](part_b_advanced/22_source_rock_geomechanics_seismic.ipynb) | TOC from logs, brittleness, drilling window, synthetic seismogram and AVO, pore throats |
 
 ## Case Studies
 

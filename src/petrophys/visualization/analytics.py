@@ -29,6 +29,10 @@ except Exception:  # pragma: no cover - exercised by import environment
     HAS_MATPLOTLIB = False
 
 
+#: Datasets a histogram legend names; with more, it names the largest and counts the rest.
+_HISTOGRAM_LEGEND_ROWS = 20
+
+
 def _require_mpl() -> None:
     if not HAS_MATPLOTLIB:
         raise ImportError("matplotlib is required for visualization")
@@ -430,6 +434,8 @@ def histograms(
     results, or a list, without ``curve`` raise ValueError.
     ``value_range`` fixes the bin range (spikes otherwise stretch it), and
     ``histtype="step"`` draws outlines, which stay readable for several wells.
+    Every dataset is drawn; with more than twenty, the legend names the twenty
+    with the most values and counts the others (``and 325 more``).
     """
     _require_mpl()
     if curve is not None:
@@ -470,7 +476,16 @@ def histograms(
 
     ax.set_xlabel(xlabel or "")
     ax.set_ylabel("density" if density else "count")
-    ax.legend(fontsize=8)
+    from matplotlib.patches import Patch
+
+    handles, labels = ax.get_legend_handles_labels()
+    if len(labels) == len(all_finite) and len(labels) > _HISTOGRAM_LEGEND_ROWS:
+        # A row for every dataset would outgrow the axes: the largest are named.
+        largest = sorted(range(len(labels)), key=lambda i: -all_finite[i].size)[:_HISTOGRAM_LEGEND_ROWS]
+        keep = sorted(largest)
+        handles = [handles[i] for i in keep] + [Patch(facecolor="none", edgecolor="none")]
+        labels = [labels[i] for i in keep] + [f"and {len(all_finite) - len(keep)} more"]
+    ax.legend(handles, labels, fontsize=8)
     ax.grid(True, alpha=0.3)
     if title:
         ax.set_title(title)

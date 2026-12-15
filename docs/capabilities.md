@@ -48,6 +48,7 @@ def thumb(key, plot):
 | Plots and delivery | Log viewer templates, crossplots, multi-well charts; LAS, JSON, CSV and Excel exports | `pp.plot` | {doc}`visualization_reporting` |
 | Core and specialist data | Core calibration, NMR, spectral gamma, saturation-height, borehole images, formation pressures | `core_data`, `NMRData` | {doc}`specialist_data` |
 | Further analyses | Rock-quality and matrix indicators, shale distribution, heterogeneity, zonation, Monte Carlo, invasion, pore pressure | `zone_well`, `monte_carlo` | {doc}`analysis_tools` |
+| Source rock, geomechanics and seismic | TOC from logs, brittleness, Bowers pore pressure and fracture pressure, AVO and synthetic seismograms, pore throats and relative permeability from mercury injection | `source_rock_from_well`, `synthetic_from_well` | {doc}`source_rock_geomechanics_seismic` |
 | Many wells | Batch and zoned runs over a folder of wells | `pp.interpret(folder)`, `BatchProcessor` | {ref}`workflows-batch`, {doc}`custom_workflows` |
 | LLMs | Bounded JSON context files of interpreted wells; an MCP server that lets a model run Petrophys | `pp.export_context`, `petrophys-mcp` | {doc}`context`, {doc}`mcp` |
 
@@ -194,21 +195,87 @@ Timur-Coates permeability from the Daydream CMR, checked against the vendor's.
 :::{grid-item-card} Spectral gamma
 ```{glue:figure} cap_sgr
 ```
-Thorium and uranium on 25/5-1, with the uranium-dominated samples flagged.
+Thorium against uranium on 25/5-1 with the Th/U = 2 and 7 lines of Adams and Weaver (1958): the uranium-rich Draupne shale (2905-2955 m) falls in the marine reducing field, flagged where uranium dominates the gamma ray.
 
 `interpret_spectral_gamma(well)` · `pp.crossplot(well, "URANIUM", "THORIUM")`
 +++
 {doc}`Tutorial 12, part 3 <tutorials/part_b/12_core_calibration_and_digital_core>`
 :::
 
-:::{grid-item-card} Saturation-height
+:::{grid-item-card} Pressures and contacts
 ```{glue:figure} cap_height
 ```
-A J-function fitted to the log Sw of HW-3 above an assumed free-water level (7991 ft, 1 ft below the deepest sample that has Sw) predicts Sw from height and rock quality; the fit is loose (R² 0.28).
+The free-water level of 35/11-13 from its MDT station pressures, with no fluid labels given: 3113.2 m TVD MSL, against 3112.6 m in the completion report.
 
-`fit_j_function_from_well(well, fwl_depth=7991).plot()`
+`read_formation_pressure(path).infer_contacts()` · `pp.contact_plot(data, fit)`
 +++
-{doc}`Tutorial 15: saturation-height <tutorials/part_b/15_capillary_pressure_saturation_height>`
+{doc}`Tutorial 15: capillary pressure and contacts <tutorials/part_b/15_capillary_pressure_saturation_height>`
+:::
+::::
+
+### Source rock, geomechanics and seismic
+
+::::{grid} 1 1 2 2
+:gutter: 3
+
+:::{grid-item-card} TOC from logs
+```{glue:figure} cap_toc
+```
+The sonic overlaid on resistivity through the Marcellus Shale (ΔlogR), and the TOC it gives beside 93 core measurements.
+
+`source_rock_from_well(well, lom=..., baseline=(top, bottom))` · `fit_toc_density(rhob, toc)`
++++
+{doc}`Tutorial 22: source rock, geomechanics and seismic <tutorials/part_b/22_source_rock_geomechanics_seismic>`
+:::
+
+:::{grid-item-card} Brittleness
+```{glue:figure} cap_brittleness
+```
+Young's modulus against Poisson's ratio of 35/11-10 from its compressional and shear sonic, with lines of equal Rickman brittleness.
+
+`brittleness_from_well(well)` · `mineral_brittleness(quartz, clay, ...)`
++++
+{doc}`Tutorial 22: source rock, geomechanics and seismic <tutorials/part_b/22_source_rock_geomechanics_seismic>`
+:::
+
+:::{grid-item-card} Drilling window
+```{glue:figure} cap_window
+```
+35/11-10: pore pressure from shale velocity (Bowers), fracture pressure calibrated to the leak-off test, the mud weight used and the measured MDT pressures.
+
+`bowers_pore_pressure(...)` · `fracture_pressure(...)` · `pp.drilling_window_plot(...)`
++++
+{doc}`Tutorial 22: source rock, geomechanics and seismic <tutorials/part_b/22_source_rock_geomechanics_seismic>`
+:::
+
+:::{grid-item-card} Synthetic seismogram
+```{glue:figure} cap_synthetic
+```
+An angle gather from the logs of 35/11-10: the Fensfjord hydrocarbon sand is the trough and peak near 2300 m.
+
+`synthetic_from_well(well, angles=range(0, 45, 5))`
++++
+{doc}`Tutorial 22: source rock, geomechanics and seismic <tutorials/part_b/22_source_rock_geomechanics_seismic>`
+:::
+
+:::{grid-item-card} AVO
+```{glue:figure} cap_avo
+```
+The reflection at the top of that sand against the angle of incidence, exact and by Shuey's two terms, with its intercept, gradient and class.
+
+`avo_intercept_gradient(...)` · `avo_class(intercept, gradient)` · `pp.avo_plot(...)`
++++
+{doc}`Tutorial 22: source rock, geomechanics and seismic <tutorials/part_b/22_source_rock_geomechanics_seismic>`
+:::
+
+:::{grid-item-card} Pore throats
+```{glue:figure} cap_throats
+```
+Pore-throat size distributions of the 110 COSTA plugs from mercury injection, coloured by permeability.
+
+`pp.pore_throat_plot(plugs)` · `plugs.permeability_estimates()` · `thomeer_permeability(pd, g, bv)`
++++
+{doc}`Tutorial 22: source rock, geomechanics and seismic <tutorials/part_b/22_source_rock_geomechanics_seismic>`
 :::
 ::::
 
@@ -279,8 +346,11 @@ thumb("cap_calibration", pp.calibration_plot(calibrate_porosity(result, core, lo
 
 gamma_well = pp.read(pp.sample("25_5-1"))
 interpret_spectral_gamma(gamma_well, alias_overrides={"SGR": ["GR"]})  # adds THORIUM, URANIUM, ...
-thumb("cap_sgr", pp.crossplot(gamma_well, "URANIUM", "THORIUM", color="SGR_URANIUM_EXCESS_FLAG",
-                              x_log=True, y_log=True, title="25/5-1 spectral gamma", figsize=THUMB).fig)
+chart = pp.crossplot(gamma_well, "URANIUM", "THORIUM", color="SGR_URANIUM_EXCESS_FLAG", xlim=(-1, 35), ylim=(0, 25),
+                     title="25/5-1 spectral gamma", figsize=THUMB)
+for text, label in zip(chart.ax.get_legend().get_texts(), ["no uranium excess", "uranium excess"]):
+    text.set_text(label)
+thumb("cap_sgr", chart.fig)
 
 # Seventeen COSTA wells, each covering the Kharaib-2 interval only.
 field = pp.interpret(pp.read([pp.sample(name) for name in pp.list_samples("costa")],
@@ -295,11 +365,12 @@ thumb("cap_costa", pp.bar_chart(list(pay.index), list(pay.values), figsize=THUMB
 ---
 tags: [hide-input]
 mystnb:
-  code_prompt_show: "Show the code: gap filling, NMR and saturation-height"
-  code_prompt_hide: "Hide the code: gap filling, NMR and saturation-height"
+  code_prompt_show: "Show the code: gap filling, NMR and contacts"
+  code_prompt_hide: "Hide the code: gap filling, NMR and contacts"
 ---
 from petrophys.interpretation.nmr import NMRData
-from petrophys.interpretation.saturation.height import fit_j_function_from_well
+import lasio
+from petrophys.interpretation.saturation.height import read_formation_pressure
 
 # Gap filling: HW-24 density predicted at every depth, out of fold, with the 16 other wells.
 hw24 = pp.read(pp.sample("HW-24"))
@@ -317,13 +388,74 @@ chart = pp.crossplot(cmr, "KTIM", "K_TC_LIBRARY", xlim=(1e-4, 1e2), ylim=(1e-4, 
 chart.add_line([1e-4, 1e2], [1e-4, 1e2], color="red", linewidth=1, label="1:1")
 thumb("cap_nmr", chart)
 
-# Saturation-height: a J-function fitted on HW-3 (Kharaib-2), with the FWL
-# taken 1 ft below the deepest sample with Sw, porosity and permeability (7990 ft), the base of the transition zone.
-model = fit_j_function_from_well(pp.read(pp.sample("HW-3")), fwl_depth=7991, sw_curve="SW_INPUT",
-                                 perm_curve="PERM_CC", phi_curve="PHIE_CC")
-chart = model.plot()
-chart.fig.set_size_inches(*THUMB)
-thumb("cap_height", chart)
+# Contacts: the free-water level of 35/11-13 from its valid MDT station pressures.
+stations = lasio.read(pp.sample("35_11_13_mdt"))
+stations.append_curve("USE_FIT", (stations["QC"] == 0).astype(int))
+pressures = read_formation_pressure(stations)
+thumb("cap_height", pp.contact_plot(pressures, pressures.infer_contacts(), figsize=THUMB,
+                                   title="35/11-13 MDT pressures"))
+```
+
+```{code-cell} python
+---
+tags: [hide-input]
+mystnb:
+  code_prompt_show: "Show the code: TOC, brittleness, drilling window, seismic and pore throats"
+  code_prompt_hide: "Hide the code: TOC, brittleness, drilling window, seismic and pore throats"
+---
+import numpy as np
+import pandas as pd
+
+from petrophys.interpretation.geochemistry import source_rock_from_well
+from petrophys.interpretation.pore_pressure import (bowers_pore_pressure, fit_bowers, fracture_pressure,
+                                                    hydrostatic_pressure, overburden_pressure,
+                                                    stress_ratio_from_leak_off)
+from petrophys.interpretation.rock_physics import brittleness_from_well, synthetic_from_well
+from petrophys.interpretation.saturation.height import read_capillary_pressure
+
+# TOC: the Marcellus Shale well, its core moved 7 ft down onto log depth.
+shale_well = pp.read(pp.sample("marcellus"))
+toc_core = pd.read_csv(pp.sample("marcellus_core"))
+source = source_rock_from_well(shale_well, lom=10, baseline=(8380, 8460), toc_background=0.8)
+thumb("cap_toc", source.plot(core_depth=toc_core["Depth_ft"] + 7.0, core_toc=toc_core["TOC_wt%"], top=8500,
+                             bottom=8790, title="Marcellus delta log R", figsize=LOG_THUMB))
+
+north_sea = pp.read(pp.sample("35_11-10"))
+thumb("cap_brittleness", brittleness_from_well(north_sea).plot(title="35/11-10 brittleness", figsize=THUMB))
+
+# Drilling window: rig floor 22 m above sea level, 353.5 m of water, leak-off 1.68 g/cc at 1161 m.
+tvd, dtc = north_sea.depth, north_sea["DTC"].data
+overburden = overburden_pressure(tvd, north_sea["RHOB"].data, water_depth=353.5, air_gap=22.0,
+                                 density_above_log=1.95)
+hydrostatic = hydrostatic_pressure(tvd, air_gap=22.0)
+shale = (north_sea["GR"].data > 90) & np.isfinite(dtc)
+a, b, _ = fit_bowers(dtc[shale], (overburden - hydrostatic)[shale])
+pore = bowers_pore_pressure(overburden, np.where(shale, dtc, np.nan), a=a, b=b)
+pore = pd.Series(pore).rolling(401, center=True, min_periods=50).median().to_numpy()
+ratio = stress_ratio_from_leak_off(1.68 * 0.0980665 * 1161.0, np.interp(1161.0, tvd, overburden),
+                                   np.interp(1161.0, tvd, hydrostatic))
+stations = lasio.read(pp.sample("35_11_10_mdt")).df().reset_index().query("QC == 0")
+thumb("cap_window", pp.drilling_window_plot(
+    tvd, overburden, pore, hydrostatic=hydrostatic,
+    fracture_pressure=fracture_pressure(overburden, hydrostatic, stress_ratio=min(ratio, 1.0)),
+    mud_weight=[(1152, 1.25), (1906, 1.25), (2078, 1.26), (2362, 1.25), (2950, 1.25)], leak_off=[(1161.0, 1.68)],
+    measured=np.column_stack([stations["DEPT"] + 22.0, stations["PRES"]]), top=1100,
+    title="35/11-10 drilling window", figsize=LOG_THUMB))
+
+thumb("cap_synthetic", synthetic_from_well(north_sea, angles=range(0, 45, 5)).plot(
+    top=2200, bottom=2450, title="35/11-10 synthetic", figsize=LOG_THUMB))
+
+logs = north_sea.to_dataframe().set_index("DEPTH")
+
+
+def layer(top, bottom):
+    part = logs.loc[top:bottom]      # median P velocity, S velocity (m/s) and density (g/cc)
+    return 304800 / part["DTC"].median(), 304800 / part["DTS"].median(), part["RHOB"].median()
+
+
+thumb("cap_avo", pp.avo_plot(*layer(2280, 2296), *layer(2297, 2311), title="Top Fensfjord sand", figsize=THUMB))
+thumb("cap_throats", pp.pore_throat_plot(read_capillary_pressure(pp.sample("costa_core_pc")),
+                                         title="COSTA pore throats", figsize=THUMB))
 ```
 
 ## Next
