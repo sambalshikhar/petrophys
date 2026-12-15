@@ -6,9 +6,15 @@ A failure lists every quantity that moved. When the change is intended, run
 
 import json
 import math
+import shutil
+import tempfile
 import unittest
+import warnings
+from pathlib import Path
 
 from reference_cases import SCENARIOS, reference_path, run
+
+import petrophys as pp
 
 # Relative tolerance: absorbs floating-point differences between numpy and scipy
 # versions and platforms, not changes of method or setting.
@@ -58,6 +64,58 @@ class ReferenceValueTests(unittest.TestCase):
                     more = f"\n  ... and {len(found) - 40} more" if len(found) > 40 else ""
                     self.fail(f"{name}: {len(found)} values moved\n  {shown}{more}\n"
                               f"If intended: python tests/make_reference.py {name}")
+
+
+class CostaProfileTests(unittest.TestCase):
+    """The "costa" context profile is the regular carbonate package export."""
+
+    WELLS = ("HW-3", "HW-10")
+
+    def test_names(self):
+        from petrophys.reporting import get_context_profile, identify_context_profile
+
+        self.assertEqual(get_context_profile("costa").name, "costa_v2")
+        self.assertEqual(get_context_profile("costa-v1").name, "costa_v1")
+        self.assertEqual(identify_context_profile(pp.sample("HW-3")).name, "costa_v2")
+
+    def test_package_equals_the_regular_carbonate_export(self):
+        from petrophys.reporting._costa_context import write_costa_formation_tops
+
+        with tempfile.TemporaryDirectory() as folder, warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            root = Path(folder)
+            wells = root / "wells"
+            wells.mkdir()
+            for name in self.WELLS:
+                shutil.copy(pp.sample(name), wells / f"{name}.las")
+            tops = write_costa_formation_tops(wells, root / "tops.xlsx")
+            pp.export_context(None, root / "profile", layout="package", context_profile="costa",
+                              well_names=list(self.WELLS))
+            pp.export_context(wells, root / "regular", layout="package", lithology_domain="carbonate",
+                              formations=tops, split_by_lithology=False)
+            profile = {path.relative_to(root / "profile").as_posix(): path.read_bytes()
+                       for path in (root / "profile").rglob("*.json")}
+            regular = {path.relative_to(root / "regular").as_posix(): path.read_bytes()
+                       for path in (root / "regular").rglob("*.json")}
+            # Six category files per well and the curve-name mapping.
+            self.assertEqual(len(profile), 6 * len(self.WELLS) + 1)
+            self.assertEqual(sorted(profile), sorted(regular))
+            self.assertEqual([name for name in profile if profile[name] != regular[name]], [])
+
+            document = json.loads(profile["saturation/HW-3/KHARAIB-2 FM. TOP/KHARAIB-2 FM. TOP_saturation.json"])
+            self.assertEqual(document["formation_info"]["name"], "KHARAIB-2 FM. TOP")
+            analysis = document["analysis_results"]
+            notes = analysis["data_completeness"]["derived_log_computation_notes"]
+            # Rw is the LAS header's, and the notes are the export's own.
+            self.assertTrue(any(note.startswith("RW: LAS metadata; measured RW=0.0682 ohm.m at 68 F") for note in notes))
+            self.assertTrue(any(note.startswith("Mineral volumes (VCALC, VDOLO): calcite and dolomite from") for note in notes))
+            self.assertFalse(any("costa_params" in note for note in notes))
+            # SW is computed at every depth, beside the dataset's own saturation.
+            statistics = analysis["statistics"]
+            self.assertIn("SW_INPUT_overall", statistics)
+            self.assertIn("SW_INPUT", analysis["input_logs_present"])
+            self.assertNotEqual(statistics["SW_overall"]["arithmetic_mean"],
+                                statistics["SW_INPUT_overall"]["arithmetic_mean"])
 
 
 if __name__ == "__main__":

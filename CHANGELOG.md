@@ -150,6 +150,20 @@ Release notes for Petrophys: what each version of the library does.
   interpretation's plot draws them when `curves=` names them. A curve of a family asked
   for without the family's first curve takes that curve's place and style.
 
+### Benchmark context packages
+
+- The `costa` context profile is `costa_v2`: the 17 COSTA wells interpreted by the regular
+  carbonate workflow, as `pp.export_context(folder, out, layout="package",
+  lithology_domain="carbonate", formations=tops, split_by_lithology=False)`. Rw with its
+  temperature, the bottom-hole temperature and the Archie exponents are read from each LAS
+  header, SW is computed at every depth, the files' `PHIE_CC` and `PERM_CC` are the
+  core-corrected curves, and each well is one formation (`KHARAIB-2 FM. TOP`) and one
+  context group, six files per well. `costa_v1` computes the COSTA package of the per-well
+  parameter and reference-volume tables.
+- The context notes of a carbonate-domain run give the calcite-dolomite density solve with
+  the run's constants (`Mineral volumes (VCALC, VDOLO)` and `LITHO`), and name each set of
+  Archie coefficients once.
+
 ### Sample data
 
 - Formation tops for five more sample wells: GeoLink 15/9-14, 16/7-1, 25/5-1 and 25/5-3

@@ -888,7 +888,7 @@ def interpret(
                     interpret_with_context_profile(well, context_profile, tops_file=tops_file))
     requested_profile = options.get("calculation_profile", getattr(config, "calculation_profile", None))
     if str(requested_profile or "").strip().lower().replace("-", "_") in {
-        "geolink_train", "geolink_train_v1", "costa", "costa_v1", "danish", "danish_v1", "geolink_v1",
+        "geolink_train", "geolink_train_v1", "costa", "costa_v1", "costa_v2", "danish", "danish_v1", "geolink_v1",
     }:
         raise ValueError(
             Advice(f"{requested_profile!r} is a context profile: pass context_profile={requested_profile!r} with the "

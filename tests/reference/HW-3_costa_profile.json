@@ -2,13 +2,47 @@
  "context": {
   "context_kind": "well_summary",
   "geology": {
+   "formations": [
+    {
+     "depth_unit": "ft",
+     "formation_name": "KHARAIB-2 FM.",
+     "rank": "formation",
+     "top_depth": 7805.0
+    }
+   ],
+   "formations_import_report": {
+    "accepted_rows": 1,
+    "column_mapping": {
+     "formation_name": "formation_name",
+     "rank": "rank",
+     "top_depth": "top_depth"
+    },
+    "diagnostics": [
+     "No geology depth_reference supplied; assumed to match the well (not independently verified).",
+     "No geology datum supplied; assumed to match the well (not independently verified).",
+     "No geology depth_unit supplied; assumed ft to match the well."
+    ],
+    "filtered_rows": 0,
+    "ignored_columns": [],
+    "input_rows": 1,
+    "well": null
+   },
+   "lithology_code_curve": null,
    "lithology_selection": {
     "external_available": false,
+    "formations": {
+     "intervals": [
+      "KHARAIB-2 FM."
+     ],
+     "source": "attached",
+     "used": true
+    },
     "requested_source": "auto",
-    "selected_source": "vendor",
-    "vendor_available": true
+    "selected_source": "computed",
+    "vendor_available": false,
+    "vendor_curve": null
    },
-   "selected_lithology_source": "vendor"
+   "selected_lithology_source": "computed"
   },
   "include_raw_traces_in_context": false,
   "interpretation": {
@@ -20,28 +54,8 @@
      "success": true
     },
     {
-     "method": "linear GR; (VCL=\\mathrm{clip}((GR-20)/80,0,1))",
-     "name": "vclay",
-     "success": true
-    },
-    {
-     "method": "carbonate mineral volume equations",
-     "name": "lithology",
-     "success": true
-    },
-    {
-     "method": "core corrected permeability",
-     "name": "permeability",
-     "success": true
-    },
-    {
-     "method": "curve standardization and storage at the delivered LAS precision (5 decimals)",
-     "name": "preparation_input_standardization",
-     "success": true
-    },
-    {
-     "method": "neutron-density crossover of the preparatory interpretation",
-     "name": "preparation_crossover_flag",
+     "method": "curve_alias_and_unit_standardization",
+     "name": "normalization",
      "success": true
     },
     {
@@ -55,18 +69,38 @@
      "success": true
     },
     {
+     "method": "linear",
+     "name": "vclay",
+     "success": true
+    },
+    {
+     "method": "default",
+     "name": "rcl",
+     "success": true
+    },
+    {
      "method": "component_based",
      "name": "porosity",
      "success": true
     },
     {
-     "method": "user_provided_temperature_profile_corrected",
+     "method": "generic_calcite_dolomite_density_closure",
+     "name": "lithology",
+     "success": true
+    },
+    {
+     "method": "las_metadata_temperature_profile_corrected",
      "name": "rw",
      "success": true
     },
     {
      "method": "archie",
      "name": "saturation",
+     "success": true
+    },
+    {
+     "method": "auto",
+     "name": "permeability",
      "success": true
     },
     {
@@ -77,6 +111,11 @@
     {
      "method": "PHIE_x_SW",
      "name": "bvw",
+     "success": true
+    },
+    {
+     "method": "moveable_HC_index",
+     "name": "mhi",
      "success": true
     },
     {
@@ -102,6 +141,17 @@
    ],
    "key_results": {
     "PERM": {
+     "max": 10000.0,
+     "mean": 2115.162863273501,
+     "median": 1669.800951089464,
+     "min": 0.002296113728555721,
+     "p10": 14.076316047165573,
+     "p90": 4896.209139517246,
+     "samples": 431,
+     "unit": "mD",
+     "valid": 431
+    },
+    "PERM_CC": {
      "max": 990.0,
      "mean": 33.505971830985914,
      "median": 7.3,
@@ -113,41 +163,52 @@
      "valid": 355
     },
     "PHIE": {
-     "max": 0.32919254658385083,
-     "mean": 0.21223620079436864,
-     "median": 0.22981366459627336,
-     "min": 0.058360248447204985,
-     "p10": 0.11080745341614906,
-     "p90": 0.27329192546583847,
+     "max": 0.30994152046783613,
+     "mean": 0.19812795646572726,
+     "median": 0.21637426900584802,
+     "min": 0.03239684106614018,
+     "p10": 0.1021754385964913,
+     "p90": 0.2573099415204678,
      "samples": 431,
      "unit": "v/v",
      "valid": 431
     },
+    "PHIE_CC": {
+     "max": 0.33,
+     "mean": 0.24433048433048438,
+     "median": 0.29,
+     "min": 0.0,
+     "p10": 0.04,
+     "p90": 0.31,
+     "samples": 431,
+     "unit": "ft3/ft3",
+     "valid": 351
+    },
     "PHIT": {
-     "max": 0.32919254658385083,
-     "mean": 0.21263376459947306,
-     "median": 0.22981366459627336,
-     "min": 0.058360248447204985,
-     "p10": 0.11080745341614906,
-     "p90": 0.27329192546583847,
+     "max": 0.30994152046783613,
+     "mean": 0.1983818401378543,
+     "median": 0.21637426900584802,
+     "min": 0.036,
+     "p10": 0.10364912280701752,
+     "p90": 0.2573099415204678,
      "samples": 431,
      "unit": "v/v",
      "valid": 431
     },
     "SW": {
      "max": 1.0,
-     "mean": 0.19324537941364298,
-     "median": 0.10128815663818612,
-     "min": 0.045258488119832734,
-     "p10": 0.06798942902746737,
-     "p90": 0.5101850287548366,
+     "mean": 0.1943260934473029,
+     "median": 0.10166526040937417,
+     "min": 0.045258488119832754,
+     "p10": 0.06875879346105702,
+     "p90": 0.5101850287548367,
      "samples": 431,
      "unit": "v/v",
      "valid": 431
     },
     "VCL": {
-     "max": 0.0915,
-     "mean": 0.001987819025522042,
+     "max": 0.03060217176702862,
+     "mean": 0.001692557814180215,
      "median": 0.0,
      "min": 0.0,
      "p10": 0.0,
@@ -160,8 +221,8 @@
    "lithology_domain": "carbonate",
    "net_thickness": {
     "depth_unit": "ft",
-    "net_pay": 191.5,
-    "net_res": 191.5,
+    "net_pay": 194.0,
+    "net_res": 195.0,
     "net_rock": 215.5
    },
    "petrophys_version": "3.0.0",
@@ -171,35 +232,22 @@
    },
    "settings_used": {
     "a": 1.0,
-    "bht": "251 degF",
-    "calculation_profile": "geolink",
+    "formation_tops": "FormationTops(1 intervals)",
     "lithology_domain": "carbonate",
     "m": 2.03,
     "matrix_type": "limestone",
     "n": 2.0,
-    "phi_cl": 0.2,
-    "rho_fl": 1.1,
-    "rw": 0.0682,
-    "rw_meas_temp": "68 degF",
-    "surface_temp": "68 degF",
-    "sw_model": "archie",
     "td": "8299 ft"
    },
    "skipped_steps": {
-    "bad_hole": "Needs a caliper (CALI) or density-correction (DRHO) curve",
-    "core_correction": "Disabled in skip_steps",
+    "bad_hole": "Needs a density-correction (DRHO) curve, or a caliper (CALI) and a bit size (BS curve or a 3-36 in header bit size)",
+    "core_correction": "Missing core porosity (PHIC/CPOR/CPOR-AMB) or peer-well core (use_peer_core with peer_wells)",
     "elemental_spectroscopy": "Not run by the interpretation workflow; use petrophys.interpretation.geochemistry.interpret_elemental_spectroscopy directly",
-    "hc_correction": "Disabled in skip_steps",
-    "invasion": "Disabled in skip_steps",
-    "lithology": "Disabled in skip_steps",
-    "mhi": "Disabled in skip_steps",
-    "normalization": "standardize_input=False",
-    "permeability": "Disabled in skip_steps",
+    "hc_correction": "apply_hc_correction=False (hydrocarbon correction is opt-in)",
+    "invasion": "Missing shallow or medium resistivity (RXO/RSHA/RMED)",
     "porosity_refinement": "Not run by the interpretation workflow; porosity is computed once in the porosity step",
-    "rcl": "Disabled in skip_steps",
-    "rmf": "Disabled in skip_steps",
-    "spectral_gamma": "Not run by the interpretation workflow; use petrophys.interpretation.geochemistry.interpret_spectral_gamma directly",
-    "vclay": "Disabled in skip_steps"
+    "rmf": "No mud-filtrate resistivity source: set mud_type='OBM', rmf_at_meas_temp, rmf_salinity_ppm, rmf_chlorides_mg_l or rm, or provide RMF, CLFL or RM in the LAS header",
+    "spectral_gamma": "Not run by the interpretation workflow; use petrophys.interpretation.geochemistry.interpret_spectral_gamma directly"
    },
    "status": "interpreted",
    "summary_interval": {
@@ -207,7 +255,12 @@
     "depth_unit": "ft",
     "top": null
    },
-   "warnings": [],
+   "warnings": [
+    "Held readings, one value repeated exactly over ten samples or more: NPHI 0.1 over 7844.5-7851.5 ft (16 samples), NPHI 0.12 over 7874.5-7881.5 ft (16 samples), NPHI 0.02 over 8004.5-8011.5 ft (16 samples), NPHI 0.16 over 7935-7941 ft (14 samples), RDEP 55 over 7822-7827.5 ft (13 samples) and 3 more. A tool that stopped reading, or a log padded to a depth, holds its last value while the other logs change; check these against the other logs before using them.",
+    "Input curves PHIE_CC, PERM_CC are used as they stand by every step (SW, BVW, net pay, RQI): the well has no core porosity and no peer-well core to fit its own core model.",
+    "Auto lithology resolved via multi_mineral_solver (100% of 410 samples): matrix_type=limestone",
+    "No clean porous rock reads as water at the Rw in use: over its clean porous rock (VCL < 0.3, porosity > 0.05, 387 samples) even the 5th percentile of the apparent water resistivity Rwa = Rt x phi^m / a is 32.25 times it (median 101.14), so Archie gives Sw below 0.18 at 95% of those samples. Rwa equals Rw in water-bearing rock, so either that rock holds hydrocarbon throughout, or the formation water is fresher than this Rw implies, or a and m do not fit the rock; the logs alone do not tell these apart. Check rw (or salinity_ppm) against a water sample or the water leg."
+   ],
    "well": "HW-3"
   },
   "petrophys_version": "3.0.0",
@@ -230,7 +283,7 @@
     {
      "description": "NPHI",
      "mnemonic": "NPHI",
-     "unit": "ft3/ft3",
+     "unit": "v/v",
      "valid_fraction": 1.0
     },
     {
@@ -252,57 +305,27 @@
      "valid_fraction": 1.0
     },
     {
+     "description": "Source water saturation input",
+     "mnemonic": "SW_INPUT",
+     "unit": "v/v",
+     "valid_fraction": 0.745
+    },
+    {
      "description": "Core corrected permeability input",
      "mnemonic": "PERM_CC",
      "unit": "mD",
      "valid_fraction": 0.824
     },
     {
-     "description": "Permeability from core",
-     "mnemonic": "PERM",
-     "unit": "mD",
-     "valid_fraction": 0.824
-    },
-    {
-     "description": "linear_gr",
-     "mnemonic": "VCL",
-     "unit": "v/v",
-     "valid_fraction": 1.0
-    },
-    {
-     "description": "Quartz volume fixed at zero for two-group carbonate lithology",
-     "mnemonic": "VQUAR",
-     "unit": "v/v",
-     "valid_fraction": 1.0
-    },
-    {
-     "description": "Limestone volume from carbonate volume equations",
-     "mnemonic": "VCALC",
-     "unit": "v/v",
-     "valid_fraction": 1.0
-    },
-    {
-     "description": "Dolomite volume from carbonate volume equations",
-     "mnemonic": "VDOLO",
-     "unit": "v/v",
-     "valid_fraction": 1.0
-    },
-    {
-     "description": "Two-group lithology code from dominant limestone/dolomite volume",
-     "mnemonic": "LITHOLOGY_GEOLINK",
-     "unit": "",
-     "valid_fraction": 1.0
-    },
-    {
-     "description": "Two-group lithology class from dominant limestone/dolomite volume",
-     "mnemonic": "LITHO",
-     "unit": "",
-     "valid_fraction": 1.0
-    },
-    {
      "description": "Formation Temperature",
      "mnemonic": "TEMP",
      "unit": "degF",
+     "valid_fraction": 1.0
+    },
+    {
+     "description": "Clay Volume",
+     "mnemonic": "VCL",
+     "unit": "v/v",
      "valid_fraction": 1.0
     },
     {
@@ -342,20 +365,68 @@
      "valid_fraction": 0.826
     },
     {
+     "description": "Quartz Volume",
+     "mnemonic": "VQUAR",
+     "unit": "v/v",
+     "valid_fraction": 0.951
+    },
+    {
+     "description": "Calcite Volume",
+     "mnemonic": "VCALC",
+     "unit": "v/v",
+     "valid_fraction": 0.951
+    },
+    {
+     "description": "Dolomite Volume",
+     "mnemonic": "VDOLO",
+     "unit": "v/v",
+     "valid_fraction": 0.951
+    },
+    {
+     "description": "Anhydrite Volume",
+     "mnemonic": "VANHY",
+     "unit": "v/v",
+     "valid_fraction": 0.951
+    },
+    {
+     "description": "Lithology Code",
+     "mnemonic": "LITHO",
+     "unit": "",
+     "valid_fraction": 1.0
+    },
+    {
      "description": "Formation Water Resistivity",
      "mnemonic": "RW",
      "unit": "ohm.m",
      "valid_fraction": 1.0
     },
     {
-     "description": "Water Saturation (archie; source input priority)",
+     "description": "Water Saturation (archie)",
      "mnemonic": "SW",
      "unit": "v/v",
      "valid_fraction": 1.0
     },
     {
-     "description": "Oil Saturation",
-     "mnemonic": "SO",
+     "description": "Flushed Zone Water Saturation, SW^(1/5) quick-look",
+     "mnemonic": "SXO",
+     "unit": "v/v",
+     "valid_fraction": 1.0
+    },
+    {
+     "description": "Reservoir Flag",
+     "mnemonic": "RESFLAG",
+     "unit": "",
+     "valid_fraction": 1.0
+    },
+    {
+     "description": "Permeability (coates)",
+     "mnemonic": "PERM",
+     "unit": "mD",
+     "valid_fraction": 1.0
+    },
+    {
+     "description": "Apparent irreducible water saturation, Buckles: BVWirr / PHIE",
+     "mnemonic": "SWIRR_APP",
      "unit": "v/v",
      "valid_fraction": 1.0
     },
@@ -363,7 +434,7 @@
      "description": "Reservoir Quality Index",
      "mnemonic": "RQI",
      "unit": "microns",
-     "valid_fraction": 0.824
+     "valid_fraction": 0.995
     },
     {
      "description": "Normalized Porosity",
@@ -375,7 +446,7 @@
      "description": "Flow Zone Indicator",
      "mnemonic": "FZI",
      "unit": "microns",
-     "valid_fraction": 0.824
+     "valid_fraction": 0.995
     },
     {
      "description": "Bulk Volume Water",
@@ -402,27 +473,9 @@
      "valid_fraction": 1.0
     },
     {
-     "description": "Reservoir Flag",
-     "mnemonic": "RESFLAG",
-     "unit": "",
-     "valid_fraction": 1.0
-    },
-    {
      "description": "Seal Flag",
      "mnemonic": "SEALFLAG",
      "unit": "",
-     "valid_fraction": 1.0
-    },
-    {
-     "description": "Neutron-density crossover flag",
-     "mnemonic": "CROSSOVER_FLAG",
-     "unit": "",
-     "valid_fraction": 1.0
-    },
-    {
-     "description": "Flushed Zone Water Saturation",
-     "mnemonic": "SXO",
-     "unit": "v/v",
      "valid_fraction": 1.0
     },
     {
@@ -433,7 +486,9 @@
     }
    ],
    "depth_unit": "ft",
-   "formations": [],
+   "formations": [
+    "KHARAIB-2 FM."
+   ],
    "header": {
     "field": "COSTA",
     "uwi": "HW-3"
@@ -454,21 +509,12 @@
  "curves": {
   "BVW": {
    "finite": 431,
-   "max": 0.05251873234078539,
-   "mean": 0.026611758937898463,
+   "max": 0.052518732340785405,
+   "mean": 0.026615270416995178,
    "min": 0.0,
-   "p10": 0.015603299108705056,
-   "p50": 0.026079132866403582,
-   "p90": 0.03911451983689534
-  },
-  "CROSSOVER_FLAG": {
-   "finite": 431,
-   "max": 1.0,
-   "mean": 0.6867749419953596,
-   "min": 0.0,
-   "p10": 0.0,
-   "p50": 1.0,
-   "p90": 1.0
+   "p10": 0.01560329910870506,
+   "p50": 0.026079132866403586,
+   "p90": 0.039114519836895345
   },
   "DTC": {
    "finite": 356,
@@ -480,13 +526,13 @@
    "p90": 89.35
   },
   "FZI": {
-   "finite": 355,
-   "max": 41.70624548913507,
-   "mean": 1.0397209249367203,
-   "min": 0.03642319531769472,
-   "p10": 0.24170809883139482,
-   "p50": 0.44748071476597,
-   "p90": 1.8497206834280013
+   "finite": 429,
+   "max": 3033.179273146615,
+   "mean": 42.19209302544271,
+   "min": 0.04066542037709092,
+   "p10": 0.2897448816543913,
+   "p50": 0.54715830880753,
+   "p90": 11.43145555415892
   },
   "GR": {
    "finite": 431,
@@ -500,36 +546,27 @@
   "LITHO": {
    "finite": 431,
    "max": 3.0,
-   "mean": 2.062645011600928,
-   "min": 2.0,
+   "mean": 1.9582366589327147,
+   "min": 0.0,
    "p10": 2.0,
    "p50": 2.0,
    "p90": 2.0
   },
-  "LITHOLOGY_GEOLINK": {
-   "finite": 431,
-   "max": 15.0,
-   "mean": 11.250580046403712,
-   "min": 11.0,
-   "p10": 11.0,
-   "p50": 11.0,
-   "p90": 11.0
-  },
   "NET_PAY": {
    "finite": 431,
    "max": 1.0,
-   "mean": 0.888631090487239,
+   "mean": 0.9002320185614849,
    "min": 0.0,
-   "p10": 0.0,
+   "p10": 1.0,
    "p50": 1.0,
    "p90": 1.0
   },
   "NET_RES": {
    "finite": 431,
    "max": 1.0,
-   "mean": 0.888631090487239,
+   "mean": 0.9048723897911833,
    "min": 0.0,
-   "p10": 0.0,
+   "p10": 1.0,
    "p50": 1.0,
    "p90": 1.0
   },
@@ -552,13 +589,13 @@
    "p90": 0.16
   },
   "PERM": {
-   "finite": 355,
-   "max": 990.0,
-   "mean": 33.505971830985914,
-   "min": 0.01,
-   "p10": 0.16799999999999998,
-   "p50": 7.3,
-   "p90": 59.40000000000009
+   "finite": 431,
+   "max": 10000.0,
+   "mean": 2115.162863273501,
+   "min": 0.002296113728555721,
+   "p10": 14.076316047165573,
+   "p50": 1669.800951089464,
+   "p90": 4896.209139517246
   },
   "PERM_CC": {
    "finite": 355,
@@ -571,21 +608,21 @@
   },
   "PHID": {
    "finite": 431,
-   "max": 0.32919254658385083,
-   "mean": 0.2125254850370133,
-   "min": 0.03726708074534165,
-   "p10": 0.11801242236024842,
-   "p50": 0.22981366459627336,
-   "p90": 0.27329192546583847
+   "max": 0.30994152046783613,
+   "mean": 0.19603533194936293,
+   "min": 0.0,
+   "p10": 0.10526315789473693,
+   "p50": 0.21637426900584802,
+   "p90": 0.2573099415204678
   },
   "PHIE": {
    "finite": 431,
-   "max": 0.32919254658385083,
-   "mean": 0.21223620079436864,
-   "min": 0.058360248447204985,
-   "p10": 0.11080745341614906,
-   "p50": 0.22981366459627336,
-   "p90": 0.27329192546583847
+   "max": 0.30994152046783613,
+   "mean": 0.19812795646572726,
+   "min": 0.03239684106614018,
+   "p10": 0.1021754385964913,
+   "p50": 0.21637426900584802,
+   "p90": 0.2573099415204678
   },
   "PHIE_CC": {
    "finite": 351,
@@ -599,7 +636,7 @@
   "PHIN": {
    "finite": 431,
    "max": 0.17,
-   "mean": 0.09735498839907192,
+   "mean": 0.09860788863109048,
    "min": 0.01,
    "p10": 0.02,
    "p50": 0.11,
@@ -608,25 +645,25 @@
   "PHIS": {
    "finite": 356,
    "max": 0.30424328147100427,
-   "mean": 0.21919283758314106,
+   "mean": 0.21748386917343418,
    "min": 0.03670438472418669,
-   "p10": 0.08794456028813483,
+   "p10": 0.06513437057991514,
    "p50": 0.2595120226308345,
    "p90": 0.29526166902404527
   },
   "PHIT": {
    "finite": 431,
-   "max": 0.32919254658385083,
-   "mean": 0.21263376459947306,
-   "min": 0.058360248447204985,
-   "p10": 0.11080745341614906,
-   "p50": 0.22981366459627336,
-   "p90": 0.27329192546583847
+   "max": 0.30994152046783613,
+   "mean": 0.1983818401378543,
+   "min": 0.036,
+   "p10": 0.10364912280701752,
+   "p50": 0.21637426900584802,
+   "p90": 0.2573099415204678
   },
   "PHI_NORM": {
    "finite": 429,
    "max": 0.4925373134328359,
-   "mean": 0.33648580349649393,
+   "mean": 0.33224878846385686,
    "min": 0.010101010101010102,
    "p10": 0.07298101121024943,
    "p50": 0.38888888888888895,
@@ -634,17 +671,17 @@
   },
   "PHI_SEC": {
    "finite": 356,
-   "max": 0.255171883647992,
-   "mean": 0.02004111556897808,
+   "max": 0.236647311347676,
+   "mean": 0.017626284255527012,
    "min": 0.0,
    "p10": 0.0,
    "p50": 0.0,
-   "p90": 0.09317538896746819
+   "p90": 0.08267161302596421
   },
   "PHI_Z": {
    "finite": 429,
    "max": 0.4925373134328359,
-   "mean": 0.33648580349649393,
+   "mean": 0.33224878846385686,
    "min": 0.010101010101010102,
    "p10": 0.07298101121024943,
    "p50": 0.38888888888888895,
@@ -662,9 +699,9 @@
   "RESFLAG": {
    "finite": 431,
    "max": 1.0,
-   "mean": 0.888631090487239,
+   "mean": 0.9048723897911833,
    "min": 0.0,
-   "p10": 0.0,
+   "p10": 1.0,
    "p50": 1.0,
    "p90": 1.0
   },
@@ -678,22 +715,22 @@
    "p90": 2.53
   },
   "RQI": {
-   "finite": 355,
-   "max": 1.7744607540720463,
-   "mean": 0.2442653866146038,
-   "min": 0.007813685233171155,
-   "p10": 0.04813483533364526,
-   "p50": 0.16811956063072095,
-   "p90": 0.5126460278488675
+   "finite": 429,
+   "max": 30.638174476228436,
+   "mean": 1.2407106211758656,
+   "min": 0.008052690902377342,
+   "p10": 0.0628,
+   "p50": 0.18416575143060665,
+   "p90": 3.6053052132347387
   },
   "RW": {
    "finite": 431,
-   "max": 0.02065529179092023,
-   "mean": 0.020459469419652657,
-   "min": 0.020266108903078547,
-   "p10": 0.020304365984458048,
-   "p50": 0.0204588496855164,
-   "p90": 0.020615702156134494
+   "max": 0.020655291790920245,
+   "mean": 0.020459469419652668,
+   "min": 0.020266108903078558,
+   "p10": 0.020304365984458058,
+   "p50": 0.02045884968551641,
+   "p90": 0.020615702156134504
   },
   "SEALFLAG": {
    "finite": 431,
@@ -704,32 +741,41 @@
    "p50": 0.0,
    "p90": 0.0
   },
-  "SO": {
-   "finite": 431,
-   "max": 0.9547415118801673,
-   "mean": 0.806754620586357,
-   "min": 0.0,
-   "p10": 0.4898149712451634,
-   "p50": 0.8987118433618139,
-   "p90": 0.9320105709725326
-  },
   "SW": {
    "finite": 431,
    "max": 1.0,
-   "mean": 0.19324537941364298,
-   "min": 0.045258488119832734,
-   "p10": 0.06798942902746737,
-   "p50": 0.10128815663818612,
-   "p90": 0.5101850287548366
+   "mean": 0.1943260934473029,
+   "min": 0.045258488119832754,
+   "p10": 0.06875879346105702,
+   "p50": 0.10166526040937417,
+   "p90": 0.5101850287548367
+  },
+  "SWIRR_APP": {
+   "finite": 431,
+   "max": 0.6865523466021709,
+   "mean": 0.1393716509566083,
+   "min": 0.07176233511045278,
+   "p10": 0.08644099456486355,
+   "p50": 0.10279469623929716,
+   "p90": 0.2176856548107826
+  },
+  "SW_INPUT": {
+   "finite": 321,
+   "max": 0.94,
+   "mean": 0.12015576323987541,
+   "min": 0.04,
+   "p10": 0.06,
+   "p50": 0.09,
+   "p90": 0.15
   },
   "SXO": {
    "finite": 431,
    "max": 1.0,
-   "mean": 0.667744334337751,
-   "min": 0.5384433385927428,
-   "p10": 0.5841014425314092,
-   "p50": 0.6325745766016742,
-   "p90": 0.8740686464901302
+   "mean": 0.6691223415701788,
+   "min": 0.538443338592743,
+   "p10": 0.5854174308834843,
+   "p50": 0.6330449016766337,
+   "p90": 0.8740686464901303
   },
   "TEMP": {
    "finite": 431,
@@ -740,35 +786,44 @@
    "p50": 242.47734666827327,
    "p90": 244.3737197252681
   },
+  "VANHY": {
+   "finite": 410,
+   "max": 0.0,
+   "mean": 0.0,
+   "min": 0.0,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 0.0
+  },
   "VCALC": {
-   "finite": 431,
-   "max": 0.81444,
-   "mean": 0.6755369141531322,
-   "min": 0.03298,
-   "p10": 0.63747,
-   "p50": 0.70195,
-   "p90": 0.76959
+   "finite": 410,
+   "max": 0.8978508771929797,
+   "mean": 0.7422108189913105,
+   "min": 0.009474580454098436,
+   "p10": 0.7240304798583325,
+   "p50": 0.7719298245614035,
+   "p90": 0.8304093567251462
   },
   "VCL": {
    "finite": 431,
-   "max": 0.0915,
-   "mean": 0.001987819025522042,
+   "max": 0.03060217176702862,
+   "mean": 0.001692557814180215,
    "min": 0.0,
    "p10": 0.0,
    "p50": 0.0,
    "p90": 0.0
   },
   "VDOLO": {
-   "finite": 431,
-   "max": 0.90863,
-   "mean": 0.05830125290023202,
-   "min": 0.00077,
-   "p10": 0.00079,
-   "p50": 0.00084,
-   "p90": 0.06192
+   "finite": 410,
+   "max": 0.91159024350115,
+   "mean": 0.05590477474790713,
+   "min": 0.0,
+   "p10": 0.0,
+   "p50": 0.0,
+   "p90": 0.09788097921465688
   },
   "VQUAR": {
-   "finite": 431,
+   "finite": 410,
    "max": 0.0,
    "mean": 0.0,
    "min": 0.0,
@@ -789,8 +844,8 @@
  "lithology_domain": "carbonate",
  "net_thickness": {
   "depth_unit": "ft",
-  "net_pay": 191.5,
-  "net_res": 191.5,
+  "net_pay": 194.0,
+  "net_res": 195.0,
   "net_rock": 215.5
  },
  "resolved": {
@@ -803,15 +858,9 @@
   "elemental_spectroscopy",
   "hc_correction",
   "invasion",
-  "lithology",
-  "mhi",
-  "normalization",
-  "permeability",
   "porosity_refinement",
-  "rcl",
   "rmf",
-  "spectral_gamma",
-  "vclay"
+  "spectral_gamma"
  ],
  "status": "interpreted",
  "steps": [
@@ -821,28 +870,8 @@
    true
   ],
   [
-   "vclay",
-   "linear GR; (VCL=\\mathrm{clip}((GR-20)/80,0,1))",
-   true
-  ],
-  [
-   "lithology",
-   "carbonate mineral volume equations",
-   true
-  ],
-  [
-   "permeability",
-   "core corrected permeability",
-   true
-  ],
-  [
-   "preparation_input_standardization",
-   "curve standardization and storage at the delivered LAS precision (5 decimals)",
-   true
-  ],
-  [
-   "preparation_crossover_flag",
-   "neutron-density crossover of the preparatory interpretation",
+   "normalization",
+   "curve_alias_and_unit_standardization",
    true
   ],
   [
@@ -856,18 +885,38 @@
    true
   ],
   [
+   "vclay",
+   "linear",
+   true
+  ],
+  [
+   "rcl",
+   "default",
+   true
+  ],
+  [
    "porosity",
    "component_based",
    true
   ],
   [
+   "lithology",
+   "generic_calcite_dolomite_density_closure",
+   true
+  ],
+  [
    "rw",
-   "user_provided_temperature_profile_corrected",
+   "las_metadata_temperature_profile_corrected",
    true
   ],
   [
    "saturation",
    "archie",
+   true
+  ],
+  [
+   "permeability",
+   "auto",
    true
   ],
   [
@@ -878,6 +927,11 @@
   [
    "bvw",
    "PHIE_x_SW",
+   true
+  ],
+  [
+   "mhi",
+   "moveable_HC_index",
    true
   ],
   [

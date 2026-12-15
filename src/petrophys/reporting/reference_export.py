@@ -4158,6 +4158,9 @@ def _archie_coefficients_text(params: Mapping[str, Any], well: Optional["Well"] 
                     f"m={_format_numeric(override_m if override_m is not None else coeff.m, 3)}, "
                     f"n={_format_numeric(override_n if override_n is not None else coeff.n, 3)}"
                 )
+            if not reproducing_benchmark():
+                # Lithology groups that share one coefficient set are named once.
+                parts = list(dict.fromkeys(parts))
             if parts:
                 return "; Archie coefficients: " + "; ".join(parts)
         except Exception:
@@ -4624,6 +4627,28 @@ def _top_reservoir_grade_text() -> str:
     if len(set(limits.values())) == 1:
         return f"{grade.label} ({text(*next(iter(limits.values())))})"
     return f"{grade.label} (" + "; ".join(f"{family}: {text(*value)}" for family, value in limits.items()) + ")"
+
+
+def _carbonate_closure_text(step: Any) -> Optional[str]:
+    """The calcite-dolomite density solve of a lithology step in words, or None when another solve ran."""
+    if not str(getattr(step, "method", "") or "").endswith("calcite_dolomite_density_closure"):
+        return None
+    params = getattr(step, "parameters", {}) or {}
+    try:
+        clay = str(params["clay_source"])
+        porosity = str(params["porosity_curve"])
+        densities = [float(params[name]) for name in (
+            "clay_density", "calcite_density", "dolomite_density", "fluid_density", "density_tolerance")]
+    except (KeyError, TypeError, ValueError):
+        return None
+    rho_clay, rho_calcite, rho_dolomite, rho_fluid, tolerance = densities
+    clay_name = "VCLAY" if "=" in clay else clay
+    clay_text = f" (VCLAY: {clay})" if "=" in clay else ""
+    return (
+        f"calcite and dolomite from VCALC+VDOLO=1-{clay_name}-{porosity} and "
+        f"RHOB={rho_clay:g}*{clay_name}+{rho_calcite:g}*VCALC+{rho_dolomite:g}*VDOLO+{rho_fluid:g}*{porosity}{clay_text}; "
+        f"NaN where no calcite-dolomite mix matches RHOB within {tolerance:g} g/cm3."
+    )
 
 
 def _compact_curve_note(
@@ -5140,6 +5165,16 @@ def _compact_curve_note(
     if curve == "LITHO" and status == "already_present":
         return "LITHO: not inferred because lithology input was present; mineral volumes were still computed."
     if curve in {"VQUAR", "VCALC", "VDOLO", "VANHY", "LITHO"}:
+        closure = None if benchmark else _carbonate_closure_text(step)
+        if closure is not None:
+            if curve in {"VQUAR", "VANHY"}:
+                return f"{curve}: 0 where the calcite-dolomite solve has a solution; that solve has no {'quartz' if curve == 'VQUAR' else 'anhydrite'}."
+            if curve == "LITHO":
+                return (
+                    "LITHO: largest of clay, calcite and dolomite where the calcite-dolomite solve has a "
+                    "solution; unknown elsewhere."
+                )
+            return f"{curve}: {closure}"
         return (
             f"{curve}: multi-mineral output; sum(Vi)=1-VCL-PHIE, "
             "RHOB=sum(Vi*rho_i)+fluids, NPHI/U/DTC mixing equations where inputs are available."
@@ -5341,10 +5376,14 @@ def _build_concise_delivery_computation_notes(
             if litho_written
             else "input lithology was available, so LITHO was not inferred or overwritten."
         )
-        notes.append(
-            "Mineral volumes (VQUAR, VCALC, VDOLO, VANHY): solved with sum(Vi)=1-VCL-PHIE plus RHOB, "
-            f"NPHI, U=PEF*RHOB, and DTC mixing; {suffix}"
-        )
+        closure = None if benchmark else _carbonate_closure_text(lith_step)
+        if closure is not None:
+            notes.append(f"Mineral volumes (VCALC, VDOLO): {closure} VQUAR and VANHY are 0 where solved; {suffix}")
+        else:
+            notes.append(
+                "Mineral volumes (VQUAR, VCALC, VDOLO, VANHY): solved with sum(Vi)=1-VCL-PHIE plus RHOB, "
+                f"NPHI, U=PEF*RHOB, and DTC mixing; {suffix}"
+            )
 
     perm_step = _first_step_result(workflow_result, "permeability")
     if perm_step is not None:

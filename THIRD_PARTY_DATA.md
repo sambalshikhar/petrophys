@@ -29,9 +29,10 @@ saturation, clay-volume and porosity methods) and
 `src/petrophys/_internal/data/costa_reference_carbonate_volumes.csv` (calcite
 and dolomite volumes of 15
 wells from an earlier interpretation of these logs) are the remaining inputs
-of the published COSTA context package, which the `costa` context profile
-recomputes. Both are derived from the COSTA logs and remain subject to the
-underlying COSTA attribution.
+of the COSTA context package that the `costa_v1` context profile computes; the
+`costa` profile (`costa_v2`) reads the LAS files alone. Both tables are
+derived from the COSTA logs and remain subject to the underlying COSTA
+attribution.
 For publications, also cite Costa Gomes, Geiger, and Arnold, *The Design of an
 Open-Source Carbonate Reservoir Model*, Petroleum Geoscience 28 (2022),
 [DOI 10.1144/petgeo2021-067](https://doi.org/10.1144/petgeo2021-067).
