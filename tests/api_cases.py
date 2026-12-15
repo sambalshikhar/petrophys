@@ -153,6 +153,17 @@ def _cases(TMP, RESULTS, ONLY):
     case("read_formations", "well= converts", lambda: pp.read_formations(TOPS, well=well305))
     case("read_formations", "costa multiwell + well_name", lambda: pp.read_formations(S("formations_costa"), well_name="HW-3"))
     case("read_formations", "costa multiwell no well_name", lambda: pp.read_formations(S("formations_costa")), ValueError)
+
+    def sample_tops(table, log):
+        well = pp.read(S(log))
+        tops = pp.read_formations(S(table), well=well)
+        rows = pd.read_csv(S(table))
+        assert len(tops) == len(rows) and (rows["bottom_depth"] > rows["top_depth"]).all(), table
+        assert rows["top_depth"].is_monotonic_increasing and rows["top_depth"].max() < well.depth.max(), table
+        return tops
+    for table, log in [("formations_15_9-14", "15_9-14"), ("formations_16_7-1", "16_7-1"), ("formations_25_5-1", "25_5-1"),
+                       ("formations_25_5-3", "25_5-3"), ("formations_ede-01", "ede_01_composite")]:
+        case("read_formations", f"{table} on its sample well", lambda table=table, log=log: sample_tops(table, log))
     case("read_formations", "kgs tops", lambda: pp.read_formations(S("1046123714_formation_tops")))
     case("read_formations", "template tops", lambda: pp.read_formations(S("formation_tops_template")))
     case("read_formations", "template intervals", lambda: pp.read_formations(S("formation_intervals_template")))

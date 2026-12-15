@@ -115,6 +115,12 @@ Release notes for Petrophys: what each version of the library does.
   interpretation's plot draws them when `curves=` names them. A curve of a family asked
   for without the family's first curve takes that curve's place and style.
 
+### Sample data
+
+- Formation tops for five more sample wells: GeoLink 15/9-14, 16/7-1, 25/5-1 and 25/5-3
+  (`pp.sample("formations_15_9-14")` and so on; Norwegian Offshore Directorate) and EDE-01
+  (`pp.sample("formations_ede-01")`; NLOG.NL). Each row has a top, a base and a rank.
+
 ### Documentation
 
 - Sample well GeoLink 25/5-3 (`pp.sample("25_5-3")`): a Hugin Formation gas column over

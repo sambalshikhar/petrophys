@@ -1,0 +1,28 @@
+formation_name,top_depth,bottom_depth,depth_unit,rank,parent
+NORDLAND GP.,128.0,1078.0,m,group,
+Utsira Fm.,925.0,1078.0,m,formation,NORDLAND GP.
+HORDALAND GP.,1078.0,2387.0,m,group,
+ROGALAND GP.,2387.0,2756.0,m,group,
+Balder Fm.,2387.0,2427.0,m,formation,ROGALAND GP.
+Sele Fm.,2427.0,2484.0,m,formation,ROGALAND GP.
+Lista Fm.,2484.0,2623.0,m,formation,ROGALAND GP.
+Heimdal Fm.,2623.0,2698.0,m,formation,ROGALAND GP.
+Ty Fm.,2698.0,2756.0,m,formation,ROGALAND GP.
+SHETLAND GP.,2756.0,3082.0,m,group,
+Ekofisk Fm.,2756.0,2765.0,m,formation,SHETLAND GP.
+Tor Fm.,2765.0,2889.0,m,formation,SHETLAND GP.
+Hod Fm.,2889.0,3040.0,m,formation,SHETLAND GP.
+Blodoeks Fm.,3040.0,3075.0,m,formation,SHETLAND GP.
+Svarte Fm.,3075.0,3082.0,m,formation,SHETLAND GP.
+CROMER KNOLL GP.,3082.0,3176.0,m,group,
+Roedby Fm.,3082.0,3131.0,m,formation,CROMER KNOLL GP.
+Sola Fm.,3131.0,3142.0,m,formation,CROMER KNOLL GP.
+Aasgard Fm.,3142.0,3176.0,m,formation,CROMER KNOLL GP.
+VIKING GP.,3176.0,3226.0,m,group,
+Draupne Fm.,3176.0,3212.0,m,formation,VIKING GP.
+Heather Fm.,3212.0,3226.0,m,formation,VIKING GP.
+VESTLAND GP.,3226.0,3360.0,m,group,
+Hugin Fm.,3226.0,3254.0,m,formation,VESTLAND GP.
+Sleipner Fm.,3254.0,3360.0,m,formation,VESTLAND GP.
+Skagerrak Fm.,3360.0,3543.0,m,formation,HEGRE GP.
+Smith Bank Fm.,3543.0,3563.0,m,formation,HEGRE GP.
