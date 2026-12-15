@@ -207,6 +207,8 @@ A multi-well tops table is read once and each well keeps its own picks; every we
 One table covers all the wells, and `to_las(folder)` and `save_plots(folder)` write a file per well.
 A well that fails is named in `results.failed`; the others are interpreted.
 
+These three wells carry an input saturation curve, `SW_INPUT`, and the run keeps it as SW wherever it holds a value, as it keeps an input `PHIE_CC` and `PERM_CC`; `use_input_saturation=False` computes SW at every depth.
+
 ```{code-cell} python
 wells = pp.read([pp.sample(name) for name in ["HW-3", "HW-4", "HW-5"]],
                 formations=pp.sample("formations_costa"))

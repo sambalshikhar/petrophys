@@ -76,9 +76,11 @@ Release notes for Petrophys: what each version of the library does.
   are the run's core-corrected curves; the saturation equation computes SW at the other
   depths, and BVW, the quick-look SXO and net pay read the SW written. A warning, the
   saturation trace (`source_sw_curve`, `source_sw_samples_used`) and the context note
-  of SW give the samples taken. `use_input_saturation=False` computes SW at every depth;
-  a curve named `SW` is computed over, and the "geolink" profile computes SW at every
-  depth.
+  of SW give the samples taken. A curve named `SW` that the well was read with is kept
+  too, copied to `SW_INPUT` first, when the well has none of the three names; the `SW`
+  of an interpreted well or interpreted LAS fed back in is computed again.
+  `use_input_saturation=False` computes SW at every depth, and the "geolink" profile
+  always does.
 - Permeability: rock without effective porosity (`PHIE` of 0) has `SWIRR_APP` of 1 under
   the Buckles irreducible water saturation and `PERM` of exactly 0 mD from the Coates,
   Timur and Wyllie-Rose equations, like the low-porosity rock beside it; `PERM` is NaN

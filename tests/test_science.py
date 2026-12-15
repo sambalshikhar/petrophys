@@ -331,14 +331,33 @@ class InputSaturation(unittest.TestCase):
         np.testing.assert_array_equal(np.asarray(off.well.get("SW").data, dtype=float),
                                       np.asarray(without.well.get("SW").data, dtype=float))
 
-    def test_a_curve_named_sw_is_computed_over(self):
+    def test_a_delivered_curve_named_sw_is_kept_as_sw_input(self):
         well = pp.read(pp.sample("HW-10"))
         given = np.asarray(well.get("SW_INPUT").data, dtype=float)
         has = np.isfinite(given)
-        well.add_curve("SW", given, "v/v", "an earlier result")
+        well.add_curve("SW", given, "v/v", "the file's saturation")
         well.remove_curve("SW_INPUT")
-        sw = np.asarray(self.run_well(well).well.get("SW").data, dtype=float)
-        self.assertGreater(float(np.median(np.abs(sw[has] - given[has]))), 0.05)
+        result = self.run_well(well)
+        np.testing.assert_array_equal(np.asarray(result.well.get("SW").data, dtype=float)[has], given[has])
+        np.testing.assert_array_equal(np.asarray(result.well.get("SW_INPUT").data, dtype=float)[has], given[has])
+        self.assertTrue(any("the SW curve the well was read with" in str(message) for message in result.warnings))
+        self.assertEqual(result.step("saturation").parameters["source_sw_curve"], "SW_INPUT")
+
+    def test_an_interpreted_well_fed_back_is_computed_again(self):
+        well = pp.read(pp.sample("HW-10"))
+        well.remove_curve("SW_INPUT")
+        first = self.run_well(well)
+        again = self.run_well(first.well, rw=0.02, rw_meas_temp="242 degF")
+        self.assertIsNone(again.well.get("SW_INPUT"))
+        self.assertFalse(any("Input saturation" in str(message) for message in again.warnings))
+        # The second run's Rw acts: its SW is not the first run's.
+        self.assertFalse(np.allclose(np.asarray(again.well.get("SW").data, dtype=float),
+                                     np.asarray(first.well.get("SW").data, dtype=float), equal_nan=True))
+        # So does an interpreted LAS read back, which carries the PP_VERSION parameter.
+        with tempfile.TemporaryDirectory() as folder:
+            first.to_las(Path(folder) / "interpreted.las")
+            back = self.run_well(pp.read(Path(folder) / "interpreted.las"))
+        self.assertIsNone(back.well.get("SW_INPUT"))
 
 
 class DepthAlignment(unittest.TestCase):

@@ -1529,10 +1529,12 @@ class DynamicWorkflowConfig:
     #: Keep an input saturation curve (``SW_INPUT``, ``SW_CC`` or
     #: ``SW_SOURCE``) as SW wherever it holds a value between 0 and 1, as input
     #: ``PHIE_CC`` and ``PERM_CC`` are kept; the saturation equation computes
-    #: SW at the other depths. False computes SW at every depth, e.g. to
-    #: compare the computed saturation with the input curve. A curve named
-    #: ``SW`` is always computed over, and the "geolink" profile always
-    #: computes.
+    #: SW at the other depths. An ``SW`` curve the well was read with is
+    #: kept the same way, copied to ``SW_INPUT`` first, when the well has none
+    #: of those three; an ``SW`` an interpretation wrote (an interpreted well
+    #: or LAS fed back in) is computed over. False computes SW at every
+    #: depth, e.g. to compare the computed saturation with the input curve.
+    #: The "geolink" profile always computes.
     use_input_saturation: bool = True
     #: Clay volume, v/v, from which ``sw_model="auto"`` uses a shaly-sand
     #: equation rather than Archie. None (default) uses ``vcl_cutoff``, or 0.3
@@ -2199,8 +2201,12 @@ _RENAMED_PROFILE_MESSAGE = (
 _RERUN_WELLS = frozenset({"15_9-17", "34_10-23"})
 #: Input saturation curves a run keeps as its SW where they hold values, as it
 #: keeps input PHIE_CC and PERM_CC: names that declare a delivered saturation.
-#: A curve named SW is not among them; the run computes SW and writes that name.
+#: A curve named SW that the well was read with is kept too, under the name
+#: SW_INPUT, when the well has none of these (:meth:`DynamicWorkflow._keep_delivered_sw`).
 _INPUT_SATURATION_CURVES = ("SW_INPUT", "SW_CC", "SW_SOURCE")
+#: Marks, in ``curve.metadata.custom``, an SW curve an interpretation wrote, so
+#: a later run on the interpreted well does not take it for a delivered curve.
+_COMPUTED_BY = "computed_by"
 #: True inside :func:`_rerun_calculations`: the "geolink" profile then gives
 #: every well the calculations of the eval package's re-run.
 _RERUN_CALCULATIONS_REQUESTED: ContextVar[bool] = ContextVar(
@@ -3878,6 +3884,8 @@ class DynamicWorkflow:
         # Input PHIE_CC/PERM_CC that every step of the run reads as they
         # stand; decided once per run (_input_core_curves_kept).
         self._input_core_basis: Tuple[str, ...] = ()
+        # True when the run kept the well's delivered SW curve as SW_INPUT.
+        self._delivered_sw_kept = False
 
     def _start_result(self, well: "Well") -> DynamicWorkflowResult:
         """Open the result of a run on ``well``, resolving its benchmark calculations.
@@ -5089,6 +5097,7 @@ class DynamicWorkflow:
             self._result.errors.append(f"input_context: {exc}")
             return self._result
         self._input_core_basis = self._input_core_curves_kept(well)
+        self._delivered_sw_kept = self._keep_delivered_sw(well)
 
         allowed = set(steps)
 
@@ -5377,6 +5386,7 @@ class DynamicWorkflow:
             self._result.errors.append(str(exc))
             return self._result
         self._input_core_basis = self._input_core_curves_kept(well)
+        self._delivered_sw_kept = self._keep_delivered_sw(well)
 
         # Tiers 0-1: resolve auto lithology from raw-input sources up front (a vendor
         # lithology log, else core-porosity apparent matrix density), so it drives the
@@ -7817,14 +7827,47 @@ class DynamicWorkflow:
         well.add_curve("SO", so, "v/v", "Oil Saturation")
         return ["SW", "SO"], source_sw_source, dict(source_sw_meta or {}), source_sw_mask, so_valid, final_sw
 
+    def _keep_delivered_sw(self, well: "Well") -> bool:
+        """Keep an SW curve the well was read with as SW_INPUT, before the run writes SW.
+
+        A file's own SW is a delivered saturation like a curve named SW_INPUT,
+        but the run writes the name SW, so the delivered curve is copied to
+        SW_INPUT first, as the bundled COSTA copies name the dataset's SW. It
+        is not taken when the well already has SW_INPUT, SW_CC or SW_SOURCE,
+        when the SW is an interpretation's own (its curve carries the
+        ``computed_by`` mark or a custom workflow's ``workflow_step``, or the
+        well carries the ``PP_VERSION`` parameter an interpreted LAS is
+        written with), under the "geolink" profile, or
+        with ``use_input_saturation=False``.
+        """
+        if self._historical or not self.config.use_input_saturation:
+            return False
+        curve = well.get("SW")
+        if curve is None or any(well.get(name) is not None for name in _INPUT_SATURATION_CURVES):
+            return False
+        custom = curve.metadata.custom
+        if custom.get(_COMPUTED_BY) or custom.get("workflow_step"):
+            return False
+        if "PP_VERSION" in (getattr(well, "_parameters", None) or {}):
+            return False
+        values = np.asarray(curve.data, dtype=float)
+        if not np.any(np.isfinite(values)):
+            return False
+        well.add_curve(
+            "SW_INPUT", values.copy(), curve.unit,
+            "Input water saturation (the SW curve the well was read with)",
+        )
+        return True
+
     def _input_saturation(
         self, well: "Well", computed_sw: np.ndarray
     ) -> Tuple[np.ndarray, Optional[str], Dict[str, Any], np.ndarray]:
         """SW with the well's input saturation curve where that curve holds values.
 
         An input curve named in ``_INPUT_SATURATION_CURVES`` (SW_INPUT, SW_CC,
-        SW_SOURCE) is a delivered saturation, kept as input PHIE_CC and
-        PERM_CC are: SW takes it wherever it is finite and within 0-1, and
+        SW_SOURCE; SW_INPUT also holds an SW curve the well was read with,
+        :meth:`_keep_delivered_sw`) is a delivered saturation, kept as input
+        PHIE_CC and PERM_CC are: SW takes it wherever it is finite and within 0-1, and
         the computed SW at the other depths. A warning and the trace say so,
         since rw, a, m and n do not act where the input curve is taken;
         ``use_input_saturation=False`` computes SW at every depth.
@@ -7845,12 +7888,14 @@ class DynamicWorkflow:
         if not np.any(mask):
             return computed_sw, None, {}, mask
         written = np.where(mask, given, computed_sw)
+        if self._delivered_sw_kept:
+            source = f"{source} (the SW curve the well was read with)"
         self._warn_assumed(
             f"Input saturation {source} is used as SW at {int(np.count_nonzero(mask))} of {well.n_samples} "
             "samples, as it stands; SW is computed at the other depths. rw, a, m and n do not act where the "
             "input curve is taken: use_input_saturation=False computes SW at every depth."
         )
-        return written, source, dict(meta or {}), mask
+        return written, str(source).split(" (", 1)[0], dict(meta or {}), mask
 
     def _dataset_given_rw(
         self,
@@ -9970,7 +10015,9 @@ class DynamicWorkflow:
                         with np.errstate(invalid="ignore"):
                             quicklook = source_sw_mask & np.isclose(sxo, np.power(computed_sw, 0.2), equal_nan=False)
                         result.sxo = np.where(quicklook, np.power(written_sw, 0.2), sxo)
-            well.add_curve("SW", written_sw, "v/v", description)
+            written = well.add_curve("SW", written_sw, "v/v", description)
+            if not self._historical:
+                written.metadata.custom[_COMPUTED_BY] = "petrophys"
             outputs = ["SW"]
         sxo_method, sxo_reason = result.sxo_method, result.sxo_reason
         sxo_method_counts = result.sxo_method_counts or {}
@@ -10138,9 +10185,11 @@ class DynamicWorkflow:
         )
         if np.any(source_sw_mask) and self._dataset != "costa":
             trace.decisions.append(
-                f"SW is the input saturation {source_sw_source} at {int(np.count_nonzero(source_sw_mask))} of "
+                f"SW is the input saturation {source_sw_source}"
+                + (", the SW curve the well was read with," if self._delivered_sw_kept else "")
+                + f" at {int(np.count_nonzero(source_sw_mask))} of "
                 f"{well.n_samples} samples, as it stands (an input curve named "
-                f"{', '.join(_INPUT_SATURATION_CURVES)} is kept, as input PHIE_CC and PERM_CC are); "
+                f"{', '.join(_INPUT_SATURATION_CURVES)} or SW is kept, as input PHIE_CC and PERM_CC are); "
                 f"{_equation_names(result.model)} computes SW at the other depths"
             )
         elif np.any(source_sw_mask):
