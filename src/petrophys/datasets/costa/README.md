@@ -15,6 +15,10 @@ commit `b2bf2df1e6a6b24c9187e3a982b975790a49108b`.
 `PHIE_CC` is upstream `PHIE`, `SW_INPUT` is `SW`, and `PERM_CC` is `CORE_PERM`.
 The separate upstream `SO` and `CORE_POR` curves were omitted. A renamed curve
 is not evidence of an additional measurement or recalibration.
+An interpretation keeps `SW_INPUT` as its SW wherever the curve holds a value
+(about half of the samples; the dataset gives no saturation in water-bearing
+and non-reservoir rock) and computes SW at the other depths;
+`use_input_saturation=False` computes SW at every depth.
 The original MIT notice is retained in `../phillips/LICENSE-Craig-2022.txt`.
 Related HPMI data and fitted parameters are available as
 `sample("costa_core_pc")` and `sample("costa_thomeer_fits")`.
@@ -22,8 +26,8 @@ Related HPMI data and fitted parameters are available as
 `pp.export_context(None, out, layout="package", context_profile="costa")`
 computes the COSTA context package from these files with the regular carbonate
 interpretation: Rw with its temperature, the bottom-hole temperature and the
-Archie exponents come from each LAS header, and each well is one formation
-and one context group.
+Archie exponents come from each LAS header, SW is `SW_INPUT` where it holds a
+value, and each well is one formation and one context group.
 
 `petrophys/_internal/data/costa_interpretation_parameters.csv` and
 `costa_reference_carbonate_volumes.csv` beside it hold the other inputs of the

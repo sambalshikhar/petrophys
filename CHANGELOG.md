@@ -71,6 +71,14 @@ Release notes for Petrophys: what each version of the library does.
 
 ### Interpretation
 
+- Saturation: an input saturation curve named `SW_INPUT`, `SW_CC` or `SW_SOURCE` is the
+  run's SW wherever it holds a value between 0 and 1, as input `PHIE_CC` and `PERM_CC`
+  are the run's core-corrected curves; the saturation equation computes SW at the other
+  depths, and BVW, the quick-look SXO and net pay read the SW written. A warning, the
+  saturation trace (`source_sw_curve`, `source_sw_samples_used`) and the context note
+  of SW give the samples taken. `use_input_saturation=False` computes SW at every depth;
+  a curve named `SW` is computed over, and the "geolink" profile computes SW at every
+  depth.
 - Permeability: rock without effective porosity (`PHIE` of 0) has `SWIRR_APP` of 1 under
   the Buckles irreducible water saturation and `PERM` of exactly 0 mD from the Coates,
   Timur and Wyllie-Rose equations, like the low-porosity rock beside it; `PERM` is NaN
@@ -156,8 +164,8 @@ Release notes for Petrophys: what each version of the library does.
   carbonate workflow, as `pp.export_context(folder, out, layout="package",
   lithology_domain="carbonate", formations=tops, split_by_lithology=False)`. Rw with its
   temperature, the bottom-hole temperature and the Archie exponents are read from each LAS
-  header, SW is computed at every depth, the files' `PHIE_CC` and `PERM_CC` are the
-  core-corrected curves, and each well is one formation (`KHARAIB-2 FM. TOP`) and one
+  header, the files' `PHIE_CC` and `PERM_CC` are the core-corrected curves, `SW_INPUT` is
+  SW where it holds a value, and each well is one formation (`KHARAIB-2 FM. TOP`) and one
   context group, six files per well. `costa_v1` computes the COSTA package of the per-well
   parameter and reference-volume tables.
 - The context notes of a carbonate-domain run give the calcite-dolomite density solve with

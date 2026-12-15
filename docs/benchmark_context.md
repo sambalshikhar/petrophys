@@ -49,8 +49,9 @@ print(describe_context_profile("danish"))
   volume, porosity, saturation, permeability, the calcite-dolomite solve and
   the flags are the workflow's own. The files' `PHIE_CC` and `PERM_CC` are the
   run's core-corrected porosity and permeability, and `SW_INPUT`, the
-  dataset's own saturation, is listed as an input curve while SW is computed
-  at every depth. Each well is one formation, `KHARAIB-2 FM. TOP`, from its
+  dataset's own saturation, is the run's SW wherever it holds a value (about
+  half of the samples), with Archie at the other depths, as the workflow
+  keeps any input saturation curve of that name. Each well is one formation, `KHARAIB-2 FM. TOP`, from its
   first logged sample, and one context group, so the package has six files
   per well. The context notes are the ones the export builds from the run.
 - `costa_v1` covers the same 17 wells with per-well tables that ship with

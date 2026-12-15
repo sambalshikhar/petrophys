@@ -1526,6 +1526,14 @@ class DynamicWorkflowConfig:
     #: ``"dual_water"``, ``"waxman_smits"``, ``"north_sea"``,
     #: ``"nigeria_schlumberger"``.
     sw_model: str = "auto"
+    #: Keep an input saturation curve (``SW_INPUT``, ``SW_CC`` or
+    #: ``SW_SOURCE``) as SW wherever it holds a value between 0 and 1, as input
+    #: ``PHIE_CC`` and ``PERM_CC`` are kept; the saturation equation computes
+    #: SW at the other depths. False computes SW at every depth, e.g. to
+    #: compare the computed saturation with the input curve. A curve named
+    #: ``SW`` is always computed over, and the "geolink" profile always
+    #: computes.
+    use_input_saturation: bool = True
     #: Clay volume, v/v, from which ``sw_model="auto"`` uses a shaly-sand
     #: equation rather than Archie. None (default) uses ``vcl_cutoff``, or 0.3
     #: when that is unset. Unset net-pay cutoffs resolve per lithology family
@@ -1756,7 +1764,7 @@ def _lithology_value(value: Any, lithology: str, family: str, default: float) ->
 #: Settings that hold for the whole run and cannot differ by zone.
 _WHOLE_RUN_SETTINGS = frozenset({
     "zones", "calculation_profile", "raise_on_error", "standardize_input", "rename_input_curves",
-    "reuse_input_resflag", "formation_tops", "peer_wells", "use_peer_core", "lithology",
+    "reuse_input_resflag", "formation_tops", "peer_wells", "use_peer_core", "use_input_saturation", "lithology",
     "lithology_intervals", "lithology_csv", "lithology_source", "lithology_codes", "lithology_curve",
     "skip_steps",
 })
@@ -2189,6 +2197,10 @@ _RENAMED_PROFILE_MESSAGE = (
 #: :func:`_normalized_well_name`. The "geolink" profile gives them the re-run's
 #: calculations.
 _RERUN_WELLS = frozenset({"15_9-17", "34_10-23"})
+#: Input saturation curves a run keeps as its SW where they hold values, as it
+#: keeps input PHIE_CC and PERM_CC: names that declare a delivered saturation.
+#: A curve named SW is not among them; the run computes SW and writes that name.
+_INPUT_SATURATION_CURVES = ("SW_INPUT", "SW_CC", "SW_SOURCE")
 #: True inside :func:`_rerun_calculations`: the "geolink" profile then gives
 #: every well the calculations of the eval package's re-run.
 _RERUN_CALCULATIONS_REQUESTED: ContextVar[bool] = ContextVar(
@@ -2246,7 +2258,7 @@ _CURRENT_RANGE_LIMITS = {"DTC": (38.5, 300.0), "SP": (-500.0, 500.0)}
 _BOOL_FIELDS = (
     "standardize_input", "rename_input_curves", "allow_default_rw",
     "mud_has_clay_or_kcl", "raise_on_error", "apply_hc_correction", "use_peer_core",
-    "reuse_input_resflag", "depth_check", "igneous_reservoir",
+    "reuse_input_resflag", "depth_check", "igneous_reservoir", "use_input_saturation",
 )
 _POSITIVE_FIELDS = (
     "rw", "rmf_at_meas_temp", "rm", "rmf_salinity_ppm", "rmf_chlorides_mg_l", "salinity_ppm", "td_ft",
@@ -7805,6 +7817,41 @@ class DynamicWorkflow:
         well.add_curve("SO", so, "v/v", "Oil Saturation")
         return ["SW", "SO"], source_sw_source, dict(source_sw_meta or {}), source_sw_mask, so_valid, final_sw
 
+    def _input_saturation(
+        self, well: "Well", computed_sw: np.ndarray
+    ) -> Tuple[np.ndarray, Optional[str], Dict[str, Any], np.ndarray]:
+        """SW with the well's input saturation curve where that curve holds values.
+
+        An input curve named in ``_INPUT_SATURATION_CURVES`` (SW_INPUT, SW_CC,
+        SW_SOURCE) is a delivered saturation, kept as input PHIE_CC and
+        PERM_CC are: SW takes it wherever it is finite and within 0-1, and
+        the computed SW at the other depths. A warning and the trace say so,
+        since rw, a, m and n do not act where the input curve is taken;
+        ``use_input_saturation=False`` computes SW at every depth.
+
+        Returns
+        -------
+        tuple
+            The SW to write, the input curve's name and metadata, and the
+            samples it gave.
+        """
+        given, source, meta = get_curve_data_depthwise(well, list(_INPUT_SATURATION_CURVES))
+        mask = np.zeros(well.n_samples, dtype=bool)
+        if given is None:
+            return computed_sw, None, {}, mask
+        given = np.asarray(given, dtype=float)
+        with np.errstate(invalid="ignore"):
+            mask = np.isfinite(given) & (given >= 0.0) & (given <= 1.0)
+        if not np.any(mask):
+            return computed_sw, None, {}, mask
+        written = np.where(mask, given, computed_sw)
+        self._warn_assumed(
+            f"Input saturation {source} is used as SW at {int(np.count_nonzero(mask))} of {well.n_samples} "
+            "samples, as it stands; SW is computed at the other depths. rw, a, m and n do not act where the "
+            "input curve is taken: use_input_saturation=False computes SW at every depth."
+        )
+        return written, source, dict(meta or {}), mask
+
     def _dataset_given_rw(
         self,
         well: "Well",
@@ -9911,7 +9958,19 @@ class DynamicWorkflow:
                 self._costa_saturation(well, computed_sw, result.model)
             )
         else:
-            well.add_curve("SW", computed_sw, "v/v", f"Water Saturation ({result.model})")
+            description = f"Water Saturation ({result.model})"
+            if not self._historical and self.config.use_input_saturation:
+                written_sw, source_sw_source, source_sw_meta, source_sw_mask = self._input_saturation(
+                    well, computed_sw)
+                if np.any(source_sw_mask):
+                    description = f"Water Saturation ({source_sw_source} where given; {result.model} elsewhere)"
+                    if result.sxo is not None:
+                        # The quick-look SXO follows the SW that is written.
+                        sxo = np.asarray(result.sxo, dtype=float)
+                        with np.errstate(invalid="ignore"):
+                            quicklook = source_sw_mask & np.isclose(sxo, np.power(computed_sw, 0.2), equal_nan=False)
+                        result.sxo = np.where(quicklook, np.power(written_sw, 0.2), sxo)
+            well.add_curve("SW", written_sw, "v/v", description)
             outputs = ["SW"]
         sxo_method, sxo_reason = result.sxo_method, result.sxo_reason
         sxo_method_counts = result.sxo_method_counts or {}
@@ -10077,7 +10136,14 @@ class DynamicWorkflow:
             "Archie coefficients from lithology"
             + (f" ({_lithology_source_text(self._lithology_source)})" if self._lithology_source else "")
         )
-        if np.any(source_sw_mask):
+        if np.any(source_sw_mask) and self._dataset != "costa":
+            trace.decisions.append(
+                f"SW is the input saturation {source_sw_source} at {int(np.count_nonzero(source_sw_mask))} of "
+                f"{well.n_samples} samples, as it stands (an input curve named "
+                f"{', '.join(_INPUT_SATURATION_CURVES)} is kept, as input PHIE_CC and PERM_CC are); "
+                f"{_equation_names(result.model)} computes SW at the other depths"
+            )
+        elif np.any(source_sw_mask):
             trace.decisions.append(
                 f"SW uses source input {source_sw_source} for {int(np.count_nonzero(source_sw_mask))} finite samples; "
                 "Archie fills remaining samples where inputs are finite"

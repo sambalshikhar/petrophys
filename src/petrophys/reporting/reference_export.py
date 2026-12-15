@@ -4013,8 +4013,34 @@ def _segment_lithology_groups_for_saturation(well: "Well", fallback: Any = "clas
     return np.full(int(well.n_samples), fallback_text, dtype=object)
 
 
-def _segment_saturation_model_counts(well: "Well", params: dict[str, Any]) -> dict[str, int]:
-    """Recreate the saturation model routing for the exported interval only."""
+def _segment_input_saturation_mask(well: "Well", params: dict[str, Any]) -> Optional[np.ndarray]:
+    """Samples of the exported interval whose SW is the well's input saturation curve.
+
+    The saturation step records the curve it kept (``source_sw_curve``); the
+    samples are those where that curve is finite and within 0-1, as the step
+    took them. None when the run kept no input saturation.
+    """
+    source = params.get("source_sw_curve")
+    if not source or not params.get("source_sw_samples_used"):
+        return None
+    mask = np.zeros(int(well.n_samples), dtype=bool)
+    for name in str(source).split("+"):
+        curve = well.get(name.strip())
+        if curve is None:
+            continue
+        values = np.resize(_normalize_numeric_array(curve.data), mask.size)
+        with np.errstate(invalid="ignore"):
+            mask |= np.isfinite(values) & (values >= 0.0) & (values <= 1.0)
+    return mask
+
+
+def _segment_saturation_model_counts(
+    well: "Well", params: dict[str, Any], skip: Optional[np.ndarray] = None
+) -> dict[str, int]:
+    """Recreate the saturation model routing for the exported interval only.
+
+    ``skip`` marks samples no equation computed (SW taken from an input curve).
+    """
     n_samples = int(well.n_samples)
     requested = str(params.get("sw_model_requested") or "auto").strip().lower()
     sw_curve = well.get("SW")
@@ -4051,6 +4077,8 @@ def _segment_saturation_model_counts(well: "Well", params: dict[str, Any]) -> di
     counts: dict[str, int] = {}
     for idx in range(n_samples):
         if sw_curve is not None and idx < finite_sw.size and not bool(finite_sw[idx]):
+            continue
+        if skip is not None and idx < skip.size and bool(skip[idx]):
             continue
         vcl_value = float(vcl[idx]) if np.isfinite(vcl[idx]) else 0.0
         if vcl_value < cutoff:
@@ -4875,7 +4903,16 @@ def _compact_curve_note(
         return "PHI_SEC: max(PHIT-PHIS,0)."
 
     if curve == "SW" and step is not None:
-        counts = _segment_saturation_model_counts(well, params)
+        given = None if benchmark else _segment_input_saturation_mask(well, params)
+        given_text = ""
+        if given is not None and np.any(given):
+            given_text = (
+                f"input curve {params.get('source_sw_curve')} as given at "
+                f"{int(np.count_nonzero(given))}/{well.n_samples} samples; computed elsewhere by "
+            )
+        else:
+            given = None
+        counts = _segment_saturation_model_counts(well, params, skip=given)
         counts_text = ", ".join(
             f"{_model_display_name(name)}={count}/{well.n_samples} ({_sw_route_reason_text(name, params)})"
             for name, count in sorted(counts.items())
@@ -4895,8 +4932,13 @@ def _compact_curve_note(
                 ("VCL/VSH", ("VCL", "VCLAY", "VSH")),
             ],
         )
+        if given is not None and not counts:
+            return (
+                f"SW: input curve {params.get('source_sw_curve')} as given at "
+                f"{int(np.count_nonzero(given))}/{well.n_samples} samples; no other sample has SW."
+            )
         return (
-            f"SW: {route_text}; inputs/status: {inputs}; {counts_text}; "
+            f"SW: {given_text}{route_text}; inputs/status: {inputs}; {counts_text}; "
             f"equation(s): {equations}"
             + _archie_coefficients_text(params, well)
             + (f"; RW(T)={rw_range}" if rw_range else "")

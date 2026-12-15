@@ -293,6 +293,54 @@ class CarbonatePermeabilityWithoutCore(unittest.TestCase):
         self.assertTrue(self.warned(well))
 
 
+class InputSaturation(unittest.TestCase):
+    """HW-10 carries SW_INPUT: a run keeps it as SW where it has values, as it keeps PHIE_CC and PERM_CC."""
+
+    @staticmethod
+    def run_well(well, **options):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            return pp.interpret(well, lithology="carbonate", **options)
+
+    def test_input_saturation_is_sw_where_given(self):
+        result = self.run_well(pp.read(pp.sample("HW-10")))
+        sw = np.asarray(result.well.get("SW").data, dtype=float)
+        given = np.asarray(result.well.get("SW_INPUT").data, dtype=float)
+        has = np.isfinite(given)
+        self.assertGreater(int(has.sum()), 100)
+        np.testing.assert_array_equal(sw[has], given[has])
+        # The other depths are computed, and the curves that follow SW read the SW written.
+        self.assertTrue(np.all(np.isfinite(sw[~has])))
+        np.testing.assert_allclose(np.asarray(result.well.get("SXO").data, dtype=float)[has], given[has] ** 0.2)
+        self.assertTrue(any("Input saturation SW_INPUT is used as SW" in str(message) for message in result.warnings))
+        step = next(step for step in result.steps_executed if step.step == "saturation")
+        self.assertEqual(step.parameters["source_sw_curve"], "SW_INPUT")
+        self.assertEqual(step.parameters["source_sw_samples_used"], int(has.sum()))
+
+    def test_switched_off_or_without_the_curve_sw_is_computed(self):
+        well = pp.read(pp.sample("HW-10"))
+        given = np.asarray(well.get("SW_INPUT").data, dtype=float)
+        has = np.isfinite(given)
+        off = self.run_well(pp.read(pp.sample("HW-10")), use_input_saturation=False)
+        well.remove_curve("SW_INPUT")
+        without = self.run_well(well)
+        for result in (off, without):
+            sw = np.asarray(result.well.get("SW").data, dtype=float)
+            self.assertGreater(float(np.median(np.abs(sw[has] - given[has]))), 0.05)
+            self.assertFalse(any("Input saturation" in str(message) for message in result.warnings))
+        np.testing.assert_array_equal(np.asarray(off.well.get("SW").data, dtype=float),
+                                      np.asarray(without.well.get("SW").data, dtype=float))
+
+    def test_a_curve_named_sw_is_computed_over(self):
+        well = pp.read(pp.sample("HW-10"))
+        given = np.asarray(well.get("SW_INPUT").data, dtype=float)
+        has = np.isfinite(given)
+        well.add_curve("SW", given, "v/v", "an earlier result")
+        well.remove_curve("SW_INPUT")
+        sw = np.asarray(self.run_well(well).well.get("SW").data, dtype=float)
+        self.assertGreater(float(np.median(np.abs(sw[has] - given[has]))), 0.05)
+
+
 class DepthAlignment(unittest.TestCase):
     def well_with_lag(self, lag):
         rng = np.random.default_rng(0)

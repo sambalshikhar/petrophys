@@ -19,8 +19,9 @@ Nothing comes from a table of per-well parameters:
   and the flags are the workflow's own, with its defaults.
 - The files' ``PHIE_CC`` and ``PERM_CC`` curves are the run's core-corrected
   porosity and permeability, as for any file that carries them.
-- ``SW_INPUT``, the dataset's own saturation, is an input curve of the files
-  and is listed as one; ``SW`` is computed at every depth.
+- ``SW_INPUT``, the dataset's own saturation, is the run's ``SW`` wherever it
+  holds a value, as for any file that carries an input saturation curve;
+  Archie computes ``SW`` at the other depths.
 
 Each well is one formation, ``KHARAIB-2 FM. TOP``, from its first logged
 sample (:func:`~petrophys.reporting._costa_context.write_costa_formation_tops`),

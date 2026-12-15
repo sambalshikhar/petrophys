@@ -142,11 +142,11 @@
    "key_results": {
     "PERM": {
      "max": 10000.0,
-     "mean": 2115.162863273501,
-     "median": 1669.800951089464,
-     "min": 0.002296113728555721,
-     "p10": 14.076316047165573,
-     "p90": 4896.209139517246,
+     "mean": 2687.5837933669654,
+     "median": 2159.0527821003416,
+     "min": 0.004451887611368779,
+     "p10": 18.85094768737229,
+     "p90": 6303.500139934353,
      "samples": 431,
      "unit": "mD",
      "valid": 431
@@ -197,11 +197,11 @@
     },
     "SW": {
      "max": 1.0,
-     "mean": 0.1943260934473029,
-     "median": 0.10166526040937417,
-     "min": 0.045258488119832754,
-     "p10": 0.06875879346105702,
-     "p90": 0.5101850287548367,
+     "mean": 0.17787729160338944,
+     "median": 0.09,
+     "min": 0.04,
+     "p10": 0.06,
+     "p90": 0.43,
      "samples": 431,
      "unit": "v/v",
      "valid": 431
@@ -259,7 +259,8 @@
     "Held readings, one value repeated exactly over ten samples or more: NPHI 0.1 over 7844.5-7851.5 ft (16 samples), NPHI 0.12 over 7874.5-7881.5 ft (16 samples), NPHI 0.02 over 8004.5-8011.5 ft (16 samples), NPHI 0.16 over 7935-7941 ft (14 samples), RDEP 55 over 7822-7827.5 ft (13 samples) and 3 more. A tool that stopped reading, or a log padded to a depth, holds its last value while the other logs change; check these against the other logs before using them.",
     "Input curves PHIE_CC, PERM_CC are used as they stand by every step (SW, BVW, net pay, RQI): the well has no core porosity and no peer-well core to fit its own core model.",
     "Auto lithology resolved via multi_mineral_solver (100% of 410 samples): matrix_type=limestone",
-    "No clean porous rock reads as water at the Rw in use: over its clean porous rock (VCL < 0.3, porosity > 0.05, 387 samples) even the 5th percentile of the apparent water resistivity Rwa = Rt x phi^m / a is 32.25 times it (median 101.14), so Archie gives Sw below 0.18 at 95% of those samples. Rwa equals Rw in water-bearing rock, so either that rock holds hydrocarbon throughout, or the formation water is fresher than this Rw implies, or a and m do not fit the rock; the logs alone do not tell these apart. Check rw (or salinity_ppm) against a water sample or the water leg."
+    "No clean porous rock reads as water at the Rw in use: over its clean porous rock (VCL < 0.3, porosity > 0.05, 387 samples) even the 5th percentile of the apparent water resistivity Rwa = Rt x phi^m / a is 32.25 times it (median 101.14), so Archie gives Sw below 0.18 at 95% of those samples. Rwa equals Rw in water-bearing rock, so either that rock holds hydrocarbon throughout, or the formation water is fresher than this Rw implies, or a and m do not fit the rock; the logs alone do not tell these apart. Check rw (or salinity_ppm) against a water sample or the water leg.",
+    "Input saturation SW_INPUT is used as SW at 321 of 431 samples, as it stands; SW is computed at the other depths. rw, a, m and n do not act where the input curve is taken: use_input_saturation=False computes SW at every depth."
    ],
    "well": "HW-3"
   },
@@ -401,7 +402,7 @@
      "valid_fraction": 1.0
     },
     {
-     "description": "Water Saturation (archie)",
+     "description": "Water Saturation (SW_INPUT where given; archie elsewhere)",
      "mnemonic": "SW",
      "unit": "v/v",
      "valid_fraction": 1.0
@@ -509,12 +510,12 @@
  "curves": {
   "BVW": {
    "finite": 431,
-   "max": 0.052518732340785405,
-   "mean": 0.026615270416995178,
+   "max": 0.045000000000000005,
+   "mean": 0.023214102400930522,
    "min": 0.0,
-   "p10": 0.01560329910870506,
-   "p50": 0.026079132866403586,
-   "p90": 0.039114519836895345
+   "p10": 0.0144,
+   "p50": 0.02263005125899552,
+   "p90": 0.033600000000000005
   },
   "DTC": {
    "finite": 356,
@@ -527,12 +528,12 @@
   },
   "FZI": {
    "finite": 429,
-   "max": 3033.179273146615,
-   "mean": 42.19209302544271,
+   "max": 3108.5999999999995,
+   "mean": 46.45606914636089,
    "min": 0.04066542037709092,
    "p10": 0.2897448816543913,
    "p50": 0.54715830880753,
-   "p90": 11.43145555415892
+   "p90": 12.981401679693201
   },
   "GR": {
    "finite": 431,
@@ -591,11 +592,11 @@
   "PERM": {
    "finite": 431,
    "max": 10000.0,
-   "mean": 2115.162863273501,
-   "min": 0.002296113728555721,
-   "p10": 14.076316047165573,
-   "p50": 1669.800951089464,
-   "p90": 4896.209139517246
+   "mean": 2687.5837933669654,
+   "min": 0.004451887611368779,
+   "p10": 18.85094768737229,
+   "p50": 2159.0527821003416,
+   "p90": 6303.500139934353
   },
   "PERM_CC": {
    "finite": 355,
@@ -716,12 +717,12 @@
   },
   "RQI": {
    "finite": 429,
-   "max": 30.638174476228436,
-   "mean": 1.2407106211758656,
+   "max": 31.4,
+   "mean": 1.3598214557412749,
    "min": 0.008052690902377342,
    "p10": 0.0628,
    "p50": 0.18416575143060665,
-   "p90": 3.6053052132347387
+   "p90": 4.094134375903243
   },
   "RW": {
    "finite": 431,
@@ -744,20 +745,20 @@
   "SW": {
    "finite": 431,
    "max": 1.0,
-   "mean": 0.1943260934473029,
-   "min": 0.045258488119832754,
-   "p10": 0.06875879346105702,
-   "p50": 0.10166526040937417,
-   "p90": 0.5101850287548367
+   "mean": 0.17787729160338944,
+   "min": 0.04,
+   "p10": 0.06,
+   "p50": 0.09,
+   "p90": 0.43
   },
   "SWIRR_APP": {
    "finite": 431,
-   "max": 0.6865523466021709,
-   "mean": 0.1393716509566083,
-   "min": 0.07176233511045278,
-   "p10": 0.08644099456486355,
-   "p50": 0.10279469623929716,
-   "p90": 0.2176856548107826
+   "max": 0.6113510888043645,
+   "mean": 0.12410562862755341,
+   "min": 0.06390187423005197,
+   "p10": 0.0769727121407444,
+   "p50": 0.09153511714034467,
+   "p90": 0.19384153698447523
   },
   "SW_INPUT": {
    "finite": 321,
@@ -771,11 +772,11 @@
   "SXO": {
    "finite": 431,
    "max": 1.0,
-   "mean": 0.6691223415701788,
-   "min": 0.538443338592743,
-   "p10": 0.5854174308834843,
-   "p50": 0.6330449016766337,
-   "p90": 0.8740686464901303
+   "mean": 0.6525409893693035,
+   "min": 0.5253055608807534,
+   "p10": 0.5696790520283511,
+   "p50": 0.6178008505674119,
+   "p90": 0.8446828782648351
   },
   "TEMP": {
    "finite": 431,

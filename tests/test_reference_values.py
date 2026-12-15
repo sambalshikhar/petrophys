@@ -110,12 +110,12 @@ class CostaProfileTests(unittest.TestCase):
             self.assertTrue(any(note.startswith("RW: LAS metadata; measured RW=0.0682 ohm.m at 68 F") for note in notes))
             self.assertTrue(any(note.startswith("Mineral volumes (VCALC, VDOLO): calcite and dolomite from") for note in notes))
             self.assertFalse(any("costa_params" in note for note in notes))
-            # SW is computed at every depth, beside the dataset's own saturation.
-            statistics = analysis["statistics"]
-            self.assertIn("SW_INPUT_overall", statistics)
+            # SW is the file's input saturation where it has values, as the regular workflow keeps it.
             self.assertIn("SW_INPUT", analysis["input_logs_present"])
-            self.assertNotEqual(statistics["SW_overall"]["arithmetic_mean"],
-                                statistics["SW_INPUT_overall"]["arithmetic_mean"])
+            self.assertTrue(any(note.startswith("SW: input curve SW_INPUT as given at 321/431 samples; computed elsewhere")
+                                for note in notes))
+            self.assertEqual(analysis["statistics"]["SW_overall"]["minimum"],
+                             analysis["statistics"]["SW_INPUT_overall"]["minimum"])
 
 
 if __name__ == "__main__":
