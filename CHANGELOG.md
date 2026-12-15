@@ -89,17 +89,18 @@ Release notes for Petrophys: what each version of the library does.
   or basement reservoir; the benchmark profiles keep it in.
   A run warns when the exclusion removes net pay. `Granite wash`, an arkosic clastic
   rock, is read as coarse clastic rock, not as granite.
-- Rw from the SP follows the chart procedure with equivalent resistivities
-  (Schlumberger charts SP-1 and SP-2 as fitted by Bateman and Konen, 1977;
-  `rw_from_ssp_bateman_konen`): Rmf at 75 degF gives Rmfe (0.85 Rmf above 0.1 ohm.m,
-  else (146 Rmf - 5) / (337 Rmf + 77)), `Rwe = Rmfe / 10^(-SSP / K)` with
-  `K = 61 + 0.133 T` at the median temperature of the clean water sands, and Rwe gives
-  Rw at 75 degF ((77 Rwe + 5) / (146 - 337 Rwe) to 0.12 ohm.m, else
-  10^(0.69 Rwe - 0.24) - 0.58). `pp.interpret` carries that water along the temperature
-  profile as one salinity (`salinity_ppm_estimated` of the rw step), and the salinity
-  chooses the shaly-sand equation as for the other Rw sources: on 15/9-14, 67,700 ppm
-  and Simandoux. `sp_rw_in_window` and `RwModule(method="sp")` use the same
-  procedure; the "geolink" profile keeps `Rw = Rmf / 10^(-SSP / K)` at each depth.
+- Rw from the SP in `pp.interpret` is one water: the median salinity that
+  `Rw = Rmf / 10^(-SSP / K)` gives over the clean water sands, carried along the
+  temperature profile (`salinity_ppm_estimated` of the rw step). That salinity chooses
+  the shaly-sand equation as for the other Rw sources: on 15/9-14, about 66,000 ppm
+  and Simandoux. The "geolink" profile keeps the value of each depth.
+- `rw_from_ssp_bateman_konen` gives Rw from the SSP by the chart procedure with
+  equivalent resistivities (Schlumberger charts SP-1 and SP-2 as fitted by Bateman and
+  Konen, 1977): Rmf at 75 degF gives Rmfe (0.85 Rmf above 0.1 ohm.m, else
+  (146 Rmf - 5) / (337 Rmf + 77)), `Rwe = Rmfe / 10^(-SSP / K)`, and Rwe gives Rw at
+  75 degF ((77 Rwe + 5) / (146 - 337 Rwe) to 0.12 ohm.m, else
+  10^(0.69 Rwe - 0.24) - 0.58). The interpretation and the other SP tools take Rmf and
+  Rw themselves as the equivalent resistivities.
 - A header RMF without a measurement temperature (RMFT) is taken at 75 degF with a
   warning; where the header also gives filtrate chlorides, the warning states the Rmf
   they give and the temperature at which the two agree (30/6-5: 0.08 ohm.m against

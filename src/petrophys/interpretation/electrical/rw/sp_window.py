@@ -1,12 +1,12 @@
 """SP-derived Rw over a chosen depth window, quoted at a stated temperature.
 
-The static SP relation ``SSP = -K log10(Rmfe / Rwe)`` with
+The static SP relation ``SSP = -K log10(Rmf / Rw)`` with
 ``K = 61 + 0.133 T`` (T in degF) gives Rw from the SP deflection between a
-clean water-bearing sand and the shale next to it; Rmfe and Rwe are the
-equivalent resistivities of the two waters, converted from Rmf and to Rw as
-Bateman and Konen (1977) fitted the Schlumberger charts
-(:func:`~petrophys.interpretation.electrical.rw.sp_rw.rw_from_ssp_bateman_konen`).
-Two practical traps make a window function worth having:
+clean water-bearing sand and the shale next to it. Rmf and Rw stand here for
+the equivalent resistivities of the two waters;
+:func:`~petrophys.interpretation.electrical.rw.sp_rw.rw_from_ssp_bateman_konen`
+applies the chart conversions between them. Two practical traps make a window
+function worth having:
 
 - **Baseline drift.** The SP shale baseline wanders by tens of mV down a
   well. Baselines picked over the whole log mostly measure that drift, not

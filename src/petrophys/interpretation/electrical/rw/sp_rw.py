@@ -116,6 +116,10 @@ def rw_from_ssp_bateman_konen(
     """
     Rw from the static SP by the chart procedure, with equivalent resistivities.
 
+    :func:`petrophys.interpret`, :func:`rw_from_sp` and ``sp_rw_in_window``
+    take Rmf and Rw themselves as the equivalent resistivities; this function
+    applies the chart conversions for a caller who wants them.
+
     The SP responds to the activities of the two waters, not their
     resistivities: ``SSP = -K log10(Rmfe / Rwe)`` with ``K = 61 + 0.133 T``
     (T in degF) relates the *equivalent* resistivities (Schlumberger chart
@@ -200,8 +204,7 @@ def rw_from_sp(
 
     Rmf and Rw stand directly for the equivalent resistivities Rmfe and Rwe
     of the textbook relation; no Rweq-to-Rw chart conversion is applied.
-    :func:`rw_from_ssp_bateman_konen` applies those conversions, and is what
-    :func:`petrophys.interpret` uses.
+    :func:`rw_from_ssp_bateman_konen` applies those conversions.
 
     Parameters
     ----------

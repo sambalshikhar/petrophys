@@ -8268,48 +8268,10 @@ class DynamicWorkflow:
                                 decisions.append(f"SPshale = sp_min = {sp_shale:g} mV (user)")
 
                         sp_parameters: Dict[str, Any] = {}
-                        if self._historical:
-                            rw_curve = rw_from_sp(sp_clean, sp_shale, rmf_curve, temp_profile)
-                            decisions.append(
-                                f"Rw via SP clean-water method with SPclean={sp_clean:.2f} mV and SPshale={sp_shale:.2f} mV across the temperature profile"
-                            )
-                        else:
-                            # The chart procedure (Schlumberger SP-1 and SP-2; Bateman and
-                            # Konen, 1977): the SSP relates the equivalent resistivities
-                            # Rmfe and Rwe at the temperature of the sand it was read in,
-                            # and the Rw it gives is one water, carried along the
-                            # temperature profile as one salinity.
-                            from petrophys.interpretation.electrical.rw.sp_rw import rw_from_ssp_bateman_konen
-
-                            sand = clean_mask if clean_mask is not None else np.ones(well.n_samples, dtype=bool)
-                            sand = sand & np.isfinite(sp_data) & np.isfinite(temp_profile) & np.isfinite(rmf_curve)
-                            if not np.any(sand):
-                                sand = np.isfinite(temp_profile) & np.isfinite(rmf_curve)
-                            sand_temp = float(np.nanmedian(temp_profile[sand]))
-                            rmf_75 = float(np.nanmedian(rmf_curve[sand] * (temp_profile[sand] + 6.77) / 81.77))
-                            ssp = float(sp_clean - sp_shale)
-                            rw_sand = float(rw_from_ssp_bateman_konen(ssp, rmf_75, 75.0, sand_temp))
-                            salinity_sp = float(salinity_from_rw(rw_sand, sand_temp)) if np.isfinite(rw_sand) else float("nan")
-                            if np.isfinite(salinity_sp):
-                                rw_curve = np.asarray(rw_from_salinity(salinity_sp, temp_profile), dtype=float)
-                            else:
-                                rw_curve = np.full(well.n_samples, rw_sand, dtype=float)
-                            sp_parameters = {
-                                "rmf_at_75f": rmf_75,
-                                "sand_temp_f": sand_temp,
-                                "rw_at_sand_temp": rw_sand,
-                                "salinity_ppm_estimated": salinity_sp if np.isfinite(salinity_sp) else None,
-                            }
-                            decisions.append(
-                                f"Rw via SP clean-water method with SPclean={sp_clean:.2f} mV and SPshale={sp_shale:.2f} mV: "
-                                f"SSP {ssp:.1f} mV, Rmf {rmf_75:.4f} ohm.m at 75F, K = 61 + 0.133 T at the sands' median "
-                                f"{sand_temp:.0f}F; equivalent resistivities Rmfe and Rwe by Bateman and Konen (1977) -> "
-                                f"Rw {rw_sand:.4f} ohm.m at {sand_temp:.0f}F"
-                            )
-                            if np.isfinite(salinity_sp):
-                                decisions.append(
-                                    f"That water, {salinity_sp:,.0f} ppm NaCl, carried along the temperature profile"
-                                )
+                        rw_curve = rw_from_sp(sp_clean, sp_shale, rmf_curve, temp_profile)
+                        decisions.append(
+                            f"Rw via SP clean-water method with SPclean={sp_clean:.2f} mV and SPshale={sp_shale:.2f} mV across the temperature profile"
+                        )
                         finite_rw = np.asarray(rw_curve, dtype=float)
                         finite_rw = finite_rw[np.isfinite(finite_rw)]
                         # rw_from_ssp returns the unclipped value: half or more
@@ -8326,6 +8288,25 @@ class DynamicWorkflow:
                             self._warn_assumed(message)
                             decisions.append(message)
                             raise _SpRwRejected()
+                        if not self._historical:
+                            # One water for the well, as for the other Rw sources: the
+                            # median salinity the SP gives in the clean water sands its
+                            # line is read in, carried along the temperature profile.
+                            # That salinity also chooses the shaly-sand equation.
+                            sand = clean_mask if clean_mask is not None else np.ones(well.n_samples, dtype=bool)
+                            sand = sand & np.isfinite(sp_data)
+                            with np.errstate(invalid="ignore"):
+                                by_depth = np.asarray(salinity_from_rw(rw_curve, temp_profile), dtype=float)
+                            if not np.any(sand & np.isfinite(by_depth)):
+                                sand = np.isfinite(by_depth)
+                            if np.any(sand & np.isfinite(by_depth)):
+                                salinity_sp = float(np.nanmedian(by_depth[sand]))
+                                rw_curve = np.asarray(rw_from_salinity(salinity_sp, temp_profile), dtype=float)
+                                sp_parameters = {"salinity_ppm_estimated": salinity_sp}
+                                decisions.append(
+                                    f"That water, {salinity_sp:,.0f} ppm NaCl (the median over the clean water "
+                                    "sands), carried along the temperature profile"
+                                )
                         self._warn_assumed(
                             "Rw was estimated from the SP; set rw or salinity_ppm for a measured value."
                         )
@@ -8338,7 +8319,7 @@ class DynamicWorkflow:
                                 "sp_clean_mv": float(sp_clean),
                                 "sp_shale_mv": float(sp_shale),
                                 "ssp_mv": float(sp_clean - sp_shale),
-                                **{key: value for key, value in sp_parameters.items() if value is not None},
+                                **sp_parameters,
                                 "source_priority": "rmf -> SP",
                             },
                             ["SP"],
