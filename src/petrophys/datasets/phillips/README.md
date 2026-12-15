@@ -79,7 +79,8 @@ The Arab D table is the calibration set of Clerke, E.A., Mueller, H.W.,
 Phillips, E.C., Eyvazzadeh, R.Y., Jones, D.H., Ramamoorthy, R. and Srivastava,
 A. (2008), Application of Thomeer Hyperbolas to decode the pore systems, facies
 and reservoir properties of the Upper Jurassic Arab D Limestone, Ghawar field,
-Saudi Arabia: A "Rosetta Stone" approach, *GeoArabia* 13(4), 113-160. Its
+Saudi Arabia: A "Rosetta Stone" approach, *GeoArabia* 13(4), 113-160. It is
+redistributed with Petrophys by permission; cite the paper when you use it. Its
 `Mode` column equals ``107 / Pd1 * exp(-1.15 * G1)`` microns. The index
 columns (`Winland_r35`, `RQI`, `FZI`, `Michel`, `Pittman`, `Phillips` and their
 logarithms, prefixed `l`) are computed from porosity and permeability in the

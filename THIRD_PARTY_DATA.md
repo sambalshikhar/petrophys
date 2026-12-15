@@ -65,8 +65,8 @@ Seven data files are copied without content changes from E. Craig Phillips
   and Srivastava, A. (2008), Application of Thomeer Hyperbolas to decode the pore
   systems, facies and reservoir properties of the Upper Jurassic Arab D
   Limestone, Ghawar field, Saudi Arabia: A "Rosetta Stone" approach, *GeoArabia*
-  13(4), 113-160. The repository's MIT notice is the only terms stated upstream;
-  terms of the underlying core measurements are not stated there.
+  13(4), 113-160. The repository publishes the table under its MIT notice, and
+  Petrophys redistributes it with permission.
 
 Each source repository publishes an MIT notice. Copies of the original notices
 (copyright 2021 and 2022) are included as `LICENSE-Craig-2021.txt` and
