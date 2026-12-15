@@ -491,13 +491,18 @@ def eaton_from_well(
         The normal trend; its ``kind`` decides sonic or resistivity, its
         mudline is on this well's TVD.
     curve : str, optional
-        Log to use; ``DTC``/``DT`` or ``RDEP``/``RT`` by default.
+        Log to use, by the well's name or a standard name; by default the
+        well's compressional sonic or deep resistivity as the library reads
+        curve names. Its values are taken as stored: Eaton's method uses
+        the ratio of the trend to the log, so fit ``nct`` on this curve.
     tvd_curve, vertical
         TVD below the log depth reference (``TVD`` when present), or declare
         the well vertical.
     density_curve : str
-        Bulk density curve (g/cc) the overburden is integrated from;
-        default ``RHOB``.
+        Bulk density curve the overburden is integrated from, by the well's
+        name or a standard name; default ``RHOB`` (``RHOZ``, ``DEN`` and the
+        other density names are found by it). It is converted to g/cm3 by
+        its unit label (kg/m3).
     water_depth : float
         Sea depth at the well (0 onshore), in the well's depth unit.
     air_gap : float, optional
@@ -567,16 +572,28 @@ def eaton_from_well(
                 ground = ground / 0.3048 if (gl_unit, unit) == ("m", "ft") else ground * 0.3048
             air_gap = elevation - ground
             notes.append(f"Depth reference {air_gap:g} {unit} above ground (EKB - EGL), onshore")
-    if curve is None:
-        names = ("DTC", "DT", "DTCO") if nct.kind == "sonic" else ("RDEP", "RT", "ILD", "LLD")
-        curve = next((n for n in names if well.get(n) is not None), None)
-        if curve is None:
-            raise ValueError(Advice(f"No {nct.kind} curve among {names}; pass curve=", ('curve',)))
+    from petrophys._internal.curve_lookup import find_well_curve, standard_curve_values
+
+    standard = "DTC" if nct.kind == "sonic" else "RDEP"
+    found = find_well_curve(well, standard if curve is None else curve)
+    if found is None:
+        raise ValueError(Advice(
+            f"The well has no {nct.kind} curve ({standard} or a name read as it); pass curve="
+            if curve is None else f"The well has no curve {curve!r}", ('curve',)))
+    curve = found
+    # Read as stored: the method takes the ratio of the trend to this log.
     observed = np.asarray(well.get(curve).data, dtype=float)
-    density = well.get(density_curve)
-    if density is None:
+    density_name = find_well_curve(well, density_curve)
+    if density_name is None:
         raise ValueError(f"No density curve {density_curve!r} for the overburden")
-    rhob = np.asarray(density.data, dtype=float)
+    rhob = standard_curve_values(well, density_name, "RHOB")
+    with np.errstate(invalid="ignore"):
+        typical = float(np.nanmedian(rhob)) if np.isfinite(rhob).any() else float("nan")
+    if np.isfinite(typical) and not 1.0 <= typical <= 3.5:
+        raise ValueError(
+            f"{density_name} has a median of {typical:g} under the unit {str(well.get(density_name).unit or '')!r}: "
+            "not a bulk density in g/cm3. Correct the unit label or pass density_curve="
+        )
     has_tvd = np.isfinite(tvd)
     s = np.full(tvd.shape, np.nan)
     s[has_tvd] = overburden_pressure(

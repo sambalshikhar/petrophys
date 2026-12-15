@@ -227,7 +227,7 @@ Settings outside their physical range are refused: temperatures below absolute z
 `rw_meas_temp` given without `rw` is the measurement temperature of the header RW, replacing its RWT.
 A measured `TEMP` log with at least half of its samples finite is the temperature source, with the modelled gradient filling its gaps; a sparser log is kept as `TEMP_LOG` and the modelled profile is used. With `bht` or `surface_temp` set, the modelled profile is used and the log is kept as `TEMP_LOG`.
 Set `rho_ma`, `dt_ma` or `nphi_ma` and it holds at every depth, also where a lithology log would give each group its own matrix value.
-The SP-derived Rw uses `sp_max` and `sp_min` as its clean-sand and shale lines when they are set.
+The SP-derived Rw uses `sp_max` and `sp_min` as its clean-sand and shale lines when they are set. It follows the chart procedure with equivalent resistivities (Rmfe, Rwe; Bateman and Konen, 1977) and gives one water salinity, which also chooses the shaly-sand equation.
 With `apply_hc_correction=True`, the porosity step reads the hydrocarbon-corrected `NPHI_HC` and `RHOB_HC`. The correction scales with the flushed zone's hydrocarbon (1 - SXO) and runs before the saturation step, so it needs an input SXO curve; without one it is skipped with a warning.
 
 With `depth_check=True`, the porosity step first matches density, neutron and sonic to each other with `depth_match` and warns when one of them lines up with the others only after a depth shift; the curves stay as recorded (see {ref}`analysis-off-depth`).

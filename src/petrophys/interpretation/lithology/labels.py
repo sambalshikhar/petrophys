@@ -17,6 +17,9 @@ ROCK_TERMS = {
     "quartzite": "sandstone", "clastic": "sandstone", "clastics": "sandstone",
     "arkose": "clastic_coarse", "conglomerate": "clastic_coarse", "cgl": "clastic_coarse",
     "breccia": "clastic_coarse", "gravel": "clastic_coarse",
+    # A wash is the detritus shed from an uplift: "granite wash" is arkosic sand
+    # and conglomerate, a clastic reservoir, not granite.
+    "wash": "clastic_coarse",
     # Silt
     "siltstone": "silt", "silt": "silt", "sltst": "silt", "slst": "silt",
     # Shales and mudrocks

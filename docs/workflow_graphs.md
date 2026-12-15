@@ -336,7 +336,7 @@ flowchart TB
     r2 -.->|"no"| r3{"salinity_ppm?"}:::dec
     r3 -.->|"yes"| salt["Bateman-Konen<br/>at each depth's T"]:::calc
     r3 -.->|"no"| r4{"Water-based mud<br/>and an RMF curve?"}:::dec
-    r4 -.->|"yes, SP and no<br/>clay or KCl in mud"| sp["SSP in clean water sand<br/>Rw = Rmf / 10^(-SSP/K)<br/>K = 61 + 0.133 T"]:::calc
+    r4 -.->|"yes, SP and no<br/>clay or KCl in mud"| sp["SSP in clean water sand<br/>Rwe = Rmfe / 10^(-SSP/K)<br/>K = 61 + 0.133 T<br/>Rmfe, Rw: Bateman-Konen"]:::calc
     sp -.->|"half or more outside<br/>0.01 to 10 ohm.m"| rxo
     r4 -.->|"yes, no SP"| rxo["Rw = Rmf x Rt / Rxo<br/>in clean water sand"]:::calc
     r4 -.->|"no"| rwa
@@ -355,8 +355,12 @@ flowchart TB
 ```
 
 A given Rw without a temperature is taken at the median formation temperature,
-with a warning. The salinity of the Rw used also chooses the shaly-sand
-saturation equation.
+with a warning. The SP relation holds between the equivalent resistivities
+Rmfe and Rwe of the two waters (Schlumberger charts SP-1 and SP-2): Rmf is
+converted to Rmfe and Rwe to Rw at 75 degF with the fits of Bateman and Konen
+(1977), at the median temperature of the clean water sands the SP line is
+read in, and the Rw becomes one salinity. The salinity of the Rw used also
+chooses the shaly-sand saturation equation.
 
 ## Water saturation
 

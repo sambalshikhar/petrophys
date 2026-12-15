@@ -1059,7 +1059,7 @@ class Workflow:
     >>> wf = Workflow("Brent Group quick look", [
     ...     steps.clay_volume(method="gr", gr_clean=20, gr_shale=110),
     ...     steps.porosity(method="density", matrix_density=2.65),
-    ...     steps.formation_water(rw=0.07, rw_temp_f=230),
+    ...     steps.formation_water(rw=0.07, rw_meas_temp=230),
     ...     steps.saturation(model="archie", a=1, m=2, n=2),
     ...     steps.net_pay(vcl_cutoff=0.35, phie_cutoff=0.10, sw_cutoff=0.60),
     ... ])
@@ -1284,9 +1284,9 @@ class Workflow:
         --------
         >>> import petrophys as pp
         >>> from petrophys.workflow import Workflow, steps
-        >>> wf = Workflow("demo", [steps.formation_water(rw=0.07, rw_temp_f=230)])
+        >>> wf = Workflow("demo", [steps.formation_water(rw=0.07, rw_meas_temp=230)])
         >>> wf.describe().loc[1, "Parameters"]
-        'rw=0.07, rw_temp_f=230'
+        'rw=0.07, rw_meas_temp=230'
         """
         import pandas as pd
 
@@ -1414,7 +1414,7 @@ class Workflow:
         >>> wf = Workflow("demo", [
         ...     steps.clay_volume(),
         ...     steps.porosity(),
-        ...     steps.formation_water(rw=0.07, rw_temp_f=230),
+        ...     steps.formation_water(rw=0.07, rw_meas_temp=230),
         ...     steps.saturation(model="archie"),
         ... ])
         >>> well = pp.read(pp.sample("30_6-5"))

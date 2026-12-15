@@ -30,6 +30,7 @@ result id that later calls take as an input.
 
 from __future__ import annotations
 
+import os
 import ast
 import collections.abc
 import copy
@@ -951,18 +952,39 @@ class LibraryFunctions:
             return self.session.resolve_path(text, must_exist=False)
 
     def _guard(self, text: str) -> None:
-        """Refuse text that names an existing file or folder outside the allowed folders."""
+        """Refuse text that names a file or folder outside the allowed folders.
+
+        Refused: a network (UNC) path under no allowed folder, judged by its
+        text alone; a path with a ``..`` step that leaves the allowed folders,
+        whether or not it exists (a file pattern such as ``../x/*.las`` names
+        no existing path); and any other existing path outside them.
+        """
         if not _PATHISH.search(text):
             return
+        refusal = FunctionCallError(
+            f"{text!r} is outside the folders this server may access ({self.session.describe_roots()})."
+        )
         candidate = Path(text).expanduser()
+        if self.session._network_path_outside(candidate):
+            raise refusal
+        if ".." in candidate.parts:
+            # The part before any wildcard, taken from the first allowed folder when relative.
+            fixed = []
+            for part in candidate.parts:
+                if any(mark in part for mark in "*?["):
+                    break
+                fixed.append(part)
+            base = Path(*fixed) if fixed else Path(".")
+            if not base.is_absolute():
+                base = self.session.roots[0] / base
+            if not self.session.is_allowed(Path(os.path.normpath(str(base)))):
+                raise refusal
         try:
             exists = candidate.exists()
         except (OSError, ValueError):
             return
         if exists and not self.session.is_allowed(candidate):
-            raise FunctionCallError(
-                f"{text!r} is outside the folders this server may access ({self.session.describe_roots()})."
-            )
+            raise refusal
 
     # -- running ----------------------------------------------------------------
     @staticmethod

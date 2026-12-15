@@ -222,7 +222,10 @@ print(f"A {a:.3f}, B {b:.3f} (ft/s, psi), velocity misfit {misfit:.0f} ft/s; "
 ```
 
 The unloading curve, for shale whose effective stress has been reduced
-after compaction, takes `v_max_ft_s=` and `u=`.
+after compaction, takes `v_max_ft_s=`, `u=` and `unloading=`, a mask of the
+samples inside the velocity reversal (`unloading=tvd > 3200`): the curve
+applies below the depth where the velocity reached `v_max_ft_s`, and the
+slower, less compacted shale above it stays on the loading curve (Bowers, 1995).
 
 **Fracture pressure.** ``P_frac = K * (S - Pp) + Pp`` with the effective
 stress ratio ``K``: from Poisson's ratio as ``v / (1 - v)`` (Eaton, 1969),

@@ -247,6 +247,20 @@ class PorePressure(unittest.TestCase):
         self.assertAlmostEqual(float(pressure), 8000.0 - float(loading), places=6)
         with self.assertRaises(ValueError):
             bowers_effective_stress(100.0, a=4.4567, b=0.8168, u=3.13)   # the onset velocity is missing
+        # A normally compacted profile on the loading curve: hydrostatic at every depth. The unloading curve
+        # applies inside the reversal only, so the slower shale above the onset keeps its loading-curve pressure.
+        depth = np.linspace(2000.0, 12000.0, 11)                                # ft; overburden 1 psi/ft
+        velocity = 5000.0 + 4.4567 * (depth * 0.535) ** 0.8168
+        below = depth > depth[7]
+        pressure = bowers_pore_pressure(depth, 1.0e6 / velocity, v_max_ft_s=velocity[7], u=3.13, unloading=below, **kwargs)
+        np.testing.assert_allclose(pressure / depth, 0.465, rtol=1e-9)
+        reversal = velocity.copy()
+        reversal[8:] = velocity[7] - 800.0                                      # the velocity drops below the onset
+        pressure = bowers_pore_pressure(depth, 1.0e6 / reversal, v_max_ft_s=velocity[7], u=3.13, unloading=below, **kwargs)
+        np.testing.assert_allclose(pressure[:8] / depth[:8], 0.465, rtol=1e-9)
+        self.assertTrue((pressure[8:] / depth[8:] > 0.6).all())
+        with self.assertRaisesRegex(ValueError, "velocity reversal"):
+            bowers_pore_pressure(depth, 1.0e6 / reversal, v_max_ft_s=velocity[7], u=3.13, **kwargs)   # which samples?
 
     def test_fracture_pressure(self):
         self.assertAlmostEqual(stress_ratio_from_poisson(0.25), 1.0 / 3.0)
@@ -299,12 +313,59 @@ class Reflectivity(unittest.TestCase):
         # The two-way time equals twice the integrated sonic over the interval.
         valid = np.isfinite(well["DTC"].data) & np.isfinite(well["RHOB"].data) & np.isfinite(well["DTS"].data)
         depth, slowness = well.depth[valid], well["DTC"].data[valid]
-        expected = 2.0 * np.trapezoid(slowness * 1.0e-6 / 0.3048, depth)
+        seconds_per_m = slowness * 1.0e-6 / 0.3048
+        expected = 2.0 * float(np.sum(0.5 * (seconds_per_m[1:] + seconds_per_m[:-1]) * np.diff(depth)))
         self.assertAlmostEqual(float(np.nanmax(synthetic.time_at_depth)), expected, delta=0.01 * expected)
         self.assertTrue(np.all(np.abs(synthetic.reflectivity) < 1.0))
         self.assertTrue(np.all(np.diff(synthetic.depth_at_time) > 0))
         with self.assertRaises(ValueError):
             synthetic_from_well(pp.read(pp.sample("marcellus")), angles=(0, 20), density_curve="RHOZ")
+        # An interval shorter in two-way time than the wavelet (51 samples at 30 Hz): one trace sample per
+        # time sample, equal to the whole-well trace there away from the window's ends, and the plot draws.
+        whole = synthetic_from_well(well, frequency_hz=30)
+        short = synthetic_from_well(well, top=2250, bottom=2400, frequency_hz=30)
+        self.assertLess(short.time.size, 51)
+        self.assertEqual(short.traces.shape, (short.time.size, 1))
+        self.assertEqual(short.reflectivity.shape, short.traces.shape)
+        short.plot().close()
+        self.assertEqual(whole.traces.shape, (whole.time.size, 1))
+        with self.assertRaisesRegex(ValueError, "dt_s"):
+            synthetic_from_well(well, dt_s=0.0)
+
+    def test_eaton_reads_density_by_name_and_unit(self):
+        from petrophys.interpretation.pore_pressure import eaton_from_well, fit_normal_compaction_trend
+
+        def pressure(change=None):
+            well = pp.read(pp.sample("35_11-10"))
+            if change:
+                change(well)
+            depth, dtc, gr = (np.asarray(v, dtype=float) for v in (well.depth, well["DTC"].data, well["GR"].data))
+            shale = (gr > 90) & np.isfinite(dtc)
+            trend = fit_normal_compaction_trend(depth, dtc, kind="sonic", mask=shale, mudline=380)
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                return eaton_from_well(well, trend, vertical=True, water_depth=355, air_gap=25,
+                                       density_above_log=1.95, shale=shale).pore_pressure
+
+        def in_kg_m3(well):
+            curve = well["RHOB"]
+            curve._data = np.asarray(curve.data, dtype=float) * 1000.0
+            curve.unit = "kg/m3"
+
+        def as_rhoz(well):
+            curve = well["RHOB"]
+            well.add_curve("RHOZ", np.asarray(curve.data, dtype=float), curve.unit)
+            well.remove_curve("RHOB")
+
+        def mislabelled(well):
+            curve = well["RHOB"]
+            curve._data = np.asarray(curve.data, dtype=float) * 1000.0      # kg/m3 values under the g/cm3 label
+
+        reference = pressure()
+        np.testing.assert_allclose(pressure(in_kg_m3), reference, equal_nan=True)
+        np.testing.assert_allclose(pressure(as_rhoz), reference, equal_nan=True)
+        with self.assertRaisesRegex(ValueError, "not a bulk density"):
+            pressure(mislabelled)
 
 
 class MercuryInjection(unittest.TestCase):

@@ -383,6 +383,10 @@ def synthetic_from_well(
     slowness = filled(dtc)                                  # us/ft
     density = filled(rhob)
     shear = filled(dts) if (dts is not None and need_shear) else None
+    if not np.isfinite(dt_s) or dt_s <= 0:
+        raise ValueError(f"dt_s is the time sample in seconds and must be above 0; got {dt_s!r}")
+    if np.any(np.diff(z) <= 0):
+        raise ValueError("The depth must increase down the well for the depth-to-time conversion; sort the well by depth")
     # Two-way time of each depth sample: 2 * integral of slowness over depth.
     seconds_per_m = slowness * 1.0e-6 / 0.3048
     dz = np.diff(z) * to_m
@@ -419,7 +423,13 @@ def synthetic_from_well(
         # Interface i lies between time samples i and i + 1.
         reflectivity[1:, column] = np.where(np.isfinite(coefficient), coefficient, 0.0)
     _, wavelet = ricker_wavelet(frequency_hz, dt_s=dt_s)
-    traces = np.column_stack([np.convolve(reflectivity[:, c], wavelet, mode="same") for c in range(theta.size)])
+    # The zero-phase wavelet is centred on each reflection coefficient: the
+    # full convolution less half a wavelet at each end, one sample per time
+    # sample whether the interval is longer or shorter than the wavelet.
+    half = (wavelet.size - 1) // 2
+    traces = np.column_stack(
+        [np.convolve(reflectivity[:, c], wavelet, mode="full")[half:half + n] for c in range(theta.size)]
+    )
     return SyntheticSeismogram(
         time=time, angles=theta, traces=traces, reflectivity=reflectivity,
         depth_at_time=np.interp(time, twt, z),

@@ -74,6 +74,49 @@ class McpServerTests(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue(reply.is_error)
                 self.assertTrue(reply.content[0].text.strip())
 
+    async def test_settings_cannot_read_or_write_outside_the_folder(self):
+        """interpret_well takes settings only: the arguments of pp.interpret that open files are refused."""
+        await self.call("load_sample_well", name="30_6-5")
+        with tempfile.TemporaryDirectory() as elsewhere:
+            victim = Path(elsewhere) / "victim.txt"
+            victim.write_text("ORIGINAL", encoding="utf-8")
+            tops = Path(elsewhere) / "tops.csv"
+            tops.write_text("formation_name,top_depth,bottom_depth\nOUTSIDE,2500,2600\n", encoding="utf-8")
+            base = {"rw": 0.07, "rw_meas_temp": "230 degF", "skip_steps": ["permeability"]}
+            for name, value in [("output", str(victim)), ("formations", str(tops)), ("lithology", str(tops)),
+                                ("curve_aliases", str(victim)), ("config", {"lithology_csv": str(tops)}),
+                                ("lithology_csv", str(tops)), ("lithology_intervals", str(tops))]:
+                for tool, target in (("interpret_well", {"well_id": "30_6-5"}), ("interpret_wells", {"wells": ["30_6-5"]})):
+                    with self.subTest(setting=name, tool=tool):
+                        reply = await self.call(tool, **target, settings={**base, name: value})
+                        text = " ".join(item.text for item in reply.content if getattr(item, "text", None))
+                        self.assertTrue(reply.is_error or "OUTSIDE" not in text, text[:200])
+                        if tool == "interpret_well":
+                            self.assertTrue(reply.is_error, text[:200])
+                            self.assertRegex(text, "not an interpretation setting|outside the folders")
+            self.assertEqual(victim.read_text(encoding="utf-8"), "ORIGINAL")
+            self.assertEqual(sorted(item.name for item in Path(elsewhere).iterdir()), ["tops.csv", "victim.txt"])
+        accepted = await self.call("interpret_well", well_id="30_6-5", settings={**base, "lithology_domain": "clastic"})
+        self.assertFalse(accepted.is_error, accepted.content)
+
+    async def test_patterns_and_network_paths_outside_the_folder(self):
+        from petrophys.mcp.session import Session, SessionError
+
+        (Path(self.folder.name) / "plots").mkdir()
+        for pattern in ("../*.las", "../other/sec*.las"):
+            with self.subTest(pattern=pattern):
+                reply = await self.call("call_function", name="export_plots",
+                                        arguments={"input_dir": ".", "output_dir": "plots", "pattern": pattern})
+                self.assertTrue(reply.is_error)
+                self.assertIn("outside the folders", reply.content[0].text)
+        # A network path is refused by its text, before anything is opened.
+        session = Session(roots=[Path(self.folder.name)])
+        for text in ("//fileserver.invalid/share/well.las", "\\\\fileserver.invalid\\share\\well.las"):
+            with self.subTest(path=text):
+                self.assertFalse(session.is_allowed(text))
+                with self.assertRaisesRegex(SessionError, "outside the folders"):
+                    session.resolve_path(text)
+
 
 if __name__ == "__main__":
     unittest.main()

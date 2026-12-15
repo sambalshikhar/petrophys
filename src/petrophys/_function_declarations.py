@@ -1067,6 +1067,13 @@ DECLARATIONS: Dict[str, FunctionDeclaration] = {
         temperature=curve("TEMP"),
         temp_unit=choice("F", "C", "K"),
     ),
+    "petrophys.interpretation.electrical.rw.sp_rw.rw_from_ssp_bateman_konen": fn(
+        ssp=curve(unit="mV"),
+        rmf=curve("RMF"),
+        rmf_temperature=curve("TEMP"),
+        formation_temperature=curve("TEMP"),
+        temp_unit=choice("F", "C", "K"),
+    ),
     "petrophys.interpretation.electrical.rw.sp_window.sp_rw_in_window": fn(
         well=well(),
         rmf=value(unit="ohm.m"),
@@ -2784,6 +2791,7 @@ DECLARATIONS.update({
         v0_ft_s=value(unit="ft/s"),
         v_max_ft_s=value(unit="ft/s"),
         u=value(),
+        unloading=values(),
         pressure_unit=choice("bar", "psi", "kPa", "MPa"),
     ),
     "petrophys.interpretation.pore_pressure.bowers.bowers_pore_pressure": fn(
@@ -2794,6 +2802,7 @@ DECLARATIONS.update({
         v0_ft_s=value(unit="ft/s"),
         v_max_ft_s=value(unit="ft/s"),
         u=value(),
+        unloading=values(),
         pressure_unit=choice("bar", "psi", "kPa", "MPa"),
     ),
     "petrophys.interpretation.pore_pressure.bowers.fit_bowers": fn(

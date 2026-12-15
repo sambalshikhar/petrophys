@@ -354,15 +354,15 @@ EVAPORITE_LITHOLOGY_GROUPS = frozenset({
 #: or net pay. Coal logs a bulk density of 1.2-1.8 g/cm3 and a high
 #: resistivity (Asquith and Krygowski, 2004), so it passes the porosity and
 #: saturation cutoffs although it holds no movable hydrocarbon. The
-#: metamorphic and chert groups stay in: fractured basement and spiculite can
-#: be reservoirs.
+#: metamorphic and chert groups stay in.
 NON_RESERVOIR_LITHOLOGY_GROUPS = frozenset({"coal"})
 
-#: Igneous lithology groups (volcanic and intrusive rock, tuff). A "current"
-#: run leaves them out of net reservoir and net pay unless
-#: ``igneous_reservoir`` is set: outside a volcanic or basement play it is
-#: not reservoir rock, and its porosity is computed here on a sedimentary
-#: matrix, so a tuff of low gamma ray passes the clay and porosity cutoffs.
+#: Igneous lithology groups (volcanic and intrusive rock, tuff, and a table's
+#: "basement" or "granite"). A "current" run leaves them out of net reservoir
+#: and net pay unless ``igneous_reservoir`` is set: outside a volcanic or
+#: basement play it is not reservoir rock, and its porosity is computed here
+#: on a sedimentary matrix, so a tuff of low gamma ray passes the clay and
+#: porosity cutoffs. The run warns when the exclusion removes net pay.
 IGNEOUS_LITHOLOGY_GROUPS = frozenset({"igneous"})
 
 
@@ -3138,7 +3138,7 @@ def _account_step_curves(
 
 
 #: Warnings that count over the whole well, left out of a zone run's messages.
-_WHOLE_WELL_TALLIES = ("Bad hole removed",)
+_WHOLE_WELL_TALLIES = ("Bad hole removed", "Igneous rock removed")
 
 #: Clay-volume aliases the workflow writes next to their standard names.
 _CLAY_ALIASES = {"VCLAY": "VCL", "VCLGR": "VCL_GR", "VCLSP": "VCL_SP", "VCLND": "VCL_ND"}
@@ -7591,6 +7591,24 @@ class DynamicWorkflow:
             decisions.append(
                 f"Rmf from LAS metadata used assumed reference temperature {assumed_temp_f:.1f}F and was corrected along the temperature profile"
             )
+            if not self._reproducing_benchmark:
+                # A mud-filtrate resistivity means little without the temperature it was measured at.
+                message = (
+                    f"Header RMF {float(las_rmf):g} ohm.m has no measurement temperature (RMFT) and is taken at "
+                    f"{assumed_temp_f:.0f} degF; set rmf_meas_temp. It sets SXO, MHI and an Rw estimated from "
+                    "the SP or Rxo/Rt."
+                )
+                if self.config.rmf_chlorides_mg_l is not None:
+                    # The header's filtrate chlorides give a second Rmf to hold it against.
+                    by_chlorides = float(rw_from_salinity(
+                        chlorides_to_nacl_ppm(float(self.config.rmf_chlorides_mg_l)), assumed_temp_f))
+                    agree_at = by_chlorides / float(las_rmf) * (assumed_temp_f + 6.77) - 6.77
+                    message += (
+                        f" The filtrate chlorides ({float(self.config.rmf_chlorides_mg_l):g} mg/l) give "
+                        f"{by_chlorides:.3g} ohm.m at {assumed_temp_f:.0f} degF; the two agree at about "
+                        f"{agree_at:.0f} degF (Arps)."
+                    )
+                self._warn_assumed(message)
             return _finalize_rmf(
                 "las_metadata_assumed_reference_temperature",
                 result.rmf,
@@ -8249,10 +8267,49 @@ class DynamicWorkflow:
                                 sp_shale = float(self.config.sp_min)
                                 decisions.append(f"SPshale = sp_min = {sp_shale:g} mV (user)")
 
-                        rw_curve = rw_from_sp(sp_clean, sp_shale, rmf_curve, temp_profile)
-                        decisions.append(
-                            f"Rw via SP clean-water method with SPclean={sp_clean:.2f} mV and SPshale={sp_shale:.2f} mV across the temperature profile"
-                        )
+                        sp_parameters: Dict[str, Any] = {}
+                        if self._historical:
+                            rw_curve = rw_from_sp(sp_clean, sp_shale, rmf_curve, temp_profile)
+                            decisions.append(
+                                f"Rw via SP clean-water method with SPclean={sp_clean:.2f} mV and SPshale={sp_shale:.2f} mV across the temperature profile"
+                            )
+                        else:
+                            # The chart procedure (Schlumberger SP-1 and SP-2; Bateman and
+                            # Konen, 1977): the SSP relates the equivalent resistivities
+                            # Rmfe and Rwe at the temperature of the sand it was read in,
+                            # and the Rw it gives is one water, carried along the
+                            # temperature profile as one salinity.
+                            from petrophys.interpretation.electrical.rw.sp_rw import rw_from_ssp_bateman_konen
+
+                            sand = clean_mask if clean_mask is not None else np.ones(well.n_samples, dtype=bool)
+                            sand = sand & np.isfinite(sp_data) & np.isfinite(temp_profile) & np.isfinite(rmf_curve)
+                            if not np.any(sand):
+                                sand = np.isfinite(temp_profile) & np.isfinite(rmf_curve)
+                            sand_temp = float(np.nanmedian(temp_profile[sand]))
+                            rmf_75 = float(np.nanmedian(rmf_curve[sand] * (temp_profile[sand] + 6.77) / 81.77))
+                            ssp = float(sp_clean - sp_shale)
+                            rw_sand = float(rw_from_ssp_bateman_konen(ssp, rmf_75, 75.0, sand_temp))
+                            salinity_sp = float(salinity_from_rw(rw_sand, sand_temp)) if np.isfinite(rw_sand) else float("nan")
+                            if np.isfinite(salinity_sp):
+                                rw_curve = np.asarray(rw_from_salinity(salinity_sp, temp_profile), dtype=float)
+                            else:
+                                rw_curve = np.full(well.n_samples, rw_sand, dtype=float)
+                            sp_parameters = {
+                                "rmf_at_75f": rmf_75,
+                                "sand_temp_f": sand_temp,
+                                "rw_at_sand_temp": rw_sand,
+                                "salinity_ppm_estimated": salinity_sp if np.isfinite(salinity_sp) else None,
+                            }
+                            decisions.append(
+                                f"Rw via SP clean-water method with SPclean={sp_clean:.2f} mV and SPshale={sp_shale:.2f} mV: "
+                                f"SSP {ssp:.1f} mV, Rmf {rmf_75:.4f} ohm.m at 75F, K = 61 + 0.133 T at the sands' median "
+                                f"{sand_temp:.0f}F; equivalent resistivities Rmfe and Rwe by Bateman and Konen (1977) -> "
+                                f"Rw {rw_sand:.4f} ohm.m at {sand_temp:.0f}F"
+                            )
+                            if np.isfinite(salinity_sp):
+                                decisions.append(
+                                    f"That water, {salinity_sp:,.0f} ppm NaCl, carried along the temperature profile"
+                                )
                         finite_rw = np.asarray(rw_curve, dtype=float)
                         finite_rw = finite_rw[np.isfinite(finite_rw)]
                         # rw_from_ssp returns the unclipped value: half or more
@@ -8281,6 +8338,7 @@ class DynamicWorkflow:
                                 "sp_clean_mv": float(sp_clean),
                                 "sp_shale_mv": float(sp_shale),
                                 "ssp_mv": float(sp_clean - sp_shale),
+                                **{key: value for key, value in sp_parameters.items() if value is not None},
                                 "source_priority": "rmf -> SP",
                             },
                             ["SP"],
@@ -10820,6 +10878,14 @@ class DynamicWorkflow:
                     f"(BAD_HOLE at {bad_hole['samples']} of {well.n_samples} samples). Check the "
                     "flag against the caliper and DRHO; bad_hole={'drho': ..., 'cali': ...} sets "
                     "its thresholds and skip_steps=['bad_hole'] keeps the pay."
+                )
+            igneous = excluded.get("igneous")
+            if igneous and igneous["net_pay_removed"] > 0 and not self._reproducing_benchmark:
+                self._result.warnings.append(
+                    f"Igneous rock removed {igneous['net_pay_removed']:g} {unit} of net pay and "
+                    f"{igneous['net_reservoir_removed']:g} {unit} of net reservoir ({igneous['samples']} samples "
+                    "the lithology log or table calls igneous: volcanic or intrusive rock, tuff, basement). "
+                    "igneous_reservoir=True keeps it, for a volcanic or fractured-basement reservoir."
                 )
         trace.decisions.append(f"SEALFLAG: VCL >= 0.8 -> {n_seal} samples ({n_seal*step_len:.1f} {unit})")
         if well.get("CROSSOVER_FLAG") is not None:

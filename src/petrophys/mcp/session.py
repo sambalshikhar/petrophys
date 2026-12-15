@@ -138,18 +138,21 @@ class Session:
         if not text:
             raise SessionError("Give a file path, e.g. 'my_well.las'.")
         candidate = Path(text).expanduser()
+        outside = SessionError(
+            f"{text!r} is outside the folders this server may access "
+            f"({self.describe_roots()}). Use a path inside them (relative paths "
+            f"start in {self.root_labels[0]!r}); the user can add folders with "
+            f"--root <folder> or {ROOTS_ENV_VAR}."
+        )
+        if self._network_path_outside(candidate):
+            raise outside
         if not candidate.is_absolute():
             candidate = self._relative_candidate(candidate, must_exist)
         candidate = candidate.resolve()
         if not any(
             _is_within(candidate, root) for root in self._readable_roots(must_exist)
         ):
-            raise SessionError(
-                f"{text!r} is outside the folders this server may access "
-                f"({self.describe_roots()}). Use a path inside them (relative paths "
-                f"start in {self.root_labels[0]!r}); the user can add folders with "
-                f"--root <folder> or {ROOTS_ENV_VAR}."
-            )
+            raise outside
         if must_exist and not candidate.exists():
             raise SessionError(self._missing_file_message(text, candidate))
         return candidate
@@ -191,9 +194,30 @@ class Session:
         if reading:
             yield _samples_dir()
 
+    def _network_path_outside(self, candidate: Path) -> bool:
+        """Whether ``candidate`` is a network (UNC) path under no allowed folder, judged by its text alone.
+
+        Resolving a path or asking whether it exists opens it, and opening
+        ``//host/share/...`` makes this process contact ``host``; such a path
+        is refused before the file system is touched. A root that is itself
+        a network folder keeps its own paths.
+        """
+        text = str(candidate).replace("\\", "/")
+        if not text.startswith("//"):
+            return False
+        folded = os.path.normcase(os.path.normpath(str(candidate)))
+        for root in self.roots:
+            root_text = os.path.normcase(os.path.normpath(str(root)))
+            if folded == root_text or folded.startswith(root_text.rstrip("\\/") + os.sep):
+                return False
+        return True
+
     def is_allowed(self, path: Any, *, reading: bool = True) -> bool:
         """Whether ``path`` lies inside an allowed folder (or, when reading, the samples)."""
-        candidate = Path(str(path)).expanduser().resolve()
+        candidate = Path(str(path)).expanduser()
+        if self._network_path_outside(candidate):
+            return False
+        candidate = candidate.resolve()
         return any(_is_within(candidate, root) for root in self._readable_roots(reading))
 
     def describe_roots(self) -> str:

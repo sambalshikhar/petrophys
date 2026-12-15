@@ -10,7 +10,9 @@ from dataclasses import dataclass, field
 from enum import Enum
 import numpy as np
 
-from petrophys.interpretation.electrical.rw.sp_rw import sp_lines, rw_from_sp, rw_from_rxo_rt
+from petrophys.interpretation.electrical.rw.sp_rw import (
+    sp_lines, rw_from_sp, rw_from_rxo_rt, rw_from_ssp_bateman_konen,
+)
 from petrophys.interpretation.electrical.rw.salinity_rw import rw_from_salinity
 from petrophys._internal.analysis_helpers import get_curve_data_depthwise
 from petrophys._internal.benchmark import reproducing_benchmark
@@ -246,7 +248,6 @@ class RwModule:
                         _, sp_shale = sp_lines(sp_data)
 
                 ssp = sp_clean - sp_shale
-                rw = rw_from_sp(sp_clean, sp_shale, rmf, temperature)
                 # The median of per-sample Rw corresponds to the MEDIAN profile
                 # temperature, not the reference/BHT temperature; record that
                 # basis so downstream labels can state it (and Arps-shift it).
@@ -254,7 +255,15 @@ class RwModule:
                 eff_temp = (
                     float(np.nanmedian(temp_arr)) if temp_arr.ndim else float(temp_arr)
                 )
-                rw_sp = float(np.nanmedian(np.asarray(rw, dtype=float)))
+                if reproducing_benchmark():
+                    rw = rw_from_sp(sp_clean, sp_shale, rmf, temperature)
+                    rw_sp = float(np.nanmedian(np.asarray(rw, dtype=float)))
+                else:
+                    # The chart procedure with equivalent resistivities (Schlumberger
+                    # SP-1 and SP-2; Bateman and Konen, 1977), at the median temperature
+                    # the filtrate resistivity is given at.
+                    rmf_value = float(np.nanmedian(np.asarray(rmf, dtype=float)))
+                    rw_sp = float(rw_from_ssp_bateman_konen(float(ssp), rmf_value, eff_temp, eff_temp))
                 metadata = {
                     "sp_clean_mv": float(sp_clean),
                     "sp_shale_mv": float(sp_shale),

@@ -21,7 +21,9 @@ Release notes for Petrophys: what each version of the library does.
   lambda-rho and mu-rho of Goodway et al. (1997).
 - Pore pressure and fracture pressure (`petrophys.interpretation.pore_pressure`):
   `bowers_pore_pressure`, `bowers_effective_stress` and `fit_bowers` implement the loading
-  and unloading curves of Bowers (1995); `fracture_pressure` the effective stress ratio
+  and unloading curves of Bowers (1995), the unloading curve on the samples a mask
+  gives (`unloading=`: the shale inside the velocity reversal, below the depth where the
+  velocity reached `v_max_ft_s`); `fracture_pressure` the effective stress ratio
   form of Eaton (1969) and Matthews and Kelly (1967), with `stress_ratio_from_poisson` and
   `stress_ratio_from_leak_off` to set the ratio.
 - Seismic reflectivity (`petrophys.interpretation.rock_physics`): `zoeppritz_pp`,
@@ -85,6 +87,34 @@ Release notes for Petrophys: what each version of the library does.
   net rock and is recorded as `igneous` in `NET_EXCLUSION` and the net-pay step's text.
   `igneous_reservoir=True` (`pp.interpret` and `steps.net_pay`) keeps it for a volcanic
   or basement reservoir; the benchmark profiles keep it in.
+  A run warns when the exclusion removes net pay. `Granite wash`, an arkosic clastic
+  rock, is read as coarse clastic rock, not as granite.
+- Rw from the SP follows the chart procedure with equivalent resistivities
+  (Schlumberger charts SP-1 and SP-2 as fitted by Bateman and Konen, 1977;
+  `rw_from_ssp_bateman_konen`): Rmf at 75 degF gives Rmfe (0.85 Rmf above 0.1 ohm.m,
+  else (146 Rmf - 5) / (337 Rmf + 77)), `Rwe = Rmfe / 10^(-SSP / K)` with
+  `K = 61 + 0.133 T` at the median temperature of the clean water sands, and Rwe gives
+  Rw at 75 degF ((77 Rwe + 5) / (146 - 337 Rwe) to 0.12 ohm.m, else
+  10^(0.69 Rwe - 0.24) - 0.58). `pp.interpret` carries that water along the temperature
+  profile as one salinity (`salinity_ppm_estimated` of the rw step), and the salinity
+  chooses the shaly-sand equation as for the other Rw sources: on 15/9-14, 67,700 ppm
+  and Simandoux. `sp_rw_in_window` and `RwModule(method="sp")` use the same
+  procedure; the "geolink" profile keeps `Rw = Rmf / 10^(-SSP / K)` at each depth.
+- A header RMF without a measurement temperature (RMFT) is taken at 75 degF with a
+  warning; where the header also gives filtrate chlorides, the warning states the Rmf
+  they give and the temperature at which the two agree (30/6-5: 0.08 ohm.m against
+  0.19 ohm.m at 75 degF, agreeing near 187 degF).
+- `eaton_from_well` finds the density curve by the library's curve names (`RHOZ`, `DEN`)
+  and converts it to g/cm3 by its unit label (kg/m3); a density whose median is outside
+  1 to 3.5 g/cm3 is refused. The sonic or resistivity is read as stored, since the
+  method takes its ratio to the trend fitted on the same curve.
+- `NMRData.from_las` reads porosities without a recognised unit label that are at most
+  1.5 everywhere as v/v, with a warning, as `from_dataframe` does; `porosity_unit=`
+  states the unit.
+- `synthetic_from_well` returns one trace sample per time sample on an interval shorter
+  in two-way time than the wavelet (the zero-phase wavelet is centred on each
+  reflection coefficient), and refuses a `dt_s` of 0 or less and a depth that does not
+  increase.
 - Lithology and formation tables: a `base_depth` column is read as the bottom depth.
 - Lithology tables: `Extrusive`, `Intrusive`, `Plutonic rock` and `Cinerite` are read as
   igneous rock, and an interval whose name records no lithology (`NO_LITHOLOGY_DATA`,
@@ -137,6 +167,15 @@ Release notes for Petrophys: what each version of the library does.
 
 ### MCP server
 
+- `interpret_well` and `interpret_wells` take interpretation settings only. The
+  arguments of `pp.interpret` that read or write files of their own (`output`,
+  `formations`, `lithology`, `curve_aliases`, `config`) are refused with the tool to use
+  (`export_results`, `load_well`), so a setting cannot reach a file outside the allowed
+  folders.
+- A file pattern with a `..` step that leaves the allowed folders is refused
+  (`export_plots` also refuses it in the library), and a network (UNC) path under no
+  allowed folder is refused by its text, before the file system is asked about it.
+- The `run_workflow` description names the formation-water step's `rw_meas_temp`.
 - Every public function of the library is reachable over MCP. `find_functions`
   searches them by what they compute, `describe_function` gives each input's
   kind, unit and default with how to give it, and `call_function` runs one on

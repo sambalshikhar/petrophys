@@ -22,6 +22,12 @@ the onset of unloading, at velocity ``V_max``, and ``U`` measures how
 plastic the sediment is (1 gives the loading curve). Pore pressure is the
 overburden less the effective stress.
 
+The unloading curve holds inside the velocity reversal only: the shale
+below the depth where the velocity reached ``V_max``. Shale above it that
+is slower than ``V_max`` is slower because it is shallower and less
+compacted, and stays on the loading curve. The functions therefore take the
+unloaded samples as a mask (``unloading=``).
+
 ``A`` and ``B`` are fitted to a normally pressured shale section of the same
 basin (:func:`fit_bowers`); Bowers' Gulf Coast example has ``A = 4.4567``,
 ``B = 0.8168`` and ``U = 3.13``. Unloading is to be diagnosed, not assumed:
@@ -83,6 +89,7 @@ def bowers_effective_stress(
     v0_ft_s: float = BOWERS_MUDLINE_VELOCITY_FT_S,
     v_max_ft_s: Optional[float] = None,
     u: Optional[float] = None,
+    unloading: Optional[Any] = None,
     pressure_unit: str = "bar",
 ) -> np.ndarray:
     """Vertical effective stress of shale from compressional slowness (Bowers, 1995).
@@ -100,6 +107,12 @@ def bowers_effective_stress(
         Give both to use the unloading curve: the velocity at the onset of
         unloading and the unloading exponent ``U`` (1 or more). Samples
         faster than ``v_max_ft_s`` stay on the loading curve.
+    unloading : array-like of bool, optional
+        The samples inside the velocity reversal, where the unloading curve
+        applies: True below the depth at which the velocity reached
+        ``v_max_ft_s`` (``depth > 3200``). Needed with ``v_max_ft_s`` and
+        ``u`` for more than one sample; a single value is taken as unloaded.
+        The other samples stay on the loading curve.
     pressure_unit : {"bar", "psi", "kPa", "MPa"}
         Unit of the returned stress.
 
@@ -113,6 +126,8 @@ def bowers_effective_stress(
     scale = _psi(pressure_unit)
     if (v_max_ft_s is None) != (u is None):
         raise ValueError("The unloading curve needs both v_max_ft_s and u")
+    if unloading is not None and u is None:
+        raise ValueError("unloading= selects samples for the unloading curve, which needs v_max_ft_s and u")
     velocity = _velocity_ft_s(slowness_us_per_ft)
     with np.errstate(invalid="ignore"):
         excess = np.where(velocity > v0, velocity - v0, np.nan)
@@ -124,10 +139,24 @@ def bowers_effective_stress(
             raise ValueError("u must be 1 or more (1 is the loading curve)")
         if not onset > v0:
             raise ValueError("v_max_ft_s must exceed v0_ft_s")
+        if unloading is None:
+            if velocity.size > 1:
+                raise ValueError(
+                    "The unloading curve holds inside the velocity reversal only (Bowers, 1995): pass unloading=, "
+                    "True for the samples below the depth where the velocity reached v_max_ft_s (depth > 3200). "
+                    "Slower shale above that depth is less compacted, not unloaded."
+                )
+            unloaded = np.ones(velocity.shape, dtype=bool)
+        else:
+            unloaded = np.asarray(unloading, dtype=bool)
+            if unloaded.shape != velocity.shape:
+                raise ValueError(
+                    f"unloading has shape {unloaded.shape} and the slowness {velocity.shape}: give one value per sample"
+                )
         stress_max = ((onset - v0) / a) ** (1.0 / b)
         with np.errstate(invalid="ignore"):
-            unloading = stress_max * (loading / stress_max) ** exponent
-        stress = np.where(velocity < onset, unloading, loading)
+            unloading_stress = stress_max * (loading / stress_max) ** exponent
+            stress = np.where(unloaded & (velocity < onset), unloading_stress, loading)
     return stress / scale
 
 
@@ -140,6 +169,7 @@ def bowers_pore_pressure(
     v0_ft_s: float = BOWERS_MUDLINE_VELOCITY_FT_S,
     v_max_ft_s: Optional[float] = None,
     u: Optional[float] = None,
+    unloading: Optional[Any] = None,
     pressure_unit: str = "bar",
 ) -> np.ndarray:
     """Pore pressure of shale, the overburden less Bowers' effective stress.
@@ -152,7 +182,7 @@ def bowers_pore_pressure(
     slowness_us_per_ft : array-like
         Compressional slowness of shale, us/ft; the method reads shale, so
         blank the other samples first.
-    a, b, v0_ft_s, v_max_ft_s, u, pressure_unit
+    a, b, v0_ft_s, v_max_ft_s, u, unloading, pressure_unit
         As for :func:`bowers_effective_stress`.
 
     Returns
@@ -163,7 +193,7 @@ def bowers_pore_pressure(
         allows at that depth).
     """
     stress = bowers_effective_stress(slowness_us_per_ft, a=a, b=b, v0_ft_s=v0_ft_s, v_max_ft_s=v_max_ft_s, u=u,
-                                     pressure_unit=pressure_unit)
+                                     unloading=unloading, pressure_unit=pressure_unit)
     pressure = _values(overburden) - stress
     with np.errstate(invalid="ignore"):
         return np.where(pressure >= 0, pressure, np.nan)
