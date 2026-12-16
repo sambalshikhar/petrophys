@@ -1491,10 +1491,50 @@ def _segment_diagnostic_sxo_count(well: "Well") -> int:
     return int(_segment_sxo_method_counts(well).get("archie_rxo_rmf", 0))
 
 
-def _phit_source_counts_text(params: Mapping[str, Any]) -> str:
+def _segment_phit_source_counts(well: "Well", counts: Mapping[str, Any]) -> dict[str, int]:
+    """The PHIT route counts of the run, counted again over the samples of ``well``.
+
+    The routes follow the porosity step: density where the neutron is missing
+    or reads more than 0.05 below the density (gas crossover), neutron where
+    the density is missing, else the neutron-density average; a single-log
+    PHIT counts its finite samples.
+    """
+    def values(name: str) -> Optional[np.ndarray]:
+        curve = well.get(name)
+        return None if curve is None else np.asarray(curve.data, dtype=float)
+
+    phit = values("PHIT")
+    if phit is None:
+        return {}
+    segment: dict[str, int] = {}
+    phid, phin = values("PHID"), values("PHIN")
+    gas_key = next((key for key in counts if str(key).endswith("_from_gas_crossover")), None)
+    if gas_key is not None and phid is not None and phin is not None:
+        both = np.isfinite(phin) & np.isfinite(phid)
+        with np.errstate(invalid="ignore"):
+            gas = both & (phid > phin + 0.05)
+        segment = {
+            "density_from_missing_phin": int(np.count_nonzero(~np.isfinite(phin) & np.isfinite(phid))),
+            str(gas_key): int(np.count_nonzero(gas)),
+            "weighted_nd": int(np.count_nonzero(both & ~gas)),
+            "neutron_from_missing_phid": int(np.count_nonzero(np.isfinite(phin) & ~np.isfinite(phid))),
+        }
+    else:
+        for key in ("density_only", "neutron_only", "sonic_only", "existing_phit"):
+            if key in counts:
+                segment[key] = int(np.count_nonzero(np.isfinite(phit)))
+    segment["nan"] = int(np.count_nonzero(~np.isfinite(phit)))
+    return segment
+
+
+def _phit_source_counts_text(params: Mapping[str, Any], segment_well: Optional["Well"] = None) -> str:
+    """The PHIT route counts of a note: the run's whole-well counts, or, given
+    ``segment_well``, the counts over that segment's samples."""
     counts = params.get("phit_source_counts") or {}
     if not isinstance(counts, Mapping):
         return ""
+    if segment_well is not None and counts:
+        counts = _segment_phit_source_counts(segment_well, counts)
     parts = []
     for key in (
         "density_from_missing_phin",
@@ -1510,7 +1550,9 @@ def _phit_source_counts_text(params: Mapping[str, Any]) -> str:
     ):
         if key in counts:
             parts.append(f"{key}={counts[key]}")
-    return "; counts: " + ", ".join(parts) if parts else ""
+    if not parts:
+        return ""
+    return ("; counts in this interval: " if segment_well is not None else "; counts: ") + ", ".join(parts)
 
 
 def _phit_gas_rms(params: Mapping[str, Any]) -> bool:
@@ -4572,6 +4614,41 @@ def _carbonate_solver_run(step: Any) -> bool:
     return minerals is not None and list(minerals) == ["calcite", "dolomite"]
 
 
+def _swirr_app_whole_well_note(params: Mapping[str, Any], metadata: Mapping[str, Any]) -> str:
+    """SWIRR_APP note outside the benchmark profiles: Swirr is fitted once over the
+    whole well, so its sample count is the well's, not the interval's."""
+    method = params.get("swirr_app_method") or params.get("swirr_source")
+    n_hc = metadata.get("hc_mask_samples")
+    mask = (
+        "reservoir samples (RESFLAG or NET_RES) with deep resistivity (RDEP or RT) > "
+        f"{_format_numeric(metadata.get('rt_cutoff', 5.0), 1)} ohm.m"
+    )
+    if method == "buckles_bvw_irr":
+        return (
+            "SWIRR_APP: Buckles, SWIRR_APP = clip(BVWirr/PHIE, 0.01, 1); BVWirr = median PHIE*SW = "
+            f"{_format_numeric(metadata.get('bvw_irr', params.get('bvw_irr')), 4)}, fitted once over the "
+            f"whole well's {n_hc} {mask}."
+        )
+    if method == "hc_mask_p5":
+        return (
+            f"SWIRR_APP: P{_format_numeric(metadata.get('percentile', 5), 0)}(SW), fitted once over the "
+            f"whole well's {n_hc} {mask}."
+        )
+    if method == "default_0.20":
+        if n_hc is None:
+            return "SWIRR_APP: 0.20 for the whole well, because SW or deep resistivity is unavailable."
+        if not n_hc:
+            return (
+                f"SWIRR_APP: 0.20 for the whole well, because the well has no {mask} "
+                f"(more than {metadata.get('min_samples', 10)} are needed to fit Swirr)."
+            )
+        return (
+            f"SWIRR_APP: 0.20 for the whole well, because the well has only {n_hc} {mask} "
+            f"(more than {metadata.get('min_samples', 10)} are needed to fit Swirr)."
+        )
+    return f"SWIRR_APP: from {method}." if method else "SWIRR_APP: computed."
+
+
 def _compact_curve_note(
     curve: str,
     status: str,
@@ -4931,6 +5008,8 @@ def _compact_curve_note(
         return f"PHIE_CC: skipped because {reason}."
     if curve == "SWIRR_APP" and step is not None:
         metadata = params.get("swirr_metadata") or {}
+        if not benchmark:
+            return _swirr_app_whole_well_note(params, metadata)
         return (
             "SWIRR_APP: P5(SW) over RESFLAG or NET_RES and deep resistivity (RDEP or RT)>5 ohm.m; "
             f"percentile={metadata.get('percentile', 5)}, min_samples={metadata.get('min_samples', 10)}, "
@@ -5284,7 +5363,9 @@ def _build_concise_delivery_computation_notes(
             porosity_parts.append("PHIS=clip((DTC-dt_ma)/(dt_fl-dt_ma),0,0.5)")
         if _has_finite_curve(well, "PHIT"):
             method = (getattr(por_step, "parameters", {}) or {}).get("phit_method")
-            counts_text = _phit_source_counts_text((getattr(por_step, "parameters", {}) or {}))
+            counts_text = _phit_source_counts_text(
+                (getattr(por_step, "parameters", {}) or {}), None if benchmark else well
+            )
             if method == "density_only":
                 porosity_parts.append("PHIT=PHID because PHIN unavailable" + counts_text)
             elif method == "neutron_only":
