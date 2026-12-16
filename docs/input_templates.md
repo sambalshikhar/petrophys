@@ -291,7 +291,7 @@ density `rho_fl` (1.0 g/cm3 unless you set it for your brine). Set `auto` when
 deliberate domain inference is wanted. A COSTA well in the carbonate domain:
 
 ```{code-cell} python
-carbonate = pp.interpret(pp.read(pp.sample("HW-3")), lithology="carbonate")
+carbonate = pp.interpret(pp.read(pp.sample("HW-32")), lithology="carbonate")
 carbonate.config.lithology_domain, carbonate.step("lithology").parameters["minerals"]
 ```
 

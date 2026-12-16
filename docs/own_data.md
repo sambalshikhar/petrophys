@@ -39,9 +39,9 @@ picks.assign(top_depth=picks.top_depth / 0.3048, bottom_depth=picks.bottom_depth
              ).to_csv("formations_ft.csv", index=False)
 
 brent = picks.query("formation_name in ['Ness Fm.', 'Etive Fm.']")
-costa = pd.read_csv(pp.sample("formations_costa")).query("well == 'HW-3'")
+costa = pd.read_csv(pp.sample("formations_costa")).query("well == 'HW-32'")
 supplier = pd.DataFrame({
-    "Well ID": ["30/6-5"] * len(brent) + ["HW-3"],
+    "Well ID": ["30/6-5"] * len(brent) + ["HW-32"],
     "Marker": [*brent.formation_name, *costa.formation_name],
     "Pick ft": [*(brent.top_depth / 0.3048), *costa.top_depth],
 })
@@ -246,7 +246,7 @@ tops.tail(3)
 
 Suppliers often deliver one Excel workbook with several sheets and several
 wells, under their own column names. Here the 30/6-5 Brent Group picks share
-the `Tops` sheet with the Kharaib-2 pick of the COSTA well HW-3, in feet:
+the `Tops` sheet with the Kharaib-2 pick of the COSTA well HW-32, in feet:
 
 ```{code-cell} python
 pd.read_excel("supplier_tops.xlsx", sheet_name="Tops")

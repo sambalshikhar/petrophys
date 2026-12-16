@@ -88,16 +88,16 @@ Packages interpret as clastic unless told otherwise, so carbonate wells need the
 
 ```{code-cell} python
 records = pp.export_context(
-    pp.sample("HW-3").parent, "context", layout="package", well_names=["HW-3", "HW-4"],
+    pp.sample("HW-32").parent, "context", layout="package", well_names=["HW-32", "HW-4"],
     formations=pp.sample("formations_costa"),
     lithology_domain="carbonate",  # settings as for pp.interpret
 )
 len(records)
 ```
 
-The run wrote 30 group files, one record each: six category folders beside a
+The run wrote 12 group files, one record each: six category folders beside a
 `curve_name_mapping.json`, and in each the files of every well and formation. The
-porosity files of HW-3 hold one lithology group of the Kharaib-2 each:
+Kharaib-2 of HW-32 is one limestone group, so its porosity folder holds one file:
 
 ```{code-cell} python
 from pathlib import Path
@@ -106,13 +106,13 @@ sorted(path.name for path in Path("context").iterdir())
 ```
 
 ```{code-cell} python
-sorted(path.name for path in Path("context/porosity/HW-3/KHARAIB-2").glob("*.json"))
+sorted(path.name for path in Path("context/porosity/HW-32/KHARAIB-2").glob("*.json"))
 ```
 
-Each group file records the interval, the logs used and statistics of every curve. From the first limestone group of HW-3, the interval, the input logs and the statistics of effective porosity:
+Each group file records the interval, the logs used and statistics of every curve. From the limestone group of HW-32, the interval, the input logs and the statistics of effective porosity:
 
 ```{code-cell} python
-group = Path("context/porosity/HW-3/KHARAIB-2/KHARAIB-2_LIMESTONE_GROUP_2_porosity.json")
+group = Path("context/porosity/HW-32/KHARAIB-2/KHARAIB-2_LIMESTONE_GROUP_1_porosity.json")
 document = json.loads(group.read_text(encoding="utf-8"))
 document["formation_info"]
 ```
@@ -125,7 +125,7 @@ document["analysis_results"]["input_logs_present"]
 document["analysis_results"]["statistics"]["PHIE_overall"]
 ```
 
-Depths are in the well's own unit, feet for HW-3: `formation_info` and `analysis_results.lithology_group_info` name it in `depth_unit`, and the bad-hole intervals in `analysis_results.BADHOLE_QC_CHECK` and the note on KH carry it too.
+Depths are in the well's own unit, feet for HW-32: `formation_info` and `analysis_results.lithology_group_info` name it in `depth_unit`, and the bad-hole intervals in `analysis_results.BADHOLE_QC_CHECK` and the note on KH carry it too.
 The statistics are taken after the export's value-range QC, which sets values outside each curve's plausible range to null in every group; saturations are clipped to 0-1 and permeability to 0.0001-20000 mD, so tight rock stays in the statistics at the 0.0001 mD floor (the benchmark profiles keep their packages' rule, which nulls permeability outside that range).
 PHI_NORM, RQI, FZI and BVW are then recomputed from the porosity, permeability and saturation that remain, and PHI_Z is set to the recomputed PHI_NORM: each is null wherever the QC removed one of its inputs, so no value computed from a removed sample reaches the statistics.
 

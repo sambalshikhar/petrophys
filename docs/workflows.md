@@ -199,12 +199,12 @@ A zone can also be just a name and its depths, your own segmentation of the well
 
 | well | zone | top | bottom | m |
 |---|---|---|---|---|
-| HW-3 | Upper reservoir | 7600 | 7800 | |
-| HW-3 | Lower reservoir | 7800 | 8020 | 2.1 |
+| HW-32 | Upper reservoir | 8371 | 8470 | |
+| HW-32 | Lower reservoir | 8470 | 8580 | 2.1 |
 | HW-4 | Main | 8050 | 8330 | |
 
 ```python
-result = pp.interpret("HW-3.las", zones="zones.xlsx")   # the HW-3 rows apply
+result = pp.interpret("HW-32.las", zones="zones.xlsx")  # the HW-32 rows apply
 result.zone_summary()                                    # one row per zone: gross, net, pay averages
 pp.export_context("wells/", "context/", layout="package", zones="zones.xlsx")
 ```
@@ -311,18 +311,18 @@ That one curve gives the vendor lithology, the `"auto"` matrix and the per-depth
 `result.warnings` names a curve other than `LITHOLOGY_GEOLINK`; if it holds other codes, pass its codebook as `lithology_codes`, or `lithology_source="computed"`, or lithology intervals.
 
 A carbonate run takes PHIE from the porosity step, so its calcite-dolomite split depends on the pore-fluid density `rho_fl` (1.0 g/cm3 by default; a value you set is used by porosity and the mineral solve alike) and on the matrix density behind the porosity; where PEF is logged, it separates calcite from dolomite almost independently of porosity.
-Here the clastic run on 30/6-5 is set against a carbonate run on the COSTA well HW-3:
+Here the clastic run on 30/6-5 is set against a carbonate run on the COSTA well HW-32:
 
 ```{code-cell} python
 # Rw comes from the LAS header.
-hw3 = pp.interpret(pp.read(pp.sample("HW-3")), lithology="carbonate")
+hw32 = pp.interpret(pp.read(pp.sample("HW-32")), lithology="carbonate")
 pd.DataFrame({name: {"method": run.step("lithology").method,
                      "outputs": run.step("lithology").output_curves}
-              for name, run in {"30/6-5": result, "HW-3": hw3}.items()})
+              for name, run in {"30/6-5": result, "HW-32": hw32}.items()})
 ```
 
 ```{code-cell} python
-pp.plot(hw3, tracks=["GAMMA / HOLE", "DENSITY / NEUTRON", "MINERAL VOLUMES"])
+pp.plot(hw32, tracks=["GAMMA / HOLE", "DENSITY / NEUTRON", "MINERAL VOLUMES"])
 ```
 
 A carbonate sample without a mineral solution has no lithology: the computed `LITHO` is 0 there, named `no_lithology` (`LithologyModule.LITHOLOGY_CODES`), the lithology track draws it grey as "No lithology", and in a context export split by lithology a run of such samples is a group of its own, `NO_LITHOLOGY_DATA_GROUP_n`. A clastic sample with no density reading, or with neither clay nor a solved mineral, has no lithology in the same way.
@@ -334,15 +334,15 @@ A carbonate sample without a mineral solution has no lithology: the computed `LI
 {func}`~petrophys.workflow.process_las_directory_with_workflow` interprets every LAS file in a folder and writes the interpreted LAS plus a JSON trace per well.
 Each file runs through {func}`~petrophys.workflow.run_dynamic_workflow_with_zones`, where LAS header values fill settings you leave unset. Header zones such as `TOP_Z1`, `BOT_Z1`, `RW_Z1` re-run their depth range with their own settings, from the input curves rather than the whole-well run's results; a curve the zone run did not compute (for example `PHIE_CC` where the zone holds too few core plugs) is NaN in the zone after the merge, and a warning names it.
 
-Here the three COSTA wells HW-3, HW-4 and HW-5 of the bundled COSTA folder are interpreted into `interpreted/`, and {func}`~petrophys.workflow.write_batch_report` writes one CSV row per file:
+Here the three COSTA wells HW-4, HW-5 and HW-6 of the bundled COSTA folder are interpreted into `interpreted/`, and {func}`~petrophys.workflow.write_batch_report` writes one CSV row per file:
 
 ```{code-cell} python
 from pathlib import Path
 from petrophys.workflow import process_las_directory_with_workflow, write_batch_report
 
-costa_folder = Path(pp.sample("HW-3")).parent
+costa_folder = Path(pp.sample("HW-4")).parent
 batch = process_las_directory_with_workflow(
-    costa_folder, "interpreted", pattern="HW-[345].las",
+    costa_folder, "interpreted", pattern="HW-[456].las",
     config=pp.DynamicWorkflowConfig(lithology_domain="carbonate"))
 report = pd.read_csv(write_batch_report(batch, "batch_report.csv"))
 report[["output_file", "success", "zones_applied", "rw_methods", "rw_values"]]
