@@ -400,11 +400,8 @@ The versioned API enforces byte budgets and preserves existing files by default.
 It supports formation/lithology packages and the `petrophys-context` command.
 Packages use your interpretation settings. [Calculation profiles](#calculation-profiles)
 explains how to select dataset configurations for benchmark context.
-By default, the context classifies each property with its table in
-`petrophys.model.CLASS_TABLES`, so a property gets the same class in every
-category; reservoir quality needs PHIE, PERM and VCL (`NO_QUALITY_DATA`
-otherwise) and uses the limits of each sample's lithology family, clastic or
-carbonate.
+The context names its classes as the published benchmark packages do, with
+the same limits, and each section lists them under `calculation_thresholds`.
 See the [context guide](https://welllogbench.com/petrophys/docs/context.html) and [interpretation review guide](https://welllogbench.com/petrophys/docs/workflows.html#review-interpretation).
 For GeoLink, COSTA and Danish benchmark reproduction, see
 [Reproducing the benchmark packages](https://github.com/sambalshikhar/petrophys/blob/main/docs/benchmark_context.md), with commands, required
@@ -460,7 +457,7 @@ available; `result.specific_steps_skipped` explains every skip.
 | 7 | `rmf` | Mud-filtrate resistivity at formation temperature |
 | 8 | `hc_correction` | Neutron-density hydrocarbon correction (opt-in) |
 | 9 | `porosity` | Density, neutron, sonic, total, effective porosity |
-| 10 | `lithology` | Mineral volumes: clastic multi-mineral or carbonate solve |
+| 10 | `lithology` | Mineral volumes: multi-mineral solve (calcite and dolomite in the carbonate domain) |
 | 11 | `core_correction` | Porosity and permeability calibrated to core (porosity fitted to PHIT, used only with >= 8 pairs, slope > 0, r^2 >= 0.5) |
 | 12 | `rw` | Formation water resistivity at formation temperature |
 | 13 | `invasion` | Rxo/Rt from the flushed-zone RXO, then shallow RSHA/RESS, with RMED/RESM as a proxy |

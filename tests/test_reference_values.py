@@ -75,11 +75,10 @@ class CostaProfileTests(unittest.TestCase):
         from petrophys.reporting import get_context_profile, identify_context_profile
 
         self.assertEqual(get_context_profile("costa").name, "costa_v2")
-        self.assertEqual(get_context_profile("costa-v1").name, "costa_v1")
         self.assertEqual(identify_context_profile(pp.sample("HW-3")).name, "costa_v2")
 
     def test_package_equals_the_regular_carbonate_export(self):
-        from petrophys.reporting._costa_context import write_costa_formation_tops
+        from petrophys.reporting._costa_v2_context import write_costa_formation_tops
 
         with tempfile.TemporaryDirectory() as folder, warnings.catch_warnings():
             warnings.simplefilter("ignore")
@@ -97,31 +96,32 @@ class CostaProfileTests(unittest.TestCase):
                        for path in (root / "profile").rglob("*.json")}
             regular = {path.relative_to(root / "regular").as_posix(): path.read_bytes()
                        for path in (root / "regular").rglob("*.json")}
-            # Six category files per lithology group (13 in HW-3, three in HW-10) and the curve-name mapping.
-            self.assertEqual(len(profile), 6 * (13 + 3) + 1)
+            # Six category files per lithology group (four in HW-3, one in HW-10) and the curve-name mapping.
+            self.assertEqual(len(profile), 6 * (4 + 1) + 1)
             self.assertEqual(sorted(profile), sorted(regular))
             self.assertEqual([name for name in profile if profile[name] != regular[name]], [])
 
-            groups = sorted(name.rsplit("/", 1)[1] for name in profile if name.startswith("lithology/HW-10/"))
-            self.assertEqual(groups, [f"KHARAIB-2 FM. TOP_{group}_lithology.json"
-                                      for group in ("DOLOMITE_GROUP_2", "LIMESTONE_GROUP_2", "LIMESTONE_GROUP_3")])
+            groups = sorted(name.rsplit("/", 1)[1] for name in profile if name.startswith("lithology/HW-3/"))
+            self.assertEqual(groups, [f"KHARAIB-2 FM. TOP_{group}_lithology.json" for group in (
+                "DOLOMITE_GROUP_1", "LIMESTONE_GROUP_2", "LIMESTONE_GROUP_3", "LIMESTONE_GROUP_4")])
             document = json.loads(
-                profile["saturation/HW-3/KHARAIB-2 FM. TOP/KHARAIB-2 FM. TOP_LIMESTONE_GROUP_17_saturation.json"])
+                profile["saturation/HW-3/KHARAIB-2 FM. TOP/KHARAIB-2 FM. TOP_LIMESTONE_GROUP_4_saturation.json"])
             self.assertEqual(document["formation_info"]["name"], "KHARAIB-2 FM. TOP")
             analysis = document["analysis_results"]
             self.assertEqual(analysis["lithology"], "LIMESTONE")
-            self.assertEqual(analysis["lithology_group_info"]["data_points"], 99)
+            self.assertEqual(analysis["lithology_group_info"]["data_points"], 279)
             notes = analysis["data_completeness"]["derived_log_computation_notes"]
             # Rw is the LAS header's, and the notes are the export's own.
             self.assertTrue(any(note.startswith("RW: LAS metadata; measured RW=0.0682 ohm.m at 68 F") for note in notes))
-            self.assertTrue(any(note.startswith("Mineral volumes (VCALC, VDOLO): calcite and dolomite from") for note in notes))
+            self.assertTrue(any(note.startswith("Mineral volumes (VCALC, VDOLO): calcite and dolomite solved with")
+                                for note in notes))
             self.assertFalse(any("costa_params" in note for note in notes))
             # SW is the file's input saturation where it has values, as the regular workflow keeps it.
             self.assertIn("SW_INPUT", analysis["input_logs_present"])
-            self.assertTrue(any(note.startswith("SW: input curve SW_INPUT as given at 29/99 samples; computed elsewhere")
+            self.assertTrue(any(note.startswith("SW: input curve SW_INPUT as given at 209/279 samples; computed elsewhere")
                                 for note in notes))
-            # Samples the calcite-dolomite solve leaves without a solution have no lithology.
-            self.assertTrue(any(note.endswith("solution; no lithology elsewhere.") for note in notes))
+            # Samples the mineral solve leaves without a solution have no lithology.
+            self.assertTrue(any(note.endswith("no lithology where the mineral solve has no solution.") for note in notes))
 
 
 if __name__ == "__main__":

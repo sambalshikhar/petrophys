@@ -84,7 +84,7 @@
      "success": true
     },
     {
-     "method": "generic_calcite_dolomite_density_closure",
+     "method": "multi_mineral_solver",
      "name": "lithology",
      "success": true
     },
@@ -258,7 +258,7 @@
    "warnings": [
     "Held readings, one value repeated exactly over ten samples or more: NPHI 0.1 over 7844.5-7851.5 ft (16 samples), NPHI 0.12 over 7874.5-7881.5 ft (16 samples), NPHI 0.02 over 8004.5-8011.5 ft (16 samples), NPHI 0.16 over 7935-7941 ft (14 samples), RDEP 55 over 7822-7827.5 ft (13 samples) and 3 more. A tool that stopped reading, or a log padded to a depth, holds its last value while the other logs change; check these against the other logs before using them.",
     "Input curves PHIE_CC, PERM_CC are used as they stand by every step (SW, BVW, net pay, RQI): the well has no core porosity and no peer-well core to fit its own core model.",
-    "Auto lithology resolved via multi_mineral_solver (100% of 410 samples): matrix_type=limestone",
+    "Auto lithology resolved via multi_mineral_solver (100% of 431 samples): matrix_type=limestone",
     "No clean porous rock reads as water at the Rw in use: over its clean porous rock (VCL < 0.3, porosity > 0.05, 387 samples) even the 5th percentile of the apparent water resistivity Rwa = Rt x phi^m / a is 32.25 times it (median 101.14), so Archie gives Sw below 0.18 at 95% of those samples. Rwa equals Rw in water-bearing rock, so either that rock holds hydrocarbon throughout, or the formation water is fresher than this Rw implies, or a and m do not fit the rock; the logs alone do not tell these apart. Check rw (or salinity_ppm) against a water sample or the water leg.",
     "Input saturation SW_INPUT is used as SW at 321 of 431 samples, as it stands; SW is computed at the other depths. rw, a, m and n do not act where the input curve is taken: use_input_saturation=False computes SW at every depth."
    ],
@@ -369,25 +369,25 @@
      "description": "Quartz Volume",
      "mnemonic": "VQUAR",
      "unit": "v/v",
-     "valid_fraction": 0.951
+     "valid_fraction": 1.0
     },
     {
      "description": "Calcite Volume",
      "mnemonic": "VCALC",
      "unit": "v/v",
-     "valid_fraction": 0.951
+     "valid_fraction": 1.0
     },
     {
      "description": "Dolomite Volume",
      "mnemonic": "VDOLO",
      "unit": "v/v",
-     "valid_fraction": 0.951
+     "valid_fraction": 1.0
     },
     {
      "description": "Anhydrite Volume",
      "mnemonic": "VANHY",
      "unit": "v/v",
-     "valid_fraction": 0.951
+     "valid_fraction": 1.0
     },
     {
      "description": "Lithology Code",
@@ -546,9 +546,9 @@
   },
   "LITHO": {
    "finite": 431,
-   "max": 3.0,
-   "mean": 1.9582366589327147,
-   "min": 0.0,
+   "max": 6.0,
+   "mean": 2.1044083526682136,
+   "min": 2.0,
    "p10": 2.0,
    "p50": 2.0,
    "p90": 2.0
@@ -788,7 +788,7 @@
    "p90": 244.3737197252681
   },
   "VANHY": {
-   "finite": 410,
+   "finite": 431,
    "max": 0.0,
    "mean": 0.0,
    "min": 0.0,
@@ -797,13 +797,13 @@
    "p90": 0.0
   },
   "VCALC": {
-   "finite": 410,
-   "max": 0.8978508771929797,
-   "mean": 0.7422108189913105,
-   "min": 0.009474580454098436,
-   "p10": 0.7240304798583325,
+   "finite": 431,
+   "max": 0.8971881280775474,
+   "mean": 0.7402965670517834,
+   "min": 0.0,
+   "p10": 0.7192982456140351,
    "p50": 0.7719298245614035,
-   "p90": 0.8304093567251462
+   "p90": 0.8350444786431218
   },
   "VCL": {
    "finite": 431,
@@ -815,16 +815,16 @@
    "p90": 0.0
   },
   "VDOLO": {
-   "finite": 410,
-   "max": 0.91159024350115,
-   "mean": 0.05590477474790713,
+   "finite": 431,
+   "max": 0.9432291941359574,
+   "mean": 0.059069999483234575,
    "min": 0.0,
    "p10": 0.0,
    "p50": 0.0,
-   "p90": 0.09788097921465688
+   "p90": 0.06578845958087312
   },
   "VQUAR": {
-   "finite": 410,
+   "finite": 431,
    "max": 0.0,
    "mean": 0.0,
    "min": 0.0,
@@ -902,7 +902,7 @@
   ],
   [
    "lithology",
-   "generic_calcite_dolomite_density_closure",
+   "multi_mineral_solver",
    true
   ],
   [

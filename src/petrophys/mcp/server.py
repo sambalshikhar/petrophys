@@ -378,10 +378,9 @@ def create_server(
     def run_interpretation(well_id: str, settings: Dict[str, Any]) -> Tuple[str, Any, List[str]]:
         well = state.well(well_id)
         settings = dict(settings)
-        # COSTA is the one bundled collection whose lithology needs a field
-        # calibration. Apply that calibration when the agent loads a COSTA
-        # sample or a LAS carrying the COSTA field header. Explicit settings
-        # still win, so users can run a generic carbonate or clastic check.
+        # COSTA is a carbonate field: interpret its wells in the carbonate
+        # domain when the agent loads a COSTA sample or a LAS carrying the
+        # COSTA field header. Explicit settings still win.
         field = str(getattr(getattr(well, "header", None), "field", "") or "").strip().lower()
         if not field:
             field = str(well.get_parameter("FLD", "") or "").strip().lower()
@@ -391,8 +390,6 @@ def create_server(
         ).parent.name.casefold() == "costa"
         if is_costa:
             settings.setdefault("lithology_domain", "carbonate")
-            if str(settings["lithology_domain"]).strip().lower() == "carbonate":
-                settings.setdefault("carbonate_calibration", "costa")
         with _captured_warnings() as messages:
             # As config: only interpretation settings pass, never the arguments
             # of pp.interpret that read or write files of their own.

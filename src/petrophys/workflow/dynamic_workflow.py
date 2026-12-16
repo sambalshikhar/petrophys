@@ -1183,16 +1183,12 @@ class DynamicWorkflowConfig:
     #: per depth that of each lithology-log group. Set, it holds at every depth.
     nphi_ma: Optional[float] = None
     #: Pore-fluid density, g/cm3, used by the porosity, hydrocarbon-correction
-    #: and mineral steps alike. Default (None): 1.0, or the COSTA
-    #: calibration's 1.1 brine when ``carbonate_calibration="costa"`` is set;
-    #: a value set here is used everywhere, the COSTA solve included.
+    #: and mineral steps alike. Default (None): 1.0.
     rho_fl: Optional[float] = None
-    #: Clay density, g/cm3, used by the carbonate mineral solve and the
-    #: neutron-density hydrocarbon correction. Default (None): 2.45, or the
-    #: COSTA calibration's 2.52 illite when ``carbonate_calibration="costa"``
-    #: is set. The clastic porosity equations do not read it, and the clastic
-    #: mineral solve keeps its clay endpoint (density, neutron, PEF and sonic
-    #: of one clay point), which a density alone would not move consistently.
+    #: Clay density, g/cm3, used by the neutron-density hydrocarbon correction.
+    #: Default (None): 2.45. The porosity equations do not read it, and the mineral solve
+    #: keeps its clay endpoint (density, neutron, PEF and sonic of one clay
+    #: point), which a density alone would not move consistently.
     rho_cl: Optional[float] = None
     #: Matrix sonic slowness, us/ft. Unset: the value for ``matrix_type``, or
     #: per depth that of each lithology-log group. Set, it holds at every depth.
@@ -1259,19 +1255,7 @@ class DynamicWorkflowConfig:
     #: is no recognized rock are left without a group, with a warning. Not
     #: used by the benchmark profiles.
     lithology_codes: Optional[Any] = None
-    #: Calibration of the carbonate-domain mineral solve, which takes calcite
-    #: and dolomite from bulk density and closure. ``"generic"``: clay volume
-    #: from VCL with density ``rho_cl``, effective porosity, pore fluid
-    #: ``rho_fl``, calcite 2.71 and dolomite 2.87 g/cm3. ``"costa"``: the COSTA
-    #: field calibration, illite from GR (``-0.0424035 + 0.00562239 * GR``),
-    #: total porosity, a 1.1 g/cm3 brine (unless ``rho_fl`` is set) and a
-    #: 2.847 g/cm3 dolomite. Default:
-    #: ``"generic"``; ``"costa"`` under the "geolink" profile. Both read the
-    #: porosity step's PHIE or PHIT, computed with the ``matrix_type`` density,
-    #: so the calcite-dolomite split largely follows ``matrix_type`` where that
-    #: porosity is density-derived.
-    carbonate_calibration: Optional[str] = None
-    #: Endpoints of the clastic mineral solve that replace the built-in table,
+    #: Endpoints of the mineral solve that replace the built-in table,
     #: by mineral (``quartz``, ``calcite``, ``dolomite``, ``anhydrite``,
     #: ``clay``) or pore fluid (``water``), each a mapping of any of
     #: ``rhob`` (g/cm3), ``nphi`` (v/v), ``pef`` (b/e), ``u`` (b/cm3) and
@@ -2183,7 +2167,8 @@ _FRACTION_UNITS = {"v/v", "frac", "fraction", "dec", "decimal", "m3/m3", "ft3/ft
 _LITHOLOGY_SOURCES = ("auto", "external", "vendor", "computed", "config")
 _HC_TYPES = ("oil", "gas")
 _SWIRR_FLAG_PHI_CL = ("workflow", "all_shale_phit")
-_CARBONATE_CALIBRATIONS = ("generic", "costa")
+#: Minerals of the mineral solve in the carbonate domain.
+_CARBONATE_MINERALS = ("calcite", "dolomite")
 #: Profiles that keep the eval package's calculations (see
 #: DynamicWorkflowConfig.calculation_profile).
 _BENCHMARK_PROFILES = ("geolink",)
@@ -2214,8 +2199,7 @@ _RERUN_CALCULATIONS_REQUESTED: ContextVar[bool] = ContextVar(
 )
 #: The published context packages besides GeoLink's eval package whose
 #: calculations the "geolink" profile keeps. All were interpreted with the
-#: calculations of the GeoLink re-run; the COSTA package also with the two
-#: saturation rules of :meth:`DynamicWorkflow._costa_saturation`. The GeoLink
+#: calculations of the GeoLink re-run. The GeoLink
 #: training package ("geolink_train") also corrected Rw estimates for
 #: temperature with Arps (:meth:`DynamicWorkflow._train_rw_curve`), calibrated
 #: core porosity only together with core permeability
@@ -2224,7 +2208,7 @@ _RERUN_CALCULATIONS_REQUESTED: ContextVar[bool] = ContextVar(
 #: grouped a well without lithology codes by the LITHO of its lithology step
 #: (:meth:`DynamicWorkflow._train_lithology_codes`), and flagged bad hole
 #: from |DRHO| alone where the well records no bit size.
-_DATASET_CALCULATIONS = ("danish", "costa", "geolink_train")
+_DATASET_CALCULATIONS = ("danish", "geolink_train")
 #: The dataset inside :func:`_dataset_calculations`, else None.
 _DATASET_CALCULATIONS_REQUESTED: ContextVar[Optional[str]] = ContextVar(
     "petrophys_dataset_calculations_requested", default=None
@@ -2705,7 +2689,7 @@ def _rerun_calculations(enabled: bool = True) -> Iterator[None]:
 def _dataset_calculations(dataset: str) -> Iterator[None]:
     """Give every "geolink" run inside the block the calculations of ``dataset``'s package.
 
-    ``dataset`` is ``"danish"``, ``"costa"`` or ``"geolink_train"``
+    ``dataset`` is ``"danish"`` or ``"geolink_train"``
     (:data:`_DATASET_CALCULATIONS`). These packages were interpreted with the
     calculations of the GeoLink re-run, so every run inside the block also
     gets those.
@@ -2927,8 +2911,6 @@ def _validate_workflow_config(config: "DynamicWorkflowConfig") -> None:
     _normalized_choice(config, "hc_type", _HC_TYPES, errors)
     _normalized_choice(config, "swirr_flag_phi_cl", _SWIRR_FLAG_PHI_CL, errors)
     _normalized_choice(config, "calculation_profile", _CALCULATION_PROFILES, errors)
-    if config.carbonate_calibration is not None:
-        _normalized_choice(config, "carbonate_calibration", _CARBONATE_CALIBRATIONS, errors)
     config.gr_method = gr_method_name(config.gr_method)
     _normalized_choice(config, "gr_method", GR_VCL_METHODS, errors)
     _normalized_choice(
@@ -3867,7 +3849,6 @@ class DynamicWorkflow:
         self._last_phi_cl_info: Optional[Dict[str, Any]] = None
         self._auto_matrix = False
         self._auto_lith = False
-        self._costa_fluid = False
         self._lithology_pending = False
         self._lithology_resolution = None
         self._selected_lithology_source = "auto"
@@ -4272,13 +4253,6 @@ class DynamicWorkflow:
         gates what only the main run did.
         """
         return self.config.calculation_profile in _BENCHMARK_PROFILES
-
-    @property
-    def _carbonate_calibration(self) -> str:
-        """Carbonate mineral calibration: the setting, else the profile's default."""
-        if self.config.carbonate_calibration is not None:
-            return self.config.carbonate_calibration
-        return "costa" if self._reproducing_benchmark else "generic"
 
     @property
     def _crossover_gas_method(self) -> str:
@@ -5037,30 +5011,15 @@ class DynamicWorkflow:
         return 2.65
 
     def _resolve_fluid_density(self) -> None:
-        """Set an unset ``rho_fl`` and ``rho_cl`` on the run config.
-
-        They are 1.0 and 2.45 g/cm3, or with ``carbonate_calibration="costa"``
-        the calibration's brine and illite, so porosity, the hydrocarbon
-        correction and the mineral solve read the same fluid and clay.
-        """
-        from petrophys.interpretation.lithology.costa_carbonate import (
-            COSTA_FLUID_DENSITY,
-            ILLITE_DENSITY,
-        )
-
-        costa = (
-            self.config.carbonate_calibration == "costa"
-            and str(self.config.lithology_domain).strip().lower() == "carbonate"
-            and self.config.calculation_profile not in _BENCHMARK_PROFILES
-        )
-        self._costa_fluid = costa and self.config.rho_fl is None
+        """Set an unset ``rho_fl`` (1.0 g/cm3) and ``rho_cl`` (2.45 g/cm3) on the run config,
+        so porosity, the hydrocarbon correction and the mineral solve read the same fluid and clay."""
         if self.config.rho_fl is None:
-            self.config.rho_fl = COSTA_FLUID_DENSITY if self._costa_fluid else 1.0
+            self.config.rho_fl = 1.0
         if self.config.rho_cl is None:
-            self.config.rho_cl = ILLITE_DENSITY if costa else 2.45
+            self.config.rho_cl = 2.45
 
     def _solver_endpoints(self) -> Optional[Dict[str, Dict[str, float]]]:
-        """The run's pore fluid (``rho_fl``, ``dt_fl``) and ``mineral_endpoints`` for the clastic mineral solve.
+        """The run's pore fluid (``rho_fl``, ``dt_fl``) and ``mineral_endpoints`` for the mineral solve.
 
         The benchmark profiles keep the solver's own water endpoint.
         """
@@ -5628,19 +5587,7 @@ class DynamicWorkflow:
         if step is WorkflowStep.RCL:
             missing = self._missing(well, deep_res, ("clay volume (VCL)", "VCL", "VCLAY"))
         elif step is WorkflowStep.LITHOLOGY:
-            if self.config.lithology_domain == "carbonate":
-                clay = (
-                    ("gamma ray (GR)", "GR", "CGR", "SGR")
-                    if self._carbonate_calibration == "costa"
-                    else ("clay volume (VCL)", "VCL", "VCLAY", "VSH")
-                )
-                missing = self._missing(
-                    well,
-                    ("bulk density (RHOB)", "RHOB"),
-                    clay,
-                    ("porosity (PHIT/PHIE)", "PHIT", "PHIE"),
-                )
-            elif not self._reproducing_benchmark:
+            if not self._reproducing_benchmark:
                 missing = self._missing(
                     well,
                     ("bulk density (RHOB)", "RHOB"),
@@ -5960,13 +5907,6 @@ class DynamicWorkflow:
         return self._has_curve(well, "RDEP", "RT") and self._has_curve(well, "VCL", "VCLAY")
 
     def _can_lithology(self, well: "Well") -> bool:
-        if self.config.lithology_domain == "carbonate":
-            clay = ("GR", "CGR", "SGR") if self._carbonate_calibration == "costa" else ("VCL", "VCLAY", "VSH")
-            return (
-                self._has_curve(well, "RHOB")
-                and self._has_curve(well, *clay)
-                and self._has_curve(well, "PHIT", "PHIE")
-            )
         if not self._reproducing_benchmark:
             # PHIE is used where NPHI is logged (with or without PEF); where it
             # is not, porosity is solved with the minerals from RHOB and PEF.
@@ -7252,6 +7192,7 @@ class DynamicWorkflow:
             )
 
     def _step_lithology(self, well: "Well") -> StepResult:
+        from petrophys.interpretation.lithology.labels import NO_LITHOLOGY
         from petrophys.interpretation.lithology.lithology_module import LithologyModule
 
         trace = StepResult(step="lithology", success=True, method="multi_mineral_solver")
@@ -7269,66 +7210,49 @@ class DynamicWorkflow:
             trace.input_curves.append("DTC")
 
         carbonate = self.config.lithology_domain == "carbonate"
-        # The COSTA calibration (GR-derived illite, written as VILL) and the
-        # generic one are the same closed-form calcite-dolomite solve.
-        costa_carbonate = carbonate and self._carbonate_calibration == "costa"
-        weighted_rows = None
+        # A carbonate run is the mineral solve of every run, with calcite and
+        # dolomite as its minerals.
+        from petrophys.workflow._canonical_calculations import CALCULATION_REVISION
+
+        if self._reproducing_benchmark and nphi_curve is None:
+            raise ValueError("The clastic mineral solve of the benchmark profiles requires NPHI/PHIN")
+        # Benchmark profiles solve unweighted rows, sonic standing in for
+        # PEF, PEF always used, and leave samples without NPHI unsolved.
+        solver_options: Dict[str, Any] = (
+            {"row_uncertainty": None, "sonic_without_pef": True, "solve_porosity": False}
+            if self._reproducing_benchmark
+            else {"endpoint_overrides": self._solver_endpoints()}
+        )
         if carbonate:
-            from petrophys.interpretation.lithology.carbonate_minerals import (
-                solve_carbonate_minerals,
-            )
-
-            if self.config.mineral_endpoints:
-                self._warn_assumed(
-                    "mineral_endpoints is not used in the carbonate domain: its calcite-dolomite solve "
-                    "takes rho_fl, rho_cl and carbonate_calibration; the endpoints apply to the clastic "
-                    "mineral solve."
-                )
-            if costa_carbonate:
-                # The "geolink" profile keeps the calibration's own brine and illite.
-                result = solve_carbonate_minerals(
-                    well, "costa",
-                    rho_fluid=None if self._reproducing_benchmark else self.config.rho_fl,
-                    rho_clay=None if self._reproducing_benchmark else self.config.rho_cl,
-                )
-            else:
-                result = solve_carbonate_minerals(
-                    well, "generic", rho_fluid=self.config.rho_fl, rho_clay=self.config.rho_cl
-                )
-            selection = dict(result.mineral_selection)
-            trace.method = selection.pop("method")
-            selection.pop("lithology_domain")
-            clay_curves = ["GR"] if costa_carbonate else str(selection["clay_source"]).split("+")
-            trace.input_curves = ["RHOB", *clay_curves, *str(selection["porosity_curve"]).split("+")]
-            trace.parameters.update(selection)
-        else:
-            from petrophys.workflow._canonical_calculations import CALCULATION_REVISION
-
-            if self._reproducing_benchmark and nphi_curve is None:
-                raise ValueError("The clastic mineral solve of the benchmark profiles requires NPHI/PHIN")
-            # Benchmark profiles solve unweighted rows, sonic standing in for
-            # PEF, PEF always used, and leave samples without NPHI unsolved.
-            litho_module = LithologyModule(
-                lithology="auto",
-                solver_options=(
-                    {"row_uncertainty": None, "sonic_without_pef": True, "solve_porosity": False}
-                    if self._reproducing_benchmark
-                    else {"endpoint_overrides": self._solver_endpoints()}
-                ),
-                screen_barite_pef=not self._reproducing_benchmark,
-            )
-            # The benchmark profiles keep the method name their context records.
-            trace.method = "canonical_multi_mineral_solver" if self._reproducing_benchmark else "multi_mineral_solver"
-            trace.parameters["equation_revision"] = CALCULATION_REVISION
-            weighted_rows = litho_module.solver.row_uncertainty
-            if weighted_rows is not None:
-                trace.parameters["row_uncertainty"] = dict(weighted_rows)
-            result = litho_module.calculate(well)
-            for note in litho_module.notes:
-                trace.decisions.append(note)
-                self._result.warnings.append(f"lithology: {note}")
-            if not self._reproducing_benchmark:
-                self._trace_porosity_solved(result, trace)
+            solver_options["minerals_reduced"] = list(_CARBONATE_MINERALS)
+        litho_module = LithologyModule(
+            minerals=list(_CARBONATE_MINERALS) if carbonate else None,
+            lithology="auto",
+            solver_options=solver_options,
+            screen_barite_pef=not self._reproducing_benchmark,
+        )
+        # The benchmark profiles keep the method name their context records.
+        trace.method = "canonical_multi_mineral_solver" if self._reproducing_benchmark else "multi_mineral_solver"
+        trace.parameters["equation_revision"] = CALCULATION_REVISION
+        weighted_rows = litho_module.solver.row_uncertainty
+        if weighted_rows is not None:
+            trace.parameters["row_uncertainty"] = dict(weighted_rows)
+        result = litho_module.calculate(well)
+        for note in litho_module.notes:
+            trace.decisions.append(note)
+            self._result.warnings.append(f"lithology: {note}")
+        if not self._reproducing_benchmark:
+            self._trace_porosity_solved(result, trace)
+        if carbonate:
+            trace.parameters["minerals"] = list(_CARBONATE_MINERALS)
+            # A sample the solve leaves without calcite and dolomite
+            # volumes has no lithology, not a name read from its raw logs.
+            unsolved = ~np.asarray(result.solved, dtype=bool)
+            result.lithology_code = np.where(unsolved, 0, result.lithology_code)
+            result.lithology_name = np.where(unsolved, NO_LITHOLOGY, result.lithology_name)
+            # Quartz and anhydrite are 0 where the solve has calcite and dolomite, and unknown where it has none.
+            result.v_quartz = np.where(unsolved, np.nan, result.v_quartz)
+            result.v_anhydrite = np.where(unsolved, np.nan, result.v_anhydrite)
         code_curve_available = self._lithology_code_curve(well) is not None
         input_lithology_available = self._selected_lithology_source == "external" or (
             self._selected_lithology_source == "vendor" and code_curve_available
@@ -7340,8 +7264,6 @@ class DynamicWorkflow:
         well.add_curve("VCALC", result.v_calcite, "v/v", "Calcite Volume")
         well.add_curve("VDOLO", result.v_dolomite, "v/v", "Dolomite Volume")
         well.add_curve("VANHY", result.v_anhydrite, "v/v", "Anhydrite Volume")
-        if costa_carbonate:
-            well.add_curve("VILL", result.v_clay, "v/v", "Illite Volume")
         if write_lithology_code:
             codes = (
                 self._train_lithology_codes(well, result)
@@ -7359,8 +7281,6 @@ class DynamicWorkflow:
             self._computed_lithology_written = True
 
         trace.output_curves = ["VQUAR", "VCALC", "VDOLO", "VANHY"]
-        if costa_carbonate:
-            trace.output_curves.append("VILL")
         if write_lithology_code:
             trace.output_curves.append("LITHO")
         trace.parameters["lithology_curve_written"] = write_lithology_code
@@ -7385,53 +7305,25 @@ class DynamicWorkflow:
             trace.decisions.append(
                 "Mineral volumes computed; the input lithology is kept, and LITHO is not inferred"
             )
-        if not carbonate:
-            # The clastic solvers read PEF and DTC.
-            trace.decisions.append(
-                "PEF screened for plausibility; DTC used when PEF is absent or invalid"
-                if self._reproducing_benchmark or carbonate
-                else "PEF screened for plausibility; without PEF the minerals are solved from RHOB and NPHI "
-                "(sonic is used beside PEF, not in its place)"
-            )
-        if not carbonate:
-            trace.decisions.append(
-                "Clastic minerals solved per sample from the logs, with a check that minerals, clay and porosity add up to one"
-            )
+        # The mineral solver reads PEF and DTC.
+        trace.decisions.append(
+            "PEF screened for plausibility; DTC used when PEF is absent or invalid"
+            if self._reproducing_benchmark
+            else "PEF screened for plausibility; without PEF the minerals are solved from RHOB and NPHI "
+            "(sonic is used beside PEF, not in its place)"
+        )
+        trace.decisions.append(
+            "Carbonate domain: calcite and dolomite solved per sample from the logs, with a check that "
+            "minerals, clay and porosity add up to one; no lithology where a sample is not solved"
+            if carbonate
+            else "Clastic minerals solved per sample from the logs, with a check that minerals, clay and porosity add up to one"
+        )
         if weighted_rows is not None:
             units = {"unity": "v/v", "rhob": "g/cm3", "nphi": "v/v", "u": "b/cm3", "dt": "us/ft"}
             trace.decisions.append(
                 "Equation rows weighted by nominal one-sigma tool uncertainty: "
                 + ", ".join(f"{row} {sigma:g} {units[row]}" for row, sigma in weighted_rows.items())
             )
-        if carbonate:
-            clay = (
-                f"illite {trace.parameters['clay_source']}" if costa_carbonate
-                else f"clay = {trace.parameters['clay_source']} at {trace.parameters['clay_density']:g} g/cm3"
-            )
-            trace.decisions.append(
-                f"Carbonate domain ({trace.parameters['carbonate_calibration']} calibration): "
-                f"calcite and dolomite from RHOB and closure with {clay}, "
-                f"{trace.parameters['porosity_curve']} porosity and "
-                f"{trace.parameters['fluid_density']:g} g/cm3 pore fluid; samples whose RHOB "
-                f"misfit exceeds {trace.parameters['density_tolerance']:g} g/cm3 are left unsolved"
-            )
-            # A porosity computed with an assumed matrix density carries that
-            # matrix into the split, so say which density it was.
-            porosity = str(trace.parameters["porosity_curve"])
-            porosity_step = next(
-                (step for step in reversed(self._result.steps_executed)
-                 if step.step == "porosity" and step.success),
-                None,
-            )
-            if porosity_step is not None and set(porosity.split("+")) <= set(porosity_step.output_curves):
-                low = porosity_step.parameters.get("rho_ma_min")
-                high = porosity_step.parameters.get("rho_ma_max")
-                if low is not None and high is not None:
-                    rho_ma = f"{low:g}" if low == high else f"{low:g}-{high:g}"
-                    trace.decisions.append(
-                        f"{porosity} was computed in the porosity step with rho_ma {rho_ma} g/cm3, "
-                        "so the calcite-dolomite split is not independent of that matrix choice"
-                    )
         trace.decisions.append(
             f"Multi-mineral solved {int(np.count_nonzero(result.solved))}/{well.n_samples} samples; "
             f"QC flagged {int(np.count_nonzero(result.qc_flag))}"
@@ -7795,38 +7687,6 @@ class DynamicWorkflow:
 
         trace.decisions = decisions
         return trace
-
-    def _costa_saturation(
-        self, well: "Well", computed_sw: np.ndarray, model: str
-    ) -> Tuple[List[str], Optional[str], Dict[str, Any], np.ndarray, np.ndarray, np.ndarray]:
-        """Write SW and SO as the COSTA package's interpretation did.
-
-        SW takes the source saturation (SW_INPUT, SW_RAW or SW_SOURCE) where it
-        is finite and within 0-1, and the computed SW elsewhere; SO = 1 - SW
-        wherever SW is finite.
-
-        Returns
-        -------
-        tuple
-            The output curves, the source curve's name and metadata, the
-            samples it gave, the samples SO covers, and the SW written.
-        """
-        source_sw, source_sw_source, source_sw_meta = get_curve_data_depthwise(
-            well, ["SW_INPUT", "SW_RAW", "SW_SOURCE"]
-        )
-        if source_sw is None:
-            source_sw_mask = np.zeros(well.n_samples, dtype=bool)
-        else:
-            source_sw_mask = np.isfinite(source_sw) & (source_sw >= 0.0) & (source_sw <= 1.0)
-        final_sw = computed_sw.copy()
-        if source_sw is not None:
-            final_sw[source_sw_mask] = source_sw[source_sw_mask]
-        well.add_curve("SW", final_sw, "v/v", f"Water Saturation ({model}; source input priority)")
-        so = np.full(final_sw.shape, np.nan, dtype=float)
-        so_valid = np.isfinite(final_sw)
-        so[so_valid] = 1.0 - final_sw[so_valid]
-        well.add_curve("SO", so, "v/v", "Oil Saturation")
-        return ["SW", "SO"], source_sw_source, dict(source_sw_meta or {}), source_sw_mask, so_valid, final_sw
 
     def _keep_delivered_sw(self, well: "Well") -> bool:
         """Keep an SW curve the well was read with as SW_INPUT, before the run writes SW.
@@ -9378,10 +9238,6 @@ class DynamicWorkflow:
                 decisions.append("PHID = (rho_ma(depth) - RHOB) / (rho_ma(depth) - rho_fl)")
             else:
                 decisions.append("PHID = (rho_ma - RHOB) / (rho_ma - rho_fl)")
-            if self._costa_fluid:
-                decisions.append(
-                    f"rho_fl not set: the COSTA calibration's {self.config.rho_fl:g} g/cm3 brine"
-                )
         elif existing_phid_curve is not None:
             phid = existing_phid_curve.data
             inputs.append("PHID")
@@ -9999,27 +9855,22 @@ class DynamicWorkflow:
         source_sw_mask = np.zeros(well.n_samples, dtype=bool)
         so_valid = None
         written_sw = computed_sw
-        if self._dataset == "costa":
-            outputs, source_sw_source, source_sw_meta, source_sw_mask, so_valid, written_sw = (
-                self._costa_saturation(well, computed_sw, result.model)
-            )
-        else:
-            description = f"Water Saturation ({result.model})"
-            if not self._historical and self.config.use_input_saturation:
-                written_sw, source_sw_source, source_sw_meta, source_sw_mask = self._input_saturation(
-                    well, computed_sw)
-                if np.any(source_sw_mask):
-                    description = f"Water Saturation ({source_sw_source} where given; {result.model} elsewhere)"
-                    if result.sxo is not None:
-                        # The quick-look SXO follows the SW that is written.
-                        sxo = np.asarray(result.sxo, dtype=float)
-                        with np.errstate(invalid="ignore"):
-                            quicklook = source_sw_mask & np.isclose(sxo, np.power(computed_sw, 0.2), equal_nan=False)
-                        result.sxo = np.where(quicklook, np.power(written_sw, 0.2), sxo)
-            written = well.add_curve("SW", written_sw, "v/v", description)
-            if not self._historical:
-                written.metadata.custom[_COMPUTED_BY] = "petrophys"
-            outputs = ["SW"]
+        description = f"Water Saturation ({result.model})"
+        if not self._historical and self.config.use_input_saturation:
+            written_sw, source_sw_source, source_sw_meta, source_sw_mask = self._input_saturation(
+                well, computed_sw)
+            if np.any(source_sw_mask):
+                description = f"Water Saturation ({source_sw_source} where given; {result.model} elsewhere)"
+                if result.sxo is not None:
+                    # The quick-look SXO follows the SW that is written.
+                    sxo = np.asarray(result.sxo, dtype=float)
+                    with np.errstate(invalid="ignore"):
+                        quicklook = source_sw_mask & np.isclose(sxo, np.power(computed_sw, 0.2), equal_nan=False)
+                    result.sxo = np.where(quicklook, np.power(written_sw, 0.2), sxo)
+        written = well.add_curve("SW", written_sw, "v/v", description)
+        if not self._historical:
+            written.metadata.custom[_COMPUTED_BY] = "petrophys"
+        outputs = ["SW"]
         sxo_method, sxo_reason = result.sxo_method, result.sxo_reason
         sxo_method_counts = result.sxo_method_counts or {}
         if not flushed_zone:
@@ -10184,7 +10035,7 @@ class DynamicWorkflow:
             "Archie coefficients from lithology"
             + (f" ({_lithology_source_text(self._lithology_source)})" if self._lithology_source else "")
         )
-        if np.any(source_sw_mask) and self._dataset != "costa":
+        if np.any(source_sw_mask):
             trace.decisions.append(
                 f"SW is the input saturation {source_sw_source}"
                 + (", the SW curve the well was read with," if self._delivered_sw_kept else "")
@@ -10888,13 +10739,7 @@ class DynamicWorkflow:
         seal_flag[valid_vcl] = (vcl_data[valid_vcl] >= 0.8).astype(float)
         well.add_curve("SEALFLAG", seal_flag, "", "Seal Flag")
 
-        hc_result = HydrocarbonAnalysis(
-            porosity_curves=self._phie_names(),
-            class_tables="geolink" if self._reproducing_benchmark else "current",
-            # Each sample's reservoir-quality limits come from its lithology
-            # family, as its net-pay cutoffs do.
-            lithology_family=None if self._reproducing_benchmark else self._cutoff_families(lithology),
-        ).analyze(well, add_curves=True)
+        hc_result = HydrocarbonAnalysis(porosity_curves=self._phie_names()).analyze(well, add_curves=True)
         trace.written_by.update({name: "hydrocarbon analysis" for name in getattr(hc_result, "derived_curves", {}) or {}
                                  if well.get(name) is not None})
 

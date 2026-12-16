@@ -23,13 +23,13 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from petrophys.model.well import Well
 
-# Water-saturation classes of a stable hydrocarbon zone, under the "current"
+# Water-saturation classes of a stable hydrocarbon zone, under the "canonical"
 # class tables.
 _STABLE_HC_CLASSES = ("EXCELLENT_HC_SATURATION", "GOOD_HC_SATURATION")
-# BVW classes of an excellent hydrocarbon zone, under the "current" class tables.
+# BVW classes of an excellent hydrocarbon zone, under the "canonical" class tables.
 _EXCELLENT_ZONE_BVW_CLASSES = ("VERY_LOW_BVW", "LOW_BVW")
 #: Effective porosity (v/v) below which a sample's BVW is not graded
-#: (NO_EFFECTIVE_POROSITY), under the "current" class tables.
+#: (NO_EFFECTIVE_POROSITY), under the "canonical" class tables.
 MIN_BVW_POROSITY = 0.01
 
 
@@ -38,20 +38,20 @@ class SaturationAnalysis:
 
     Parameters
     ----------
-    class_tables : {"current", "geolink"}, default "current"
-        ``"current"`` grades water saturation, BVW, MHI and Rxo/Rt with the
-        canonical tables of :data:`~petrophys.model.class_tables.CLASS_TABLES`
-        (a sample without MHI is NO_MHI_DATA; the invasion fallback classifies
-        the workflow's INVASION_RATIO when the well has one) and places the
-        stable contact zones on the water-saturation classes. ``"geolink"``
-        keeps the GeoLink eval package's classes and texts: the class
-        attributes below, with every sample without MHI labelled
-        MINIMAL_MOVEABLE_HC as the package was.
+    class_tables : {"geolink", "canonical"}, default "geolink"
+        ``"geolink"`` grades with the classes and texts of the benchmark
+        context packages: the class attributes below, with every sample
+        without MHI labelled MINIMAL_MOVEABLE_HC as the packages are.
+        ``"canonical"`` grades water saturation, BVW, MHI and Rxo/Rt with the
+        tables of :data:`~petrophys.model.class_tables.CLASS_TABLES` (a sample
+        without MHI is NO_MHI_DATA; the invasion fallback classifies the
+        workflow's INVASION_RATIO when the well has one) and places the stable
+        contact zones on the water-saturation classes.
     """
 
     CATEGORY_KEY = "SATURATION_AND_FLUID_DISTRIBUTION"
-    # The "geolink" profile's one-curve classes of the sections below (Bands: base label,
-    # then each step in order). An analyzer with the "current" class tables holds
+    # The "geolink" one-curve classes of the sections below (Bands: base label,
+    # then each step in order). An analyzer with the "canonical" class tables holds
     # the canonical tables under the same names.
     WATER_SATURATION_BANDS = Bands("WATER_BEARING", (("<", 0.60, "FAIR_HC_SATURATION"), ("<", 0.40, "GOOD_HC_SATURATION"),
                                                      ("<", 0.20, "EXCELLENT_HC_SATURATION")))
@@ -62,9 +62,9 @@ class SaturationAnalysis:
     # Fallback of the movability section without MHI, on RXO / RDEP where RDEP > 0.1.
     INVASION_BANDS = Bands("MINIMAL_INVASION", (("<", 0.7, "CONDUCTIVE_INVASION"), (">", 1.3, "RESISTIVE_INVASION")))
 
-    def __init__(self, class_tables: str = "current"):
+    def __init__(self, class_tables: str = "geolink"):
         self.class_tables = class_table_set(class_tables)
-        if self.class_tables == "current":
+        if self.class_tables == "canonical":
             self.WATER_SATURATION_BANDS = CLASS_TABLES["SW"].bands
             self.BVW_BANDS = CLASS_TABLES["BVW"].bands
             self.MHI_BANDS = CLASS_TABLES["MHI"].bands
@@ -131,7 +131,7 @@ class SaturationAnalysis:
 
         if mhi is None and sw is not None and sxo is not None:
             mhi = calculate_mhi(sxo, sw)
-            if not (benchmark or reproducing_benchmark()):
+            if not reproducing_benchmark():
                 # As MhiModule: no MHI where SXO lacks invaded-zone support (e.g.
                 # the SW^(1/5) quick-look SXO, which makes MHI a function of SW alone).
                 mhi = np.where(MhiModule.diagnostic_sxo_mask(well, sxo=sxo, sw=sw), mhi, np.nan)

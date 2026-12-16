@@ -30,14 +30,6 @@ Archie exponents come from each LAS header, SW is `SW_INPUT` where it holds a
 value, and each well is one formation, split into lithology groups thicker
 than 2 ft.
 
-`petrophys/_internal/data/costa_interpretation_parameters.csv` and
-`costa_reference_carbonate_volumes.csv` beside it hold the other inputs of the
-COSTA context package of the `costa_v1` profile: per well, the
-BHT, the Rw at 68 degF and the saturation, clay-volume and porosity methods
-used, and, by depth for 15 wells, calcite (`vlim`) and dolomite (`vdol`)
-volumes from an earlier interpretation of these logs, which that package took
-where available. `context_profile="costa_v1"` computes it.
-
 For the carbonate interpretation, pass `lithology_domain="carbonate"` in
 `DynamicWorkflowConfig`; the matrix is then resolved within the carbonate domain. Automatic mineral selection can
 also use interpreted lithology or core-constrained matrix density. Sparse or

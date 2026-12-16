@@ -14,7 +14,6 @@ regular carbonate interpretation. For context from your own wells, follow the
 | GeoLink | `geolink` (`geolink_v1`) | Raw eval LAS, `NPD stratigraphic picks north sea.xlsx`, and `Litho_Nomenclature_Kingdom.xlsx` |
 | GeoLink training | `geolink_train` (`geolink_train_v1`) | Raw `LAS_with_petrophys_params` LAS, `NPD stratigraphic picks north sea.xlsx`, and `Litho_Nomenclature_Kingdom.xlsx` |
 | COSTA | `costa` (`costa_v2`) | COSTA LAS (bundled); Rw, temperature and Archie exponents are read from each LAS header |
-| COSTA, table-parameter package | `costa_v1` | COSTA LAS (bundled); bundled well parameters and reference carbonate volumes are used automatically |
 | Danish | `danish` (`danish_v1`) | Raw Danish LAS, `Danish_formation_tops_for_context.xlsx`, and `Litho_Nomenclature_Kingdom.xlsx` |
 
 The profiles cover 32 GeoLink wells, 191 GeoLink training wells, 17 COSTA
@@ -46,28 +45,20 @@ print(describe_context_profile("danish"))
   formations=tops, split_by_lithology=True)`: `lithology_domain="carbonate"`
   is the only interpretation setting. Rw with its temperature, the bottom-hole
   temperature and the Archie exponents are read from each LAS header; clay
-  volume, porosity, saturation, permeability, the calcite-dolomite solve and
-  the flags are the workflow's own. The files' `PHIE_CC` and `PERM_CC` are the
+  volume, porosity, saturation, permeability, the mineral solve (calcite and
+  dolomite, as in any carbonate run) and the flags are the workflow's own. The files' `PHIE_CC` and `PERM_CC` are the
   run's core-corrected porosity and permeability, and `SW_INPUT`, the
   dataset's own saturation, is the run's SW wherever it holds a value (about
   half of the samples), with Archie at the other depths, as the workflow
   keeps any input saturation curve of that name. Each well is one formation, `KHARAIB-2 FM. TOP`, from its
   first logged sample, split into lithology groups: each run of one computed
   lithology thicker than 2 ft (the export's `minimum_group_thickness` of 2.0,
-  in the wells' depth unit) is a group with six files. The calcite-dolomite solve finds limestone almost
-  throughout, so most groups are `LIMESTONE_GROUP_n`, with a few
-  `DOLOMITE_GROUP_n`; samples the solve leaves without a solution have no
-  lithology, and a run of them is a `NO_LITHOLOGY_DATA_GROUP_n`. The package
-  has 190 groups (1,140 files). The context notes are the ones the export builds
+  in the wells' depth unit) is a group with six files. The mineral solve finds limestone almost
+  throughout, so most groups are `LIMESTONE_GROUP_n`, with two
+  `DOLOMITE_GROUP_n`; samples without logs have no mineral solution and no
+  lithology, and a run of them is a `NO_LITHOLOGY_DATA_GROUP_n` (one each in
+  HW-8 and HW-9). The package has 32 groups (192 files). The context notes are the ones the export builds
   from the run.
-- `costa_v1` covers the same 17 wells with per-well tables that ship with
-  petrophys: interpretation parameters and reference calcite and dolomite
-  volumes (`costa_interpretation_parameters.csv` and
-  `costa_reference_carbonate_volumes.csv` in `petrophys/_internal/data`).
-  Before the workflow it computes VCL by each well's gamma-ray method, the
-  calcite and dolomite volumes and a limestone/dolomite code; the workflow
-  takes SW from the source saturation where there is one, and SO = 1 - SW; the
-  context notes are the package's per-curve method notes.
 - `danish_v1` (alias `danish`) covers five Danish wells, from their raw LAS
   files, the Danish tops workbook and the GeoLink lithology codebook. It first
   writes the prepared LAS the package interpreted (depth in feet, standard
@@ -80,8 +71,7 @@ Each well is interpreted once from its raw LAS. A preparatory step, recorded
 in the trace, computes the curves the package's settings take from a first
 run: for GeoLink and Danish the reservoir flag that selects the SWIRR_APP
 samples and the bad-hole flag BADHOLEFLAG, for the GeoLink training package
-that reservoir flag, for `costa_v1` its precomputed curves (PERM, VCL, carbonate
-volumes and lithology). `costa_v2` has no preparatory step.
+that reservoir flag. `costa_v2` has no preparatory step.
 
 A profile fixes its package's settings: it takes `well_names`, `pattern` (LAS
 only), `formations` and `lithology_codes`, and rejects `workflow_config` and
@@ -116,10 +106,7 @@ python scripts/generate_benchmark_context.py --dataset costa --input-dir "src/pe
 You can replace the input directory with another copy of the COSTA delivery.
 The profile interprets each well with the regular carbonate workflow, reading
 Rw, temperature and the Archie exponents from its LAS header, and writes one
-context group per lithology run thicker than 2 ft. `--dataset costa_v1` computes the package of the
-per-well parameter tables: VCL by each well's method, carbonate volumes from
-the bundled reference calcite/dolomite data where that table has the depth,
-and the collection's settings.
+context group per lithology run thicker than 2 ft.
 
 ### Danish: raw LAS and the Danish tops workbook
 

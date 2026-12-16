@@ -73,7 +73,7 @@ Release notes for Petrophys: what each version of the library does.
 
 - Lithology: a sample with no mineral solution has no lithology. The computed `LITHO` is 0
   there and the code is named `no_lithology` (`LithologyModule.LITHOLOGY_CODES`,
-  `petrophys.interpretation.lithology.labels.NO_LITHOLOGY`), in the calcite-dolomite solve
+  `petrophys.interpretation.lithology.labels.NO_LITHOLOGY`), in a carbonate run
   and in the clastic classification alike; the lithology track draws those samples grey as
   "No lithology", the context note of `LITHO` says so, and in a context export split by
   lithology a run of them is a `NO_LITHOLOGY_DATA_GROUP_n`.
@@ -174,12 +174,11 @@ Release notes for Petrophys: what each version of the library does.
   temperature, the bottom-hole temperature and the Archie exponents are read from each LAS
   header, the files' `PHIE_CC` and `PERM_CC` are the core-corrected curves, `SW_INPUT` is
   SW where it holds a value, and each well is one formation (`KHARAIB-2 FM. TOP`) split into
-  lithology groups thicker than 2 ft (190 groups, six files each); a run of samples without
-  a mineral solution is a `NO_LITHOLOGY_DATA_GROUP_n`. `costa_v1` computes the COSTA package of the per-well
-  parameter and reference-volume tables.
-- The context notes of a carbonate-domain run give the calcite-dolomite density solve with
-  the run's constants (`Mineral volumes (VCALC, VDOLO)` and `LITHO`), and name each set of
-  Archie coefficients once.
+  lithology groups thicker than 2 ft (32 groups, six files each); a run of samples without
+  a mineral solution is a `NO_LITHOLOGY_DATA_GROUP_n`.
+- The context notes of a carbonate-domain run name calcite and dolomite as the solved
+  minerals (`Mineral volumes (VCALC, VDOLO)` and `LITHO`), and name each set of Archie
+  coefficients once.
 
 ### Sample data
 
@@ -251,9 +250,8 @@ their raw logs.
   raw LAS files. The setting's documentation lists every difference between
   the two.
 - The profile is selected with `calculation_profile="geolink"`,
-  `petrophys-mcp serve --calculation-profile geolink`,
-  `PETROPHYS_CALCULATION_PROFILE=geolink`, and `class_tables="geolink"` for
-  the diagnostics analyzers.
+  `petrophys-mcp serve --calculation-profile geolink` and
+  `PETROPHYS_CALCULATION_PROFILE=geolink`.
 - The GeoLink package was made in two runs: its main run interpreted 30 of
   the 32 wells, and a second run interpreted 15/9-17 and 34/10-23 and wrote
   the context of every well. Under `"geolink"`, interpreting a well
@@ -289,13 +287,18 @@ their raw logs.
   the library ignores it.
 - `config_schema()` lists `profile_defaults` for the settings whose default
   depends on the profile: `standardize_input`, `vcl_cutoff` and `sw_cutoff`.
-- Context exports, and the hydrocarbon analysis and invasion statistics of
-  the workflow, classify with the class tables of their profile: `"current"`
-  with the canonical tables of `petrophys.model.CLASS_TABLES` (see
-  "Classes and reservoir quality"), `"geolink"` with the eval package's
-  tables, rules and threshold texts. The diagnostics analyzers and
-  `run_comprehensive_analysis` take the choice as `class_tables`,
-  `"current"` by default.
+- Context exports and the hydrocarbon analysis of the workflow classify with
+  the classes of the benchmark context packages (their tables, rules and
+  threshold texts) under either profile, so a context of any well names its
+  classes as the GeoLink, Danish and COSTA packages do: MICRO_PORES to
+  MEGA_PORES for flow units, POOR_FLOW_UNIT to EXCELLENT_FLOW_UNIT for
+  porosity quality, FAIR_MOVEABLE_HC to EXCELLENT_MOVEABLE_HC for BVW,
+  TIGHT_FORMATION and MARGINAL_RESERVOIR for tight rock. The diagnostics
+  analyzers and `run_comprehensive_analysis` take the choice as
+  `class_tables`: `"geolink"` (default) for those classes, `"canonical"` for
+  the tables of `petrophys.model.CLASS_TABLES` (see "Classes and reservoir
+  quality"). The invasion statistics of the workflow classify with the table
+  of their profile.
 
 ### Benchmark context packages
 
@@ -400,25 +403,6 @@ their raw logs.
     two minerals the same way, the neutron-density lithology of the
     chartbooks. A well with neither NPHI nor PEF skips the step and says it
     needs one of them.
-  - The COSTA calibration solves its carbonates in closed form,
-    `solve_carbonate_minerals(..., "costa")`, with the equations of the
-    per-sample SLSQP solve in the COSTA notebooks: the two agree to 1e-7 v/v
-    wherever the optimizer converges, and the closed form also solves the
-    samples where it does not (HW-3: 39 samples, against 20 under the
-    "geolink" calculation profile). The COSTA package keeps its own solve and
-    rebuilds byte for byte. `costa_carbonate` holds the COSTA constants.
-  - The COSTA calibration's pore fluid is 1.1 g/cm3, the value Craig
-    Phillips's notebooks use in their calcite-dolomite solve (their FD = 1.19
-    is reset to 1.1 before it runs, as the saved execution order shows), not
-    1.19. At 20 % porosity the difference is worth about 13 % of the matrix
-    between calcite and dolomite.
-  - `rho_fl` set by the user reaches the COSTA calibration's solve. Left
-    unset, `rho_fl` is the
-    COSTA brine (1.1) when `carbonate_calibration="costa"` is chosen and
-    1.0 otherwise, so porosity and the mineral solve read the same fluid;
-    `result.config.rho_fl` holds the value used. `rho_cl` likewise reaches
-    the COSTA solve (unset: its 2.52 illite).
-  - The benchmark profiles keep their packages' solve.
 - Values you set are used as given (normal runs; the benchmark profiles
   keep their calculations):
   - `rho_ma`, `dt_ma` and `nphi_ma` hold at every depth, also where a
@@ -517,8 +501,6 @@ their raw logs.
     cutoff. Unknown
     lithologies, two values for one cutoff family and out-of-range values are
     refused; not available under the "geolink" profile.
-  - The COSTA brine and illite defaults apply only in the carbonate domain;
-    MCP does not add the COSTA calibration to a clastic run of a COSTA well.
   - The porosity trace reports a set `rho_ma`/`dt_ma`/`nphi_ma` and the
     endpoints actually used.
 - Checks and fallbacks of the MCP server, the modules and the CLI:
@@ -585,9 +567,9 @@ their raw logs.
 - Under the benchmark profiles the saturation step names the equations its
   samples are routed to, with their counts.
 
-- The published GeoLink, COSTA and Danish context packages are computed by
-  context profiles, `geolink_v1`, `costa_v1` and `danish_v1` (aliases
-  `geolink`, `costa`, `danish`), each running its package's own pipeline from
+- The published GeoLink and Danish context packages are computed by
+  context profiles, `geolink_v1` and `danish_v1` (aliases
+  `geolink`, `danish`), each running its package's own pipeline from
   the delivery's raw LAS files with the calculations the package used:
   `export_context(..., context_profile=...)`, `petrophys-context --profile ...`,
   and `petrophys.reporting.context_profiles.export_context_profile`. Without a
@@ -595,9 +577,7 @@ their raw logs.
   and rejects `workflow_config` and the other interpretation options.
 - The GeoLink profile reads the raw `eval` LAS, the NPD tops workbook and the
   GeoLink lithology codebook. The COSTA profile needs no files besides
-  petrophys: the COSTA LAS, the per-well interpretation parameters and the
-  reference calcite/dolomite volumes are bundled (`datasets/costa`,
-  `_internal/data`). The Danish profile reads the raw LAS, the Danish tops
+  petrophys: the COSTA LAS are bundled (`datasets/costa`). The Danish profile reads the raw LAS, the Danish tops
   workbook and the GeoLink lithology codebook.
 - `scripts/generate_benchmark_context.py` regenerates a package. It accepts
   one LAS file or a folder from any eval collection and recognizes GeoLink,
@@ -1115,18 +1095,11 @@ wherever the package used the function.
   resolve. Samples whose total misses the available rock volume by more
   than 0.05 are left unsolved. `explain_sample` returns the system solved
   at one depth.
-- The carbonate domain takes calcite and dolomite from bulk density and
-  closure in closed form over whole arrays (Clavier and Rust, 1976; module
-  `petrophys.interpretation.lithology.carbonate_minerals` with
-  `solve_calcite_dolomite` and `solve_carbonate_minerals`): a whole well
-  takes well under a second. A sample whose bounded solution misses RHOB by
-  more than 0.02 g/cm3 is left unsolved and flagged. The setting
-  `carbonate_calibration` chooses the constants: `"generic"`, the default,
-  takes clay from VCL at `rho_cl`, effective porosity, the pore fluid
-  `rho_fl`, and calcite 2.71 and dolomite 2.87 g/cm3; `"costa"` is the COSTA
-  field calibration (illite from GR, total porosity, a 1.1 g/cm3 brine and
-  a 2.847 g/cm3 dolomite) and the "geolink" profile's default, which there
-  keeps the per-sample solve of the COSTA notebooks.
+- The carbonate domain is the multi-mineral solve of every run with calcite
+  and dolomite as its minerals, under every calculation profile: RHOB, NPHI,
+  PEF and sonic with VCL, PHIE and the pore fluid `rho_fl`. A sample it
+  leaves without a solution has no lithology. A carbonate well needs RHOB,
+  VCL, PHIE and NPHI or PEF for the step; PEF is never required.
 - Mineral inversion reports non-resolvable and zero-volume failures as
   missing values with QC flags. A reduced calcite-dolomite model is
   available when carbonate evidence supports it. Workflow traces record
@@ -1240,10 +1213,10 @@ wherever the package used the function.
   BVW, RQI, FZI, MHI, Rxo/Rt (RXO_RT) and reservoir quality, each with the
   unit of its values, the label of a sample without a value (such as
   NO_VCL_DATA) and the source of its edges. The classification enums of
-  `petrophys.model` and their helpers, the diagnostics analyzers and context
-  exports classify through it, so a property gets the same class in every
-  context category.
-- Porosity and permeability grade clay volume as CLEAN_FORMATION
+  `petrophys.model` and their helpers classify through it, as the
+  diagnostics analyzers do with `class_tables="canonical"`, where a property
+  gets the same class in every category.
+- With the canonical tables, porosity and permeability grade clay volume as CLEAN_FORMATION
   (VCL < 0.25), MODERATE_CLAY and SHALY_FORMATION (VCL > 0.50). FZI takes
   the global hydraulic elements GHE_1 to GHE_10 of Corbett and Potter
   (2004), with BELOW_GHE_1 below 0.0938 um. BVW is graded from VERY_LOW_BVW
@@ -1253,7 +1226,7 @@ wherever the package used the function.
   the permeability context (0.8 and 1.2) read the workflow's
   INVASION_RATIO; and `mhi_confirmation` in the permeability metadata counts
   the samples of each MHI class.
-- Reservoir quality is graded from effective porosity, permeability and clay
+- The canonical reservoir quality is graded from effective porosity, permeability and clay
   volume, with the limits of the sample's lithology family. Every grade is
   net reservoir rock of that family as net pay counts it
   (`STANDARD_CUTOFFS`), FAIR_RESERVOIR adds permeability above 0.1 mD, the
@@ -1269,19 +1242,17 @@ wherever the package used the function.
   NON_RESERVOIR, and one without PHIE, PERM or VCL is NO_QUALITY_DATA.
   Porosity is read from PHIE_CC, then PHIE, then PHIT, permeability from
   PERM_CC, then PERM, PERM_CORE and PERM_TIMUR, and clay volume from VCL,
-  then VCLAY, then VSH, as net pay reads it. The family is the sample's
-  net-pay family in the workflow and the family of its lithology in a
-  context, where a compound name goes by the rock it ends with (SANDY
-  LIMESTONE is carbonate, CALCAREOUS SHALE clastic); a sample without
-  lithology, GeoLink code 26 ("Gap") included, takes the family of the run
-  that interpreted it. PRIME_OIL_TARGET (POTENTIAL_PAY with
+  then VCLAY, then VSH, as net pay reads it. The family is the one
+  `lithology_family` names, a family or a lithology, where a compound name
+  goes by the rock it ends with (SANDY LIMESTONE is carbonate, CALCAREOUS
+  SHALE clastic). With these tables PRIME_OIL_TARGET (POTENTIAL_PAY with
   EXCELLENT_RESERVOIR) and PRIME_GAS_TARGET (STRONG_GAS_INDICATION with
-  GOOD_RESERVOIR or EXCELLENT_RESERVOIR) therefore depend on clay volume
-  too.
+  GOOD_RESERVOIR or EXCELLENT_RESERVOIR) depend on clay volume too.
 - The diagnostics analyzers (`PorosityAnalysis`, `PermeabilityAnalysis`,
   `SaturationAnalysis`, `HydrocarbonAnalysis`, `LithologyAnalysis`) and
-  `run_comprehensive_analysis` classify with `CLASS_TABLES` by default
-  (`class_tables="current"`). With the default tables, the
+  `run_comprehensive_analysis` classify with the classes of the benchmark
+  context packages by default (`class_tables="geolink"`) and with
+  `CLASS_TABLES` under `class_tables="canonical"`. With the canonical tables, the
   reservoir-quality sections of porosity, permeability, hydrocarbon and
   lithology need clay volume (VCL, VCLAY or VSH) as well as porosity and
   permeability, and apply clastic limits unless `lithology_family` is given.
@@ -1369,7 +1340,7 @@ wherever the package used the function.
   `petrophys.preprocessing.standardization` the user curve-name helpers. They
   are in the API reference.
 - Settings and functions of the interpretation:
-  - settings `rmf_chlorides_mg_l`, `carbonate_calibration`,
+  - settings `rmf_chlorides_mg_l`,
     `sw_routing_vcl_cutoff`, `nd_clay`, the neutron-density clay point, and
     `lithology_curve`, the lithology code curve;
   - clay volume: `nd_shale_point`, `nd_clay_separation` and `ND_CLAY_POINT`
@@ -1382,8 +1353,7 @@ wherever the package used the function.
     polyhalite and kainite (kainite has no published slowness),
     `total_porosity(gas_method=...)`, `steps.porosity(hc_type=...)`,
     `MultiMineralSolver(row_uncertainty=...)` with `ROW_UNCERTAINTY`,
-    `LithologyModule(solver_options=...)` and the module
-    `petrophys.interpretation.lithology.carbonate_minerals`;
+    and `LithologyModule(solver_options=...)`;
   - core correction and permeability:
     `PermeabilityModule(core_porosity_curve=..., min_porosity_r_squared=...)`
     with `CORE_POROSITY_MIN_POINTS`, `PermeabilityModule(lithology_curve=...)`
@@ -1917,10 +1887,9 @@ wherever the package used the function.
 - With oil-based mud and no Rw input, Rw comes from the clean-wet Rwa
   estimate, with a warning, which assumes that some clean rock in the well
   is water-bearing; pass `rw`.
-- The generic carbonate solve takes calcite and dolomite from bulk density,
-  so where porosity is density-derived the split largely follows
-  `matrix_type` and `rho_fl`; use `carbonate_calibration="costa"` for the
-  COSTA wells.
+- A carbonate run takes PHIE from the porosity step, so where porosity is
+  density-derived the calcite-dolomite split largely follows `matrix_type`
+  and `rho_fl`.
 - `steps.interpret` does not apply the LAS header parameters that
   `petrophys.interpret` turns into settings (such as CLFL, A, M, N or the
   cutoffs); pass them as settings.

@@ -105,7 +105,7 @@ CURVE_ALIAS_CANDIDATES: Dict[str, List[str]] = {
     "VCL": ["VCL", "VCLAY", "VSH", "VSHGR", "VSHALE_GR", "VSHALE_GR_LINEAR", "VSHALE_GR_CLAVIER", "VSHALE_GR_STEIBER", "VSHALE_GR_LARIONOV_YOUNG", "VWCL", "VCLGR", "VCL_GR", "VCLND", "VCL_ND", "VSHALE", "VCLAV"],
     "VCLAY": [
         "VCLAY",
-        "VILL",  # the clay of the COSTA carbonate solve (illite from GR)
+        "VILL",  # illite volume
         "VCL",
         "VSH",
         "VSHGR",
@@ -3269,9 +3269,6 @@ class LogViewer:
 
         for spec in track.curves:
             curve = self._get_curve(spec)
-            if spec.curve_name.upper() == "VCLAY" and self.well.get("VILL") is not None:
-                # The COSTA carbonate solve closes with illite (VILL), not the VCL-based VCLAY.
-                curve = self.well.get("VILL")
             if curve is None:
                 self._warn_missing(spec.curve_name)
                 continue
@@ -3308,7 +3305,7 @@ class LogViewer:
                 {
                     "spec": spec,
                     "curve": curve,
-                    "label": curve.mnemonic if curve.mnemonic == "VILL" else (spec.display_name or curve.mnemonic),
+                    "label": spec.display_name or curve.mnemonic,
                     "color": fill_color,
                     "hatch": hatch,
                 }

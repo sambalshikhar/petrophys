@@ -35,25 +35,25 @@ class PermeabilityAnalysis:
 
     Parameters
     ----------
-    class_tables : {"current", "geolink"}, default "current"
-        ``"current"`` grades permeability (the canonical PERM table with its two
-        lowest classes merged), FZI (global hydraulic elements), clay volume and
-        Rxo/Rt with the canonical tables of
+    class_tables : {"geolink", "canonical"}, default "geolink"
+        ``"geolink"`` grades with the classes and texts of the benchmark
+        context packages: the class attributes below and the inline rules.
+        ``"canonical"`` grades permeability (the PERM table with its two
+        lowest classes merged), FZI (global hydraulic elements), clay volume
+        and Rxo/Rt with the tables of
         :data:`~petrophys.model.class_tables.CLASS_TABLES`, classifies the
         workflow's INVASION_RATIO when the well has one, and interprets the
         reservoir with the reservoir-quality table (effective porosity,
-        permeability and clay volume). ``"geolink"`` keeps the GeoLink eval
-        package's classes and texts: the class attributes below and the inline
-        rules.
+        permeability and clay volume).
     lithology_family : str or sequence of str, optional
         Lithology family (``"clastic"``, ``"carbonate"``) or lithology of every
         sample, or one per sample, whose limits the reservoir-quality table
-        applies under ``"current"``. None (default): clastic.
+        applies under ``"canonical"``. None (default): clastic.
     """
 
     CATEGORY_KEY = "PERMEABILITY_AND_FLOW_UNITS"
-    # The "geolink" profile's one-curve classes of the sections below (Bands: base label,
-    # then each step in order). An analyzer with the "current" class tables holds
+    # The "geolink" one-curve classes of the sections below (Bands: base label,
+    # then each step in order). An analyzer with the "canonical" class tables holds
     # the canonical tables under the same names.
     DISTRIBUTION_BANDS = Bands("POOR_PERMEABILITY", ((">", 1.0, "FAIR_PERMEABILITY"), (">", 10.0, "GOOD_PERMEABILITY"),
                                                      (">", 100.0, "VERY_GOOD_PERMEABILITY"),
@@ -62,10 +62,10 @@ class PermeabilityAnalysis:
     VARIATION_BANDS = Bands("SHALE_DOMINATED", (("<=", 0.50, "MIXED_LITHOLOGY"), ("<", 0.20, "CLEAN_RESERVOIR")))
     INVASION_BANDS = Bands("MINIMAL_INVASION", (("<", 0.8, "CONDUCTIVE_INVASION"), (">", 1.2, "RESISTIVE_INVASION")))
 
-    def __init__(self, class_tables: str = "current", lithology_family=None):
+    def __init__(self, class_tables: str = "geolink", lithology_family=None):
         self.class_tables = class_table_set(class_tables)
         self.lithology_family = lithology_family
-        if self.class_tables == "current":
+        if self.class_tables == "canonical":
             # The permeability classes keep one class at or below 1 mD.
             self.DISTRIBUTION_BANDS = CLASS_TABLES["PERM"].bands.without_edges(0.1)
             self.FLOW_UNIT_BANDS = CLASS_TABLES["FZI"].bands

@@ -370,7 +370,7 @@ The rest of the reference documents what these calls are built from.""",
                             ("Lithology of a well", "calculate_lithology LithologyModule"),
                             (
                                 "Mineral solvers",
-                                "MultiMineralSolver solve_two_mineral solve_three_mineral "
+                                "MultiMineralSolver "
                                 "mineral_properties",
                             ),
                             (
@@ -393,13 +393,6 @@ The rest of the reference documents what these calls are built from.""",
                         f"{INTERP}.lithology.labels",
                         title="Lithology labels",
                         description="Rock names in interval files and their lithology groups.",
-                    ),
-                    Section(
-                        f"{INTERP}.lithology.carbonate_minerals",
-                        title="Carbonate minerals",
-                        description="Calcite and dolomite volumes from bulk density "
-                        "and closure: the carbonate-domain mineral step of "
-                        "``pp.interpret``.",
                     ),
                 ],
             ),

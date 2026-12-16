@@ -1192,23 +1192,6 @@ DECLARATIONS: Dict[str, FunctionDeclaration] = {
         pef=curve("PEF"),
         rhob=curve("RHOB", unit="g/cc"),
     ),
-    "petrophys.interpretation.lithology.carbonate_minerals.solve_calcite_dolomite": fn(
-        rhob=curve("RHOB", unit="g/cm3"),
-        porosity=curve("PHIE", unit="v/v"),
-        clay=curve("VCL", unit="v/v"),
-        rho_fluid=value(unit="g/cm3"),
-        rho_clay=value(unit="g/cm3"),
-        rho_calcite=value(unit="g/cm3"),
-        rho_dolomite=value(unit="g/cm3"),
-        density_tolerance=value(unit="g/cm3"),
-    ),
-    "petrophys.interpretation.lithology.carbonate_minerals.solve_carbonate_minerals": fn(
-        well=well(),
-        calibration=choice("generic", "costa"),
-        rho_fluid=value(unit="g/cm3"),
-        rho_clay=value(unit="g/cm3"),
-        density_tolerance=value(unit="g/cm3"),
-    ),
     "petrophys.interpretation.lithology.crossplots.identify_lithology_zone": fn(
         samplewise=True,
         nphi=curve("NPHI"),
@@ -1317,24 +1300,6 @@ DECLARATIONS: Dict[str, FunctionDeclaration] = {
     "petrophys.interpretation.lithology.matrix_properties.mineral_properties": fn(
         mineral=text(),
         property_name=choice("density", "slowness", "nphi", "pef", "u"),
-    ),
-    "petrophys.interpretation.lithology.multi_mineral_solver.solve_three_mineral": fn(
-        rhob=curve("RHOB", unit="g/cm³"),
-        nphi=curve("NPHI", unit="v/v"),
-        vcl=curve("VCL"),
-        phie=curve("PHIE"),
-        minerals=text(many=True),
-        pef=curve("PEF", unit="b/e"),
-        dt=curve("DTC", unit="μs/ft"),
-    ),
-    "petrophys.interpretation.lithology.multi_mineral_solver.solve_two_mineral": fn(
-        rhob=curve("RHOB", unit="g/cm³"),
-        nphi=curve("NPHI", unit="v/v"),
-        vcl=curve("VCL"),
-        phie=curve("PHIE"),
-        minerals=text(many=True),
-        pef=curve("PEF", unit="b/e"),
-        dt=curve("DTC", unit="μs/ft"),
     ),
     "petrophys.interpretation.nmr.calibration.calibrate_coates": fn(
         nmr=object_(),

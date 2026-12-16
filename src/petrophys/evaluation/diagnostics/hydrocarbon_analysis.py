@@ -39,33 +39,33 @@ class HydrocarbonAnalysis:
     ----------
     porosity_curves : list of str, optional
         Porosity curve preference, in order; default PHIE_CC, PHIE, PHIT.
-    class_tables : {"current", "geolink"}, default "current"
-        ``"current"`` grades water saturation, MHI and reservoir quality with
-        the canonical tables of :data:`~petrophys.model.class_tables.CLASS_TABLES`:
-        LOW_SW is any water-saturation class short of WATER_BEARING, and
-        reservoir quality reads effective porosity, permeability and clay
-        volume. ``"geolink"`` keeps the GeoLink eval package's rules and texts
-        (LOW_SW below SW 0.50; reservoir quality from porosity and permeability,
-        UNDETERMINED where either is missing).
+    class_tables : {"geolink", "canonical"}, default "geolink"
+        ``"geolink"`` grades with the rules and texts of the benchmark context
+        packages (LOW_SW below SW 0.50; reservoir quality from porosity and
+        permeability, UNDETERMINED where either is missing). ``"canonical"``
+        grades water saturation, MHI and reservoir quality with the tables of
+        :data:`~petrophys.model.class_tables.CLASS_TABLES`: LOW_SW is any
+        water-saturation class short of WATER_BEARING, and reservoir quality
+        reads effective porosity, permeability and clay volume.
     lithology_family : str or sequence of str, optional
         Lithology family (``"clastic"``, ``"carbonate"``) or lithology of every
         sample, or one per sample, whose limits the reservoir-quality table
-        applies under ``"current"``. None (default): clastic.
+        applies under ``"canonical"``. None (default): clastic.
     """
 
     CATEGORY_KEY = "HYDROCARBON_ANALYSIS"
-    # The "geolink" profile's MHI classes (Bands: base label, then each step in order).
-    # An analyzer with the "current" class tables holds the canonical table.
+    # The "geolink" MHI classes (Bands: base label, then each step in order).
+    # An analyzer with the "canonical" class tables holds the canonical table.
     MHI_BANDS = Bands("HIGH_MOVEABLE_HC", ((">=", 0.5, "MODERATE_MOVEABLE_HC"), (">=", 0.7, "LOW_MOVEABLE_HC"),
                                            (">=", 0.9, "MINIMAL_MOVEABLE_HC")))
 
-    def __init__(self, porosity_curves=None, class_tables: str = "current", lithology_family=None):
+    def __init__(self, porosity_curves=None, class_tables: str = "geolink", lithology_family=None):
         #: Porosity curve preference, in order. The default prefers the
         #: core-corrected PHIE_CC and falls back to PHIT.
         self.porosity_curves = list(porosity_curves) if porosity_curves else ["PHIE_CC", "PHIE", "PHIT"]
         self.class_tables = class_table_set(class_tables)
         self.lithology_family = lithology_family
-        if self.class_tables == "current":
+        if self.class_tables == "canonical":
             self.MHI_BANDS = CLASS_TABLES["MHI"].bands
 
     CROSSOVER_ND_SEPARATION = 0.05

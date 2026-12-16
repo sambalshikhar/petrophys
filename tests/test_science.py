@@ -289,14 +289,30 @@ class NoLithology(unittest.TestCase):
         self.assertTrue(records_no_lithology(NO_LITHOLOGY))
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            well = pp.interpret(pp.sample("HW-4"), lithology_domain="carbonate").well
+            well = pp.interpret(pp.sample("HW-9"), lithology_domain="carbonate").well
         litho = np.asarray(well["LITHO"].data, dtype=float)
         solved = np.isfinite(np.asarray(well["VCALC"].data, dtype=float))
-        # HW-4: the calcite-dolomite solve has a solution at 214 of 361 samples.
-        self.assertEqual((int(solved.sum()), solved.size), (214, 361))
+        # HW-9: 50 of the 407 samples carry no logs, so the mineral solve has no solution there.
+        self.assertEqual((int(solved.sum()), solved.size), (357, 407))
         self.assertTrue(np.all(litho[~solved] == 0))
         self.assertTrue(np.all(litho[solved] > 0))
         self.assertEqual(well["LITHO"].metadata.custom["category_labels"][0], NO_LITHOLOGY)
+
+    def test_a_carbonate_run_is_the_mineral_solve_with_calcite_and_dolomite(self):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            result = pp.interpret(pp.sample("HW-4"), lithology_domain="carbonate")
+        step, well = result.step("lithology"), result.well
+        self.assertEqual(step.method, "multi_mineral_solver")
+        self.assertEqual(step.parameters["minerals"], ["calcite", "dolomite"])
+        volumes = {name: np.asarray(well[name].data, dtype=float) for name in ("VQUAR", "VCALC", "VDOLO", "VANHY")}
+        # Every one of the 361 samples has logs, and each is solved as calcite and dolomite.
+        self.assertEqual(int(np.isfinite(volumes["VCALC"]).sum()), 361)
+        self.assertTrue(np.all(volumes["VQUAR"] == 0) and np.all(volumes["VANHY"] == 0))
+        self.assertTrue(np.all(np.asarray(well["LITHO"].data, dtype=float) == 2))
+        # One mineral solve: there is no field calibration to choose.
+        with self.assertRaisesRegex(TypeError, "carbonate_calibration"):
+            pp.interpret(pp.sample("HW-4"), lithology_domain="carbonate", carbonate_calibration="costa")
 
     def test_a_clastic_sample_without_density_has_no_lithology(self):
         from petrophys.interpretation.lithology.labels import NO_LITHOLOGY

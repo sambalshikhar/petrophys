@@ -1,14 +1,16 @@
 """
 The class-table sets of the diagnostics analyzers.
 
-``"current"`` (default) classifies with the canonical tables of
-:data:`~petrophys.model.class_tables.CLASS_TABLES`, so a property gets the
-same class in every analyzer. ``"geolink"`` keeps the tables of the GeoLink
-eval package: frozen copies that each analyzer holds as class attributes and
-inline rules, together with their threshold texts, which never read the
-registry.
+``"geolink"`` (default) classifies with the classes of the benchmark context
+packages (GeoLink eval, GeoLink training, Danish, COSTA): the tables each
+analyzer holds as class attributes and inline rules, together with their
+threshold texts, which never read the registry. A context of any well names
+its classes as those packages do. ``"canonical"`` classifies with the tables
+of :data:`~petrophys.model.class_tables.CLASS_TABLES`, the tables of the
+library's classification functions, so a property gets the same class in
+every analyzer.
 
-Under ``"current"`` the analyzers that grade reservoir quality (porosity,
+Under ``"canonical"`` the analyzers that grade reservoir quality (porosity,
 permeability, hydrocarbon and lithology) read the same three curves and apply
 the limits of each sample's lithology family (:func:`sample_families`), so a
 sample gets one reservoir-quality class in every category.
@@ -28,21 +30,21 @@ if TYPE_CHECKING:
     from petrophys.model.well import Well
 
 #: The class-table sets an analyzer takes.
-CLASS_TABLE_SETS = ("current", "geolink")
+CLASS_TABLE_SETS = ("geolink", "canonical")
 
 
 def class_table_set(value: str) -> str:
     """Validate an analyzer's ``class_tables`` argument."""
     text = str(value).strip().lower()
     if text == "benchmark":
-        raise ValueError('class_tables "benchmark" is not a table set; use "geolink" for the GeoLink eval package\'s tables')
+        raise ValueError('class_tables "benchmark" is not a table set; use "geolink" for the benchmark packages\' tables')
     if text not in CLASS_TABLE_SETS:
         raise ValueError(f"class_tables must be one of {CLASS_TABLE_SETS}, not {value!r}")
     return text
 
 
 def rxo_rt_ratio(well: "Well") -> Tuple[Optional[np.ndarray], str]:
-    """The Rxo/Rt ratio the current class tables classify, and its source.
+    """The Rxo/Rt ratio the canonical class tables classify, and its source.
 
     The workflow's INVASION_RATIO when the well has one, so the classes agree
     with the workflow's invasion statistics; otherwise RXO (then RSHA, RESS)

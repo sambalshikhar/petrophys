@@ -132,7 +132,7 @@ GROUP_CODES = {
 }
 
 # Rock families whose samples the lithology-petrophysics section grades with
-# the reservoir-quality table, and their lithology groups ("current" class tables).
+# the reservoir-quality table, and their lithology groups ("canonical" class tables).
 _RESERVOIR_ROCKS = {"SANDSTONE": ("SANDSTONE",), "CARBONATE": ("LIMESTONE", "DOLOMITE")}
 
 COMPUTED_LITHO_GROUPS = {
@@ -166,24 +166,24 @@ class LithologyAnalysis:
         Lithology group -> set of ``LITHOLOGY_GEOLINK`` codes. Default
         ``GROUND_TRUTH_GROUPS``; ``CURRENT_GROUND_TRUTH_GROUPS`` groups the
         codes as the "current" calculation profile does.
-    class_tables : {"current", "geolink"}, default "current"
-        ``"current"`` grades sandstone and carbonate samples with the
-        reservoir-quality table of
+    class_tables : {"geolink", "canonical"}, default "geolink"
+        ``"geolink"`` grades with the grades and texts of the benchmark
+        context packages (FAIR from porosity alone; GOOD and EXCELLENT also
+        below a shale volume). ``"canonical"`` grades sandstone and carbonate
+        samples with the reservoir-quality table of
         :data:`~petrophys.model.class_tables.CLASS_TABLES` (effective porosity,
         permeability and clay volume, the classes the porosity, permeability
         and hydrocarbon analyses give), and the overall interpretation takes
-        that class. ``"geolink"`` keeps the GeoLink eval package's grades
-        (FAIR from porosity alone; GOOD and EXCELLENT also below a shale
-        volume) and texts.
+        that class.
     lithology_family : str or sequence of str, optional
         Lithology family (``"clastic"``, ``"carbonate"``) or lithology of every
         sample, or one per sample, whose limits the reservoir-quality table
-        applies under ``"current"``. None (default): clastic.
+        applies under ``"canonical"``. None (default): clastic.
     """
 
     CATEGORY_KEY = "COMPREHENSIVE_LITHOLOGY_ANALYSIS"
 
-    def __init__(self, ground_truth_groups=None, class_tables: str = "current", lithology_family=None):
+    def __init__(self, ground_truth_groups=None, class_tables: str = "geolink", lithology_family=None):
         self.ground_truth_groups = (
             GROUND_TRUTH_GROUPS if ground_truth_groups is None else ground_truth_groups
         )
@@ -277,7 +277,7 @@ class LithologyAnalysis:
         carbonate_labels[gt_carbonate & valid_carbonate & (limestone_indicator > 0.5)] = "LIMESTONE_CONFIRMED"
         carbonate_labels[gt_carbonate & valid_carbonate & (dolomite_indicator > 0.5)] = "DOLOMITE_CONFIRMED"
         mismatch = gt_carbonate & valid_carbonate & (carbonate_indicator <= 0.5)
-        if not (benchmark or reproducing_benchmark()):
+        if not reproducing_benchmark():
             # PEF = 2.8 meets the dolomite indicator (>= 2.8) but not the carbonate one (> 2.8).
             mismatch &= ~(dolomite_indicator > 0.5)
         carbonate_labels[mismatch] = "CARBONATE_LOG_MISMATCH"
@@ -308,7 +308,7 @@ class LithologyAnalysis:
 
         clay_labels = np.full(n_samples, "NO_CLAY_DATA", dtype=object)
         valid_clay = np.isfinite(composite_clay)
-        if benchmark or reproducing_benchmark():
+        if reproducing_benchmark():
             moderate_edge, high_edge = 0.33, 0.67
         else:
             # One third and two thirds of the available indicators: 2 of 3
@@ -474,7 +474,7 @@ class LithologyAnalysis:
                     methodology="COMPOSITE_CLAY = mean(available indicators: GR>100 API, NPHI>0.30 v/v, PEF<2.5).",
                     calculation_thresholds=(
                         "HIGH_CLAY_INDICATION >= 0.67; MODERATE 0.33-0.67; LOW < 0.33."
-                        if (benchmark or reproducing_benchmark()) else
+                        if reproducing_benchmark() else
                         "HIGH_CLAY_INDICATION when at least two thirds of the available indicators "
                         "are met (2 of 3, 2 of 2, 1 of 1); MODERATE when at least one third; LOW otherwise."
                     ),

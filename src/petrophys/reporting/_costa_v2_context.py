@@ -15,8 +15,9 @@ Nothing comes from a table of per-well parameters:
 
 - Rw with its temperature, the bottom-hole temperature and the Archie
   exponents are read from each LAS header, as for any LAS.
-- Clay volume, porosity, saturation, permeability, the calcite-dolomite solve
-  and the flags are the workflow's own, with its defaults.
+- Clay volume, porosity, saturation, permeability, the mineral solve (calcite
+  and dolomite, as in any carbonate run) and the flags are the workflow's own,
+  with its defaults.
 - The files' ``PHIE_CC`` and ``PERM_CC`` curves are the run's core-corrected
   porosity and permeability, as for any file that carries them.
 - ``SW_INPUT``, the dataset's own saturation, is the run's ``SW`` wherever it
@@ -24,34 +25,61 @@ Nothing comes from a table of per-well parameters:
   Archie computes ``SW`` at the other depths.
 
 Each well is one formation, ``KHARAIB-2 FM. TOP``, from its first logged
-sample (:func:`~petrophys.reporting._costa_context.write_costa_formation_tops`),
+sample (:func:`write_costa_formation_tops`),
 split into context groups by the lithology the run computes, as any package
 with ``split_by_lithology=True`` is: each run of one lithology thicker than
 2 ft (the export's ``minimum_group_thickness`` of 2.0, in the wells' depth
-unit) is a group. The calcite-dolomite solve finds limestone almost throughout
-(about 1% of the samples are dolomite) and leaves about 12% of the samples
-without a solution; those samples have no lithology (``LITHO`` 0,
+unit) is a group. The mineral solve finds limestone almost throughout (about
+1% of the samples are dolomite). The 63 samples of HW-8 and HW-9 that carry no
+logs have no mineral solution and so no lithology (``LITHO`` 0,
 ``no_lithology``), and a run of them is a group of its own, named
 ``NO_LITHOLOGY_DATA_GROUP_n``.
-
-``costa_v1`` (:mod:`petrophys.reporting._costa_context`) computes the package
-of the same wells that takes per-well parameters and reference mineral
-volumes from tables.
 """
 
 from __future__ import annotations
 
 import tempfile
+from importlib import resources
 from pathlib import Path
 from typing import Any, Optional, Sequence
 
-from petrophys.reporting._costa_context import _costa_source, write_costa_formation_tops
+#: Wells of the COSTA package, by file stem.
+COSTA_WELLS = (
+    "HW-10", "HW-24", "HW-25", "HW-26", "HW-27", "HW-28", "HW-29", "HW-3", "HW-30",
+    "HW-31", "HW-32", "HW-4", "HW-5", "HW-6", "HW-7", "HW-8", "HW-9",
+)
+#: The one formation of each COSTA file, from its first logged sample.
+FORMATION_NAME = "KHARAIB-2 FM. TOP"
 
 #: The interpretation settings of the profile, as keywords of ``petrophys.export_context``.
 COSTA_V2_SETTINGS = {"lithology_domain": "carbonate"}
 #: Each well's formation is split into one context group per lithology run.
 COSTA_V2_SPLIT_BY_LITHOLOGY = True
 _TOPS_NAME = "costa_formation_tops_whole_well.xlsx"
+
+
+def _costa_source(input_dir: Optional[str | Path]) -> Path:
+    """The COSTA LAS folder: ``input_dir``, or the copies bundled with petrophys."""
+    if input_dir is None:
+        return Path(str(resources.files("petrophys").joinpath("datasets/costa")))
+    return Path(input_dir)
+
+
+def write_costa_formation_tops(processed_dir: str | Path, tops_file: str | Path) -> Path:
+    """One formation, KHARAIB-2 FM. TOP, from the first sample of each LAS in ``processed_dir``."""
+    import pandas as pd
+
+    from petrophys.io import read_las
+
+    rows = []
+    for file_path in sorted(Path(processed_dir).glob("*.las")):
+        well = read_las(file_path)
+        if well.top is not None:
+            rows.append({"well": file_path.stem, "formation": FORMATION_NAME, "md_top": float(well.top)})
+    output = Path(tops_file)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(rows).to_excel(output, index=False)
+    return output
 
 
 def _export_costa_v2(

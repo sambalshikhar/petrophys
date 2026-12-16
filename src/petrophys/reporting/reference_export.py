@@ -1592,98 +1592,15 @@ def _derived_logs_computed(
     return sorted(finite_derived)
 
 
-def _context_class_tables(workflow_result) -> str:
-    """The diagnostics analyzers' class tables for a context.
-
-    ``"geolink"`` (the eval package's tables) when the workflow behind the
-    context ran the "geolink" profile, else ``"current"``, the canonical tables
-    of :data:`~petrophys.model.class_tables.CLASS_TABLES`.
-    """
-    if workflow_result is not None and _reproduces_benchmark_context(workflow_result):
-        return "geolink"
-    return "current"
-
-
-#: The category analyzers that grade reservoir quality, with the limits of each
-#: sample's lithology family under the "current" class tables.
-_RESERVOIR_QUALITY_ANALYZERS = (PorosityAnalysis, PermeabilityAnalysis, HydrocarbonAnalysis, LithologyAnalysis)
-
-
-def _run_lithology_families(well: "Well", workflow_result) -> np.ndarray:
-    """The lithology family of the run that interpreted each sample.
-
-    A zone's re-run inside its zone (as the zoned runner merges it), the
-    whole-well run elsewhere; clastic without a workflow. Net pay gives this
-    family to a sample without a lithology group.
-    """
-    from petrophys.evaluation.net_pay.cutoffs import cutoff_family
-
-    def family(run) -> str:
-        lithology = getattr(getattr(run, "config", None), "lithology", None)
-        return cutoff_family(lithology) if lithology else "clastic"
-
-    base = getattr(workflow_result, "base_result", workflow_result)
-    families = np.full(well.n_samples, family(base), dtype=object)
-    depth = getattr(well, "depth", None)
-    if depth is not None and len(depth) == well.n_samples:
-        depth = np.asarray(depth, dtype=float)
-        zones = getattr(workflow_result, "zones", None) or []
-        for zone, zone_result in zip(zones, getattr(workflow_result, "zone_results", None) or []):
-            families[(depth >= zone.top) & (depth <= zone.bottom)] = family(zone_result)
-    return families
-
-
-def _context_lithology_families(
-    well: "Well",
-    workflow_result,
-    lithology_mapping: Optional[dict[int, dict[str, str]]] = None,
-) -> np.ndarray:
-    """Each sample's lithology family for the reservoir-quality table of a context.
-
-    The family of the sample's lithology, the label a lithology group is named
-    after (:func:`_build_lithology_group_segments`), so every sample of a
-    group takes the family of the group's lithology; a sample without one
-    takes the family of the run that interpreted it
-    (:func:`_run_lithology_families`).
-    """
-    from petrophys.evaluation.diagnostics._tables import lithology_family
-
-    families = _run_lithology_families(well, workflow_result)
-    curve = _context_lithology_curve(well)
-    if curve is None:
-        return families
-    mapping = _run_lithology_mapping(lithology_mapping, workflow_result)
-    resolved: dict[str, Optional[str]] = {}
-    for index, value in enumerate(np.asarray(curve.data, dtype=object)):
-        key = str(value)
-        if key not in resolved:
-            label = _normalize_lithology_label(value, lithology_mapping=mapping)
-            resolved[key] = lithology_family(label) if label else None
-        if resolved[key] is not None:
-            families[index] = resolved[key]
-    return families
-
-
 def _category_analysis_result(
     category: str,
     well: "Well",
     workflow_result=None,
-    lithology_family=None,
 ) -> CategoryAnalysisResult:
-    """One category's analysis of a context well.
-
-    Under the "current" class tables the analyzers that grade reservoir quality
-    take ``lithology_family`` (one family per sample), by default each sample's
-    from :func:`_context_lithology_families`.
-    """
+    """One category's analysis of a context well, with the analyzers' default class tables:
+    every context names its classes as the benchmark packages do."""
     spec = CATEGORY_CONTEXT_SPECS[category]
     options: dict[str, Any] = {}
-    if spec["analyzer"] is not NumericalStatisticalAnalysis:
-        options["class_tables"] = _context_class_tables(workflow_result)
-    if spec["analyzer"] in _RESERVOIR_QUALITY_ANALYZERS and options["class_tables"] == "current":
-        options["lithology_family"] = (
-            _context_lithology_families(well, workflow_result) if lithology_family is None else lithology_family
-        )
     if (
         spec["analyzer"] is LithologyAnalysis
         and workflow_result is not None
@@ -2988,12 +2905,9 @@ def context_group_statistics_for_well(group_well: "Well", workflow_result) -> di
     apply_value_range_qc(group_well, rules=rules)
     if not benchmark:
         _synchronize_post_qc_dependent_curves(group_well)
-    families = None if benchmark else _context_lithology_families(group_well, workflow_result, None)
     statistics: dict[str, dict[str, Any]] = {}
     for category_name in CATEGORY_CONTEXT_SPECS:
-        category_result = _category_analysis_result(
-            category_name, group_well, workflow_result, lithology_family=families
-        )
+        category_result = _category_analysis_result(category_name, group_well, workflow_result)
         extra = category_result.derived_curves
         _apply_value_range_qc_to_extra_curves(extra, rules)
         _synchronize_post_qc_dependent_curves(group_well, benchmark=benchmark)
@@ -4641,42 +4555,10 @@ def _run_lithology_mapping(
     return {**(lithology_mapping or {}), **current}
 
 
-def _top_reservoir_grade_text() -> str:
-    """The highest grade of the reservoir-quality table and its limits, as note text."""
-    from petrophys.model.class_tables import CLASS_TABLES
-
-    table = CLASS_TABLES["RESERVOIR_QUALITY"]
-    grade = table.grades[-1]
-    limits = {family: grade.limits(family) for family in table.families}
-
-    def text(phi: float, k: float, clay: float) -> str:
-        return f"selected effective porosity>{phi:g}, selected permeability>{k:g} mD and VCL<{clay:g}"
-
-    if len(set(limits.values())) == 1:
-        return f"{grade.label} ({text(*next(iter(limits.values())))})"
-    return f"{grade.label} (" + "; ".join(f"{family}: {text(*value)}" for family, value in limits.items()) + ")"
-
-
-def _carbonate_closure_text(step: Any) -> Optional[str]:
-    """The calcite-dolomite density solve of a lithology step in words, or None when another solve ran."""
-    if not str(getattr(step, "method", "") or "").endswith("calcite_dolomite_density_closure"):
-        return None
-    params = getattr(step, "parameters", {}) or {}
-    try:
-        clay = str(params["clay_source"])
-        porosity = str(params["porosity_curve"])
-        densities = [float(params[name]) for name in (
-            "clay_density", "calcite_density", "dolomite_density", "fluid_density", "density_tolerance")]
-    except (KeyError, TypeError, ValueError):
-        return None
-    rho_clay, rho_calcite, rho_dolomite, rho_fluid, tolerance = densities
-    clay_name = "VCLAY" if "=" in clay else clay
-    clay_text = f" (VCLAY: {clay})" if "=" in clay else ""
-    return (
-        f"calcite and dolomite from VCALC+VDOLO=1-{clay_name}-{porosity} and "
-        f"RHOB={rho_clay:g}*{clay_name}+{rho_calcite:g}*VCALC+{rho_dolomite:g}*VDOLO+{rho_fluid:g}*{porosity}{clay_text}; "
-        f"NaN where no calcite-dolomite mix matches RHOB within {tolerance:g} g/cm3."
-    )
+def _carbonate_solver_run(step: Any) -> bool:
+    """Whether a lithology step is the multi-mineral solve with calcite and dolomite as its minerals."""
+    minerals = (getattr(step, "parameters", {}) or {}).get("minerals")
+    return minerals is not None and list(minerals) == ["calcite", "dolomite"]
 
 
 def _compact_curve_note(
@@ -4760,6 +4642,9 @@ def _compact_curve_note(
                 ],
             )
             return f"PHIE: skipped because {reason}. Inputs/status: {inputs}."
+        if not benchmark and curve != "VP_VS_RATIO":
+            # A curve without a value in the segment is never described by its formula.
+            return f"{curve}: skipped because {reason}."
 
     if curve == "BAD_HOLE" and step is not None:
         bad_curve = well.get("BAD_HOLE")
@@ -5207,16 +5092,17 @@ def _compact_curve_note(
     if curve == "LITHO" and status == "already_present":
         return "LITHO: not inferred because lithology input was present; mineral volumes were still computed."
     if curve in {"VQUAR", "VCALC", "VDOLO", "VANHY", "LITHO"}:
-        closure = None if benchmark else _carbonate_closure_text(step)
-        if closure is not None:
+        if not benchmark and _carbonate_solver_run(step):
             if curve in {"VQUAR", "VANHY"}:
-                return f"{curve}: 0 where the calcite-dolomite solve has a solution; that solve has no {'quartz' if curve == 'VQUAR' else 'anhydrite'}."
+                return (
+                    f"{curve}: 0 where the mineral solve has a solution; its minerals in the carbonate "
+                    "domain are calcite and dolomite."
+                )
             if curve == "LITHO":
                 return (
-                    "LITHO: largest of clay, calcite and dolomite where the calcite-dolomite solve has a "
-                    "solution; no lithology elsewhere."
+                    "LITHO: named from clay and the solved calcite and dolomite volumes; no lithology "
+                    "where the mineral solve has no solution."
                 )
-            return f"{curve}: {closure}"
         return (
             f"{curve}: multi-mineral output; sum(Vi)=1-VCL-PHIE, "
             "RHOB=sum(Vi*rho_i)+fluids, NPHI/U/DTC mixing equations where inputs are available."
@@ -5234,9 +5120,7 @@ def _compact_curve_note(
     if curve == "PRIME_GAS_TARGET" and status != "missing":
         return "PRIME_GAS_TARGET: 1 where CROSSOVER_FLAG=1, VP_VS_RATIO<1.75, and reservoir quality is GOOD/EXCELLENT."
     if curve == "PRIME_OIL_TARGET" and status != "missing":
-        if benchmark:
-            return "PRIME_OIL_TARGET: 1 where pay flag=1 and reservoir quality is EXCELLENT (selected permeability>10 mD and selected effective porosity>0.15)."
-        return f"PRIME_OIL_TARGET: 1 where pay flag=1 and reservoir quality is {_top_reservoir_grade_text()}."
+        return "PRIME_OIL_TARGET: 1 where pay flag=1 and reservoir quality is EXCELLENT (selected permeability>10 mD and selected effective porosity>0.15)."
     if status == "missing":
         return f"{curve}: skipped because {reason}."
     if status == "already_present":
@@ -5349,6 +5233,13 @@ def _build_concise_delivery_computation_notes(
         ("RW", "rw"),
     ):
         step = _first_step_result(workflow_result, step_name)
+        if (
+            step is not None
+            and not benchmark
+            and curve != "BAD_HOLE"
+            and not _has_finite_any_curve(well, _target_curve_candidates(curve))
+        ):
+            continue  # its routing note says why it has no value here
         if step is not None:
             notes.append(_compact_curve_note(curve, "computed", "", step, well, benchmark=benchmark))
 
@@ -5418,9 +5309,27 @@ def _build_concise_delivery_computation_notes(
             if litho_written
             else "input lithology was available, so LITHO was not inferred or overwritten."
         )
-        closure = None if benchmark else _carbonate_closure_text(lith_step)
-        if closure is not None:
-            notes.append(f"Mineral volumes (VCALC, VDOLO): {closure} VQUAR and VANHY are 0 where solved; {suffix}")
+        if not benchmark and _carbonate_solver_run(lith_step):
+            # The equations the segment's logs give: sonic only beside PEF, as the solver uses it.
+            has_pef = _has_finite_curve(well, "PEF")
+            rows = ["RHOB"]
+            if _has_finite_curve(well, "NPHI"):
+                rows.append("NPHI")
+            if has_pef:
+                rows.append("U=PEF*RHOB")
+            if has_pef and any(_has_finite_curve(well, name) for name in ("DTC", "DT")):
+                rows.append("DTC")
+            mixing = rows[0] if len(rows) == 1 else ", ".join(rows[:-1]) + " and " + rows[-1]
+            if _has_finite_any_curve(well, ("VCALC", "VDOLO")):
+                notes.append(
+                    "Mineral volumes (VCALC, VDOLO): calcite and dolomite solved with sum(Vi)=1-VCL-PHIE plus "
+                    f"{mixing} mixing; VQUAR and VANHY are 0 where solved; {suffix}"
+                )
+            else:
+                notes.append(
+                    "Mineral volumes (VCALC, VDOLO): no sample in this segment has a calcite-dolomite solution, "
+                    f"so the mineral volumes have no value; {suffix}"
+                )
         else:
             notes.append(
                 "Mineral volumes (VQUAR, VCALC, VDOLO, VANHY): solved with sum(Vi)=1-VCL-PHIE plus RHOB, "
@@ -6417,18 +6326,9 @@ def _build_delivery_computation_notes(
     return notes
 
 
-def _context_hydrocarbon_analysis(
-    well: "Well",
-    workflow_result,
-    lithology_mapping: Optional[dict[int, dict[str, str]]] = None,
-) -> CategoryAnalysisResult:
-    """The hydrocarbon analysis of a context well, with the profile's class tables
-    and, under "current", each sample's lithology family."""
-    class_tables = _context_class_tables(workflow_result)
-    options: dict[str, Any] = {"class_tables": class_tables}
-    if class_tables == "current":
-        options["lithology_family"] = _context_lithology_families(well, workflow_result, lithology_mapping)
-    return HydrocarbonAnalysis(**options).analyze(well, add_curves=False)
+def _context_hydrocarbon_analysis(well: "Well") -> CategoryAnalysisResult:
+    """The hydrocarbon analysis of a context well."""
+    return HydrocarbonAnalysis().analyze(well, add_curves=False)
 
 
 def _build_analysis_summary(
@@ -6438,7 +6338,7 @@ def _build_analysis_summary(
 ) -> dict[str, Any]:
     payload: dict[str, Any] = {}
 
-    hydrocarbon = _context_hydrocarbon_analysis(well, workflow_result, lithology_mapping)
+    hydrocarbon = _context_hydrocarbon_analysis(well)
     payload.update(hydrocarbon.to_dict())
 
     qc = _workflow_bad_hole_analysis(well, workflow_result)
@@ -7592,7 +7492,7 @@ def _build_reference_json_payload(
     core_phi_used = "PHIE_CC" in derived_log_set and _has_finite_any_curve(well, _target_curve_candidates("PHIE_CC"))
     core_k_used = "PERM_CC" in derived_log_set and _has_finite_any_curve(well, _target_curve_candidates("PERM_CC"))
 
-    hydrocarbon_summary = _context_hydrocarbon_analysis(well, workflow_result, lithology_mapping).to_dict()
+    hydrocarbon_summary = _context_hydrocarbon_analysis(well).to_dict()
     full_analysis_summary = _build_analysis_summary(well, workflow_result, lithology_mapping)
     selected_analysis_summary = analysis_summary_override or full_analysis_summary or hydrocarbon_summary
     data_completeness = {
@@ -7906,18 +7806,9 @@ def iter_context_group_payloads(
         # every curve's samples: recompute them after the QC.
         _synchronize_post_qc_dependent_curves(group_well)
 
-    # Every sample of the group shares its lithology, and with it the
-    # lithology family whose reservoir-quality limits apply.
-    group_families = (
-        None
-        if _reproduces_benchmark_context(workflow_result)
-        else _context_lithology_families(group_well, workflow_result, lithology_mapping)
-    )
     stem = Path(source_file).stem
     for category_name in CATEGORY_CONTEXT_SPECS:
-        category_result = _category_analysis_result(
-            category_name, group_well, workflow_result, lithology_family=group_families
-        )
+        category_result = _category_analysis_result(category_name, group_well, workflow_result)
         derived_logs = _category_derived_logs_computed(
             category_name,
             group_well,
