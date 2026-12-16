@@ -159,5 +159,33 @@ class SelectedCurveCountTests(unittest.TestCase):
         self.assertEqual(_selected_curve_counts_text(well, ("PERM_CC", "PERM")), "")
 
 
+class LithologyAnalysisSourceTests(unittest.TestCase):
+    """Without an input lithology curve the distribution reads the computed LITHO; without PEF the carbonate check is undetermined."""
+
+    def test_computed_litho_and_missing_pef(self):
+        import numpy as np
+
+        from petrophys.evaluation.diagnostics.lithology_analysis import LithologyAnalysis
+
+        well = pp.Well(name="litho")
+        well.depth = np.arange(1000.0, 1003.0, 0.5)
+        well.add_curve("LITHO", np.array([2, 2, 2, 3, 3, 0]), "")
+        well.add_curve("RHOB", np.full(6, 2.5), "g/cm3")
+        well.add_curve("GR", np.full(6, 20.0), "gAPI")
+        sections = LithologyAnalysis().analyze(well, add_curves=False).sections
+        distribution = sections["lithology_distribution_classification"].intervals
+        self.assertEqual(distribution["LIMESTONE"], ["1000.0-1001.0 ft"])
+        self.assertEqual(distribution["DOLOMITE"], ["1001.5-1002.0 ft"])
+        self.assertEqual(distribution["NO_LITHOLOGY_DATA"], ["1002.5-1002.5 ft"])
+        carbonate = sections["carbonate_analysis"].intervals
+        self.assertEqual(carbonate["CARBONATE_UNDETERMINED"], ["1000.0-1002.5 ft"])
+        self.assertNotIn("NON_CARBONATE", carbonate)
+
+        well.add_curve("PEF", np.array([5.0, 5.0, 5.0, 3.0, 3.0, 1.5]), "b/e")
+        carbonate = LithologyAnalysis().analyze(well, add_curves=False).sections["carbonate_analysis"].intervals
+        self.assertEqual(carbonate["CARBONATE_LOG_MISMATCH"], ["1000.0-1002.0 ft"])
+        self.assertEqual(carbonate["NON_CARBONATE"], ["1002.5-1002.5 ft"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -113,6 +113,19 @@ def _ground_truth_groups_text(groups) -> str:
     return "GT_{GROUP} for mapped codes: " + ", ".join(parts) + "; otherwise NO_LITHOLOGY_DATA."
 
 
+def _distribution_text(groups, computed: bool) -> str:
+    """The threshold text of the lithology distribution section."""
+    text = _ground_truth_groups_text(groups)
+    if not computed:
+        return text
+    litho = ", ".join(f"{code} {name.lower()}" for code, name in COMPUTED_LITHO_GROUPS.items())
+    return (
+        text.removesuffix("; otherwise NO_LITHOLOGY_DATA.")
+        + f"; without an input code, the computed LITHO group ({litho}, 8 and above special lithology)"
+        + "; otherwise NO_LITHOLOGY_DATA."
+    )
+
+
 GROUP_CODES = {
     "NO_LITHOLOGY_DATA": 0,
     "LIMESTONE": 1,
@@ -269,6 +282,11 @@ class LithologyAnalysis:
         gt_distribution = np.full(n_samples, "NO_LITHOLOGY_DATA", dtype=object)
         valid_gt = gt_groups != "NO_LITHOLOGY_DATA"
         gt_distribution[valid_gt] = np.char.add("GT_", gt_groups[valid_gt].astype(str))
+        if not reproducing_benchmark():
+            # A sample without an input lithology code takes its computed LITHO
+            # group, named without the GT_ prefix.
+            computed_class = (~valid_gt) & (working_groups != "NO_LITHOLOGY_DATA")
+            gt_distribution[computed_class] = working_groups[computed_class]
 
         carbonate_labels = np.full(n_samples, "NON_CARBONATE", dtype=object)
         gt_carbonate = np.isin(working_groups, ["LIMESTONE", "DOLOMITE"])
@@ -282,7 +300,7 @@ class LithologyAnalysis:
             mismatch &= ~(dolomite_indicator > 0.5)
         carbonate_labels[mismatch] = "CARBONATE_LOG_MISMATCH"
         carbonate_labels[(~gt_carbonate) & valid_carbonate & (carbonate_indicator > 0.5)] = "NON_CARBONATE_CARBONATE_SIGNATURE"
-        if not (benchmark or reproducing_benchmark()):
+        if not reproducing_benchmark():
             # Without PEF and RHOB the carbonate indicators cannot be read.
             carbonate_labels[~valid_carbonate] = "CARBONATE_UNDETERMINED"
 
@@ -415,7 +433,9 @@ class LithologyAnalysis:
                 & np.isin(quality, quality_table.labels)
             )
             overall_labels[reservoir_rock] = quality[reservoir_rock]
-        overall_labels[(overall_labels == "UNDETERMINED") & valid_gt] = gt_distribution[(overall_labels == "UNDETERMINED") & valid_gt]
+        has_distribution = valid_gt if reproducing_benchmark() else gt_distribution != "NO_LITHOLOGY_DATA"
+        fallback = (overall_labels == "UNDETERMINED") & has_distribution
+        overall_labels[fallback] = gt_distribution[fallback]
 
         strong_res_fraction = float(
             np.count_nonzero(np.isin(petro_labels, [
@@ -450,9 +470,18 @@ class LithologyAnalysis:
                 "lithology_distribution_classification": build_section(
                     well,
                     gt_distribution,
-                    description="Ground-truth lithology distribution from the lithology curve.",
-                    methodology="Maps raw lithology codes to grouped lithology classes.",
-                    calculation_thresholds=_ground_truth_groups_text(self.ground_truth_groups),
+                    description=(
+                        "Ground-truth lithology distribution from the lithology curve."
+                        if reproducing_benchmark() else
+                        "Lithology distribution from the input lithology curve, else the computed LITHO curve."
+                    ),
+                    methodology=(
+                        "Maps raw lithology codes to grouped lithology classes."
+                        if reproducing_benchmark() else
+                        "Maps input lithology codes to grouped lithology classes (GT_{GROUP}); a sample "
+                        "without an input code takes the group of its computed LITHO code ({GROUP})."
+                    ),
+                    calculation_thresholds=_distribution_text(self.ground_truth_groups, not reproducing_benchmark()),
                 ),
                 "carbonate_analysis": build_section(
                     well,
@@ -463,7 +492,7 @@ class LithologyAnalysis:
                         "LIMESTONE_INDICATOR: PEF > 4.5 and RHOB > 2.7; "
                         "DOLOMITE_INDICATOR: PEF 2.8-3.2 and RHOB 2.8-2.9; "
                         "CARBONATE_INDICATOR: PEF > 2.8 and RHOB > 2.6."
-                        + ("" if (benchmark or reproducing_benchmark()) else
+                        + ("" if reproducing_benchmark() else
                            " CARBONATE_UNDETERMINED where PEF or RHOB is missing.")
                     ),
                 ),
@@ -522,12 +551,14 @@ class LithologyAnalysis:
                         (
                             "SEAL_ROCK from EVAPORITE_SEAL; TIGHT_FORMATION from tight sandstone/carbonate; "
                             "GOOD_RESERVOIR and EXCELLENT_RESERVOIR from good/excellent sandstone or carbonate; "
-                            "otherwise GT_{GROUP}."
+                            + ("otherwise GT_{GROUP}." if reproducing_benchmark() else
+                               "otherwise the lithology distribution class.")
                         )
                         if benchmark
                         else (
                             "SEAL_ROCK from EVAPORITE_SEAL; sandstone and carbonate samples take their "
-                            f"reservoir-quality class ({', '.join(quality_table.labels)}); otherwise GT_{{GROUP}}."
+                            f"reservoir-quality class ({', '.join(quality_table.labels)}); otherwise "
+                            + ("GT_{GROUP}." if reproducing_benchmark() else "the lithology distribution class.")
                         )
                     ),
                 ),

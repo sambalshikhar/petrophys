@@ -222,6 +222,11 @@ Release notes for Petrophys: what each version of the library does.
   effective porosity (`PHIE_CC`, `PHIE`, `PHIT`) and the permeability (`PERM_CC`, `PERM`)
   analyses take from each curve. `input_logs_present` lists only the input curves that
   hold a value in the group.
+- Outside the benchmark profiles, the lithology analysis classes a sample without an input
+  lithology code by its computed `LITHO` group (`LIMESTONE`, `DOLOMITE`, ..., without the
+  `GT_` prefix of an input code) in the lithology distribution and in the overall
+  interpretation, and its carbonate check is `CARBONATE_UNDETERMINED` where PEF or RHOB is
+  missing, whatever the class tables.
 
 ### Sample data
 
