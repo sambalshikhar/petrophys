@@ -105,7 +105,7 @@ CURVE_ALIAS_CANDIDATES: Dict[str, List[str]] = {
     "VCL": ["VCL", "VCLAY", "VSH", "VSHGR", "VSHALE_GR", "VSHALE_GR_LINEAR", "VSHALE_GR_CLAVIER", "VSHALE_GR_STEIBER", "VSHALE_GR_LARIONOV_YOUNG", "VWCL", "VCLGR", "VCL_GR", "VCLND", "VCL_ND", "VSHALE", "VCLAV"],
     "VCLAY": [
         "VCLAY",
-        "VILL",  # the clay of the COSTA carbonate solve (illite from GR)
+        "VILL",  # illite volume
         "VCL",
         "VSH",
         "VSHGR",
@@ -235,7 +235,7 @@ MINERAL_VOLUME_LITHOLOGY_LABELS: Dict[str, str] = {
 
 
 COMPUTED_LITHOLOGY_CODE_LABELS: Dict[int, str] = {
-    0: "Unknown",
+    0: "No lithology",
     1: "Sandstone",
     2: "Limestone",
     3: "Dolomite",
@@ -366,6 +366,7 @@ INDUSTRY_LITHOLOGY_LABEL_ALIASES: Dict[str, str] = {
     "sylvinite": "HALITE",
     "tuff": "TUFF",
     "unknown": "UNKNOWN",
+    "no lithology": "UNKNOWN",
     "volcanic": "VOLCANICS",
     "volcanic rock": "VOLCANICS",
     "volcanic tuff": "TUFF",
@@ -586,6 +587,7 @@ def _default_geolink_lithology_mapping() -> Dict[Any, str]:
 # are visually distinguishable, not just told apart by their pattern.
 LITHOLOGY_LABEL_COLORS: Dict[str, str] = {
     "unknown": "#d9d9d9",
+    "no lithology": "#d9d9d9",
     "gap": "#ffffff",
     # --- shale / clay (brown family) ---
     "claystone/mudstone": "#8b6208",
@@ -979,6 +981,7 @@ LITHOLOGY_TILE_PATTERNS = {
 
 COMMON_LITHOLOGY_LEGEND_LABELS: Dict[str, str] = {
     "unknown": "Unknown",
+    "no lithology": "No lithology",
     "gap": "Gap",
     "claystone/mudstone": "Shale/Claystone",
     "mudstone": "Shale/Claystone",
@@ -3266,9 +3269,6 @@ class LogViewer:
 
         for spec in track.curves:
             curve = self._get_curve(spec)
-            if spec.curve_name.upper() == "VCLAY" and self.well.get("VILL") is not None:
-                # The COSTA carbonate solve closes with illite (VILL), not the VCL-based VCLAY.
-                curve = self.well.get("VILL")
             if curve is None:
                 self._warn_missing(spec.curve_name)
                 continue
@@ -3305,7 +3305,7 @@ class LogViewer:
                 {
                     "spec": spec,
                     "curve": curve,
-                    "label": curve.mnemonic if curve.mnemonic == "VILL" else (spec.display_name or curve.mnemonic),
+                    "label": spec.display_name or curve.mnemonic,
                     "color": fill_color,
                     "hatch": hatch,
                 }

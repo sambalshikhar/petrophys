@@ -113,6 +113,19 @@ def _ground_truth_groups_text(groups) -> str:
     return "GT_{GROUP} for mapped codes: " + ", ".join(parts) + "; otherwise NO_LITHOLOGY_DATA."
 
 
+def _distribution_text(groups, computed: bool) -> str:
+    """The threshold text of the lithology distribution section."""
+    text = _ground_truth_groups_text(groups)
+    if not computed:
+        return text
+    litho = ", ".join(f"{code} {name.lower()}" for code, name in COMPUTED_LITHO_GROUPS.items())
+    return (
+        text.removesuffix("; otherwise NO_LITHOLOGY_DATA.")
+        + f"; without an input code, the computed LITHO group ({litho}, 8 and above special lithology)"
+        + "; otherwise NO_LITHOLOGY_DATA."
+    )
+
+
 GROUP_CODES = {
     "NO_LITHOLOGY_DATA": 0,
     "LIMESTONE": 1,
@@ -132,7 +145,7 @@ GROUP_CODES = {
 }
 
 # Rock families whose samples the lithology-petrophysics section grades with
-# the reservoir-quality table, and their lithology groups ("current" class tables).
+# the reservoir-quality table, and their lithology groups ("canonical" class tables).
 _RESERVOIR_ROCKS = {"SANDSTONE": ("SANDSTONE",), "CARBONATE": ("LIMESTONE", "DOLOMITE")}
 
 COMPUTED_LITHO_GROUPS = {
@@ -166,24 +179,24 @@ class LithologyAnalysis:
         Lithology group -> set of ``LITHOLOGY_GEOLINK`` codes. Default
         ``GROUND_TRUTH_GROUPS``; ``CURRENT_GROUND_TRUTH_GROUPS`` groups the
         codes as the "current" calculation profile does.
-    class_tables : {"current", "geolink"}, default "current"
-        ``"current"`` grades sandstone and carbonate samples with the
-        reservoir-quality table of
+    class_tables : {"geolink", "canonical"}, default "geolink"
+        ``"geolink"`` grades with the grades and texts of the benchmark
+        context packages (FAIR from porosity alone; GOOD and EXCELLENT also
+        below a shale volume). ``"canonical"`` grades sandstone and carbonate
+        samples with the reservoir-quality table of
         :data:`~petrophys.model.class_tables.CLASS_TABLES` (effective porosity,
         permeability and clay volume, the classes the porosity, permeability
         and hydrocarbon analyses give), and the overall interpretation takes
-        that class. ``"geolink"`` keeps the GeoLink eval package's grades
-        (FAIR from porosity alone; GOOD and EXCELLENT also below a shale
-        volume) and texts.
+        that class.
     lithology_family : str or sequence of str, optional
         Lithology family (``"clastic"``, ``"carbonate"``) or lithology of every
         sample, or one per sample, whose limits the reservoir-quality table
-        applies under ``"current"``. None (default): clastic.
+        applies under ``"canonical"``. None (default): clastic.
     """
 
     CATEGORY_KEY = "COMPREHENSIVE_LITHOLOGY_ANALYSIS"
 
-    def __init__(self, ground_truth_groups=None, class_tables: str = "current", lithology_family=None):
+    def __init__(self, ground_truth_groups=None, class_tables: str = "geolink", lithology_family=None):
         self.ground_truth_groups = (
             GROUND_TRUTH_GROUPS if ground_truth_groups is None else ground_truth_groups
         )
@@ -269,6 +282,11 @@ class LithologyAnalysis:
         gt_distribution = np.full(n_samples, "NO_LITHOLOGY_DATA", dtype=object)
         valid_gt = gt_groups != "NO_LITHOLOGY_DATA"
         gt_distribution[valid_gt] = np.char.add("GT_", gt_groups[valid_gt].astype(str))
+        if not reproducing_benchmark():
+            # A sample without an input lithology code takes its computed LITHO
+            # group, named without the GT_ prefix.
+            computed_class = (~valid_gt) & (working_groups != "NO_LITHOLOGY_DATA")
+            gt_distribution[computed_class] = working_groups[computed_class]
 
         carbonate_labels = np.full(n_samples, "NON_CARBONATE", dtype=object)
         gt_carbonate = np.isin(working_groups, ["LIMESTONE", "DOLOMITE"])
@@ -277,12 +295,12 @@ class LithologyAnalysis:
         carbonate_labels[gt_carbonate & valid_carbonate & (limestone_indicator > 0.5)] = "LIMESTONE_CONFIRMED"
         carbonate_labels[gt_carbonate & valid_carbonate & (dolomite_indicator > 0.5)] = "DOLOMITE_CONFIRMED"
         mismatch = gt_carbonate & valid_carbonate & (carbonate_indicator <= 0.5)
-        if not (benchmark or reproducing_benchmark()):
+        if not reproducing_benchmark():
             # PEF = 2.8 meets the dolomite indicator (>= 2.8) but not the carbonate one (> 2.8).
             mismatch &= ~(dolomite_indicator > 0.5)
         carbonate_labels[mismatch] = "CARBONATE_LOG_MISMATCH"
         carbonate_labels[(~gt_carbonate) & valid_carbonate & (carbonate_indicator > 0.5)] = "NON_CARBONATE_CARBONATE_SIGNATURE"
-        if not (benchmark or reproducing_benchmark()):
+        if not reproducing_benchmark():
             # Without PEF and RHOB the carbonate indicators cannot be read.
             carbonate_labels[~valid_carbonate] = "CARBONATE_UNDETERMINED"
 
@@ -308,7 +326,7 @@ class LithologyAnalysis:
 
         clay_labels = np.full(n_samples, "NO_CLAY_DATA", dtype=object)
         valid_clay = np.isfinite(composite_clay)
-        if benchmark or reproducing_benchmark():
+        if reproducing_benchmark():
             moderate_edge, high_edge = 0.33, 0.67
         else:
             # One third and two thirds of the available indicators: 2 of 3
@@ -415,7 +433,9 @@ class LithologyAnalysis:
                 & np.isin(quality, quality_table.labels)
             )
             overall_labels[reservoir_rock] = quality[reservoir_rock]
-        overall_labels[(overall_labels == "UNDETERMINED") & valid_gt] = gt_distribution[(overall_labels == "UNDETERMINED") & valid_gt]
+        has_distribution = valid_gt if reproducing_benchmark() else gt_distribution != "NO_LITHOLOGY_DATA"
+        fallback = (overall_labels == "UNDETERMINED") & has_distribution
+        overall_labels[fallback] = gt_distribution[fallback]
 
         strong_res_fraction = float(
             np.count_nonzero(np.isin(petro_labels, [
@@ -450,9 +470,18 @@ class LithologyAnalysis:
                 "lithology_distribution_classification": build_section(
                     well,
                     gt_distribution,
-                    description="Ground-truth lithology distribution from the lithology curve.",
-                    methodology="Maps raw lithology codes to grouped lithology classes.",
-                    calculation_thresholds=_ground_truth_groups_text(self.ground_truth_groups),
+                    description=(
+                        "Ground-truth lithology distribution from the lithology curve."
+                        if reproducing_benchmark() else
+                        "Lithology distribution from the input lithology curve, else the computed LITHO curve."
+                    ),
+                    methodology=(
+                        "Maps raw lithology codes to grouped lithology classes."
+                        if reproducing_benchmark() else
+                        "Maps input lithology codes to grouped lithology classes (GT_{GROUP}); a sample "
+                        "without an input code takes the group of its computed LITHO code ({GROUP})."
+                    ),
+                    calculation_thresholds=_distribution_text(self.ground_truth_groups, not reproducing_benchmark()),
                 ),
                 "carbonate_analysis": build_section(
                     well,
@@ -463,7 +492,7 @@ class LithologyAnalysis:
                         "LIMESTONE_INDICATOR: PEF > 4.5 and RHOB > 2.7; "
                         "DOLOMITE_INDICATOR: PEF 2.8-3.2 and RHOB 2.8-2.9; "
                         "CARBONATE_INDICATOR: PEF > 2.8 and RHOB > 2.6."
-                        + ("" if (benchmark or reproducing_benchmark()) else
+                        + ("" if reproducing_benchmark() else
                            " CARBONATE_UNDETERMINED where PEF or RHOB is missing.")
                     ),
                 ),
@@ -474,7 +503,7 @@ class LithologyAnalysis:
                     methodology="COMPOSITE_CLAY = mean(available indicators: GR>100 API, NPHI>0.30 v/v, PEF<2.5).",
                     calculation_thresholds=(
                         "HIGH_CLAY_INDICATION >= 0.67; MODERATE 0.33-0.67; LOW < 0.33."
-                        if (benchmark or reproducing_benchmark()) else
+                        if reproducing_benchmark() else
                         "HIGH_CLAY_INDICATION when at least two thirds of the available indicators "
                         "are met (2 of 3, 2 of 2, 1 of 1); MODERATE when at least one third; LOW otherwise."
                     ),
@@ -522,12 +551,14 @@ class LithologyAnalysis:
                         (
                             "SEAL_ROCK from EVAPORITE_SEAL; TIGHT_FORMATION from tight sandstone/carbonate; "
                             "GOOD_RESERVOIR and EXCELLENT_RESERVOIR from good/excellent sandstone or carbonate; "
-                            "otherwise GT_{GROUP}."
+                            + ("otherwise GT_{GROUP}." if reproducing_benchmark() else
+                               "otherwise the lithology distribution class.")
                         )
                         if benchmark
                         else (
                             "SEAL_ROCK from EVAPORITE_SEAL; sandstone and carbonate samples take their "
-                            f"reservoir-quality class ({', '.join(quality_table.labels)}); otherwise GT_{{GROUP}}."
+                            f"reservoir-quality class ({', '.join(quality_table.labels)}); otherwise "
+                            + ("GT_{GROUP}." if reproducing_benchmark() else "the lithology distribution class.")
                         )
                     ),
                 ),

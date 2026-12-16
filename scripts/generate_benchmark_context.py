@@ -34,6 +34,7 @@ from petrophys.reporting.reference_export import (  # noqa: E402
 )
 from petrophys.reporting.context_profiles import (  # noqa: E402
     export_context_profile,
+    get_context_profile,
     identify_context_profile,
 )
 from petrophys.api import read  # noqa: E402
@@ -69,7 +70,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--dataset",
         choices=("auto", "geolink", "geolink_train", "costa", "danish"),
         default="auto",
-        help="Eval collection (default: detect from the well names).",
+        help=(
+            "Eval collection (default: detect from the well names). costa is the regular carbonate "
+            "interpretation (costa_v2)."
+        ),
     )
     parser.add_argument(
         "--output-dir",
@@ -189,7 +193,8 @@ def _detect_dataset(
         recursive=args.recursive,
     )
     if profile is not None:
-        return profile.name.removesuffix("_v1")
+        # The COSTA wells are identified as costa_v2, which "costa" names.
+        return "costa" if profile.name == "costa_v2" else profile.name.removesuffix("_v1")
     parser.error(
         "could not identify the eval collection. Use a recognized GeoLink, GeoLink training, COSTA, "
         "or Danish LAS file, or set --dataset explicitly."
@@ -237,7 +242,7 @@ def _export_profile(
         if tops_file is None or lithology_mapping_file is None:
             parser.error("danish needs --tops-file (its tops workbook) and --lithology-mapping-file "
                          "(the GeoLink codebook, Litho_Nomenclature_Kingdom.xlsx)")
-    profile = f"{dataset}_v1"
+    profile = get_context_profile(dataset).name
     results = export_context_profile(
         input_dir,
         args.output_dir,

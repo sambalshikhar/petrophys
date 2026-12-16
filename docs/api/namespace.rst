@@ -142,7 +142,7 @@ From their packages
 Classification and diagnostics
 ------------------------------
 
-Each property is graded into classes by one canonical table.
+Each property has one canonical class table.
 :data:`CLASS_TABLES <petrophys.model.CLASS_TABLES>`, in ``petrophys.model``,
 holds the tables of clay volume, porosity, permeability,
 water saturation, BVW, RQI, FZI, MHI, Rxo/Rt and reservoir quality, each with
@@ -167,18 +167,19 @@ table uses them.
        :class:`~petrophys.model.RQIClassification`,
        :class:`~petrophys.model.MhiClassification`,
        :class:`~petrophys.model.InvasionClassification`
-     - Class enumerations. Each classifies through its canonical table, as
-       the analyzers do by default; a value that is not finite gets None
+     - Class enumerations. Each classifies through its canonical table; a
+       value that is not finite gets None
    * - ``from petrophys.evaluation.diagnostics import``
        :class:`~petrophys.evaluation.diagnostics.HydrocarbonAnalysis`,
        :class:`~petrophys.evaluation.diagnostics.LithologyAnalysis`,
        :class:`~petrophys.evaluation.diagnostics.PorosityAnalysis`,
        :class:`~petrophys.evaluation.diagnostics.PermeabilityAnalysis`,
        :class:`~petrophys.evaluation.diagnostics.SaturationAnalysis`
-     - Category analyses of an interpreted well. ``class_tables="current"``
-       (default) classifies with the canonical tables; ``"geolink"`` keeps
-       the tables and texts of the GeoLink eval package. All but the
-       saturation analysis grade reservoir quality with the limits of
+     - Category analyses of an interpreted well. ``class_tables="geolink"``
+       (default) classifies with the classes and texts of the benchmark
+       context packages, as context exports do; ``"canonical"`` with the
+       canonical tables. With the canonical tables all but the saturation
+       analysis grade reservoir quality with the limits of
        ``lithology_family`` (``"clastic"``, ``"carbonate"`` or a lithology,
        for every sample or one per sample); without it, every sample is graded
        as clastic rock

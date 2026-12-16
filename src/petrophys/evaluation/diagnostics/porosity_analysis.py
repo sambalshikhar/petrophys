@@ -34,22 +34,23 @@ class PorosityAnalysis:
 
     Parameters
     ----------
-    class_tables : {"current", "geolink"}, default "current"
-        ``"current"`` grades porosity, clay volume, RQI and FZI with their
-        canonical tables (:data:`~petrophys.model.class_tables.CLASS_TABLES`)
-        and flow-unit quality with the reservoir-quality table on effective
+    class_tables : {"geolink", "canonical"}, default "geolink"
+        ``"geolink"`` grades with the classes and texts of the benchmark
+        context packages: the class attributes below and the inline flow-unit
+        grades. ``"canonical"`` grades porosity, clay volume, RQI and FZI with
+        the tables of :data:`~petrophys.model.class_tables.CLASS_TABLES` and
+        flow-unit quality with the reservoir-quality table on effective
         porosity (PHIE_CC, PHIE, PHIT), permeability and clay volume (VCL,
-        VCLAY, VSH). ``"geolink"`` keeps the GeoLink eval package's classes
-        and texts: the class attributes below and the inline flow-unit grades.
+        VCLAY, VSH).
     lithology_family : str or sequence of str, optional
         Lithology family (``"clastic"``, ``"carbonate"``) or lithology of every
         sample, or one per sample, whose limits the reservoir-quality table
-        applies under ``"current"``. None (default): clastic.
+        applies under ``"canonical"``. None (default): clastic.
     """
 
     CATEGORY_KEY = "POROSITY_AND_PORE_SYSTEMS"
-    # The "geolink" profile's one-curve classes of the sections below (Bands: base label,
-    # then each step in order). An analyzer with the "current" class tables holds
+    # The "geolink" one-curve classes of the sections below (Bands: base label,
+    # then each step in order). An analyzer with the "canonical" class tables holds
     # the canonical tables under the same names.
     TOTAL_POROSITY_BANDS = Bands("POOR_POROSITY", ((">", 0.06, "FAIR_POROSITY"), (">", 0.12, "GOOD_POROSITY"),
                                                    (">", 0.20, "EXCELLENT_POROSITY")))
@@ -57,10 +58,10 @@ class PorosityAnalysis:
     RQI_BANDS = Bands("LOW_RQI", ((">=", 0.5, "MODERATE_RQI"), (">", 1.0, "HIGH_RQI")))
     FZI_BANDS = Bands("FLOW_UNIT_4", ((">", 0.5, "FLOW_UNIT_3"), (">", 1.0, "FLOW_UNIT_2"), (">", 2.0, "FLOW_UNIT_1")))
 
-    def __init__(self, class_tables: str = "current", lithology_family=None):
+    def __init__(self, class_tables: str = "geolink", lithology_family=None):
         self.class_tables = class_table_set(class_tables)
         self.lithology_family = lithology_family
-        if self.class_tables == "current":
+        if self.class_tables == "canonical":
             self.TOTAL_POROSITY_BANDS = CLASS_TABLES["PHI"].bands
             self.CLAY_IMPACT_BANDS = CLASS_TABLES["VCL"].bands
             self.RQI_BANDS = CLASS_TABLES["RQI"].bands
@@ -108,7 +109,7 @@ class PorosityAnalysis:
         rqi, rqi_source = get_curve_data(well, ["RQI"])
         fzi, fzi_source = get_curve_data(well, ["FZI"])
         phie, phie_source = get_curve_data(well, ["PHIE_CC", "PHIE", "PHIT"])
-        if benchmark or reproducing_benchmark():
+        if reproducing_benchmark():
             porosity_basis_text = (
                 f"{format_curve_source(phit_source)}; fallback priority PHID={format_curve_source(phid_source)}, "
                 f"PHIS={format_curve_source(phis_source)}, PHIN={format_curve_source(phin_source)}"

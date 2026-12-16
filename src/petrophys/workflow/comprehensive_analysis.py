@@ -58,18 +58,19 @@ def run_comprehensive_analysis(
     well: "Well",
     add_curves: bool = True,
     store_results: bool = True,
-    class_tables: str = "current",
+    class_tables: str = "geolink",
     lithology_family=None,
 ) -> ComprehensiveAnalysisResult:
     """Run all document-aligned analysis categories.
 
-    ``class_tables`` is passed to the diagnostics analyzers: ``"current"``
-    (default) classifies with the canonical tables of
+    ``class_tables`` is passed to the diagnostics analyzers: ``"geolink"``
+    (default) classifies with the classes of the benchmark context packages;
+    ``"canonical"`` with the tables of
     :data:`~petrophys.model.class_tables.CLASS_TABLES`, so a property gets the
-    same class in every category; ``"geolink"`` keeps the GeoLink eval
-    package's tables. ``lithology_family`` (``"clastic"``, ``"carbonate"`` or
-    a lithology, for every sample or one per sample; default clastic) selects
-    the limits of the reservoir-quality table under ``"current"``.
+    same class in every category. ``lithology_family`` (``"clastic"``,
+    ``"carbonate"`` or a lithology, for every sample or one per sample;
+    default clastic) selects the limits of the reservoir-quality table under
+    ``"canonical"``.
 
     With ``add_curves`` only curves the well does not have are written: a
     curve already on it (for example the BAD_HOLE and CROSSOVER_FLAG of an

@@ -1234,6 +1234,12 @@ def _workflow_bad_hole_analysis(
     )
 
 
+def _crossover_bad_hole_scope() -> str:
+    """Scope of the bad-hole criterion of CROSSOVER_FLAG: outside the benchmark
+    packages a well without BAD_HOLE has no sample removed by it."""
+    return "" if reproducing_benchmark() else " where BAD_HOLE exists"
+
+
 def _workflow_flag_analysis(well: "Well") -> Optional[CategoryAnalysisResult]:
     sections = {}
 
@@ -1270,8 +1276,8 @@ def _workflow_flag_analysis(well: "Well") -> Optional[CategoryAnalysisResult]:
         ["CROSSOVER_FLAG"],
         "crossover_flag_screening",
         "Gas crossover screening from neutron-density separation.",
-        "Uses crossover flag where PHID - PHIN > 0.05, VCL < 0.35, selected effective porosity > 0.05, and BAD_HOLE < 0.5.",
-        "CROSSOVER_FLAG when PHID - PHIN > 0.05, VCL < 0.35, selected effective porosity > 0.05, and BAD_HOLE < 0.5; otherwise NO_CROSSOVER.",
+        f"Uses crossover flag where PHID - PHIN > 0.05, VCL < 0.35, selected effective porosity > 0.05, and BAD_HOLE < 0.5{_crossover_bad_hole_scope()}.",
+        f"CROSSOVER_FLAG when PHID - PHIN > 0.05, VCL < 0.35, selected effective porosity > 0.05, and BAD_HOLE < 0.5{_crossover_bad_hole_scope()}; otherwise NO_CROSSOVER.",
         "CROSSOVER_FLAG",
         "NO_CROSSOVER",
     )
@@ -1391,6 +1397,40 @@ def _input_log_display_list(curves: set[str]) -> List[str]:
     return sorted(_ordered_unique(display_names))
 
 
+def _input_curves_with_values(well: "Well", curves: set[str]) -> set[str]:
+    """The input curves less those the segment holds with no finite value."""
+    return {name for name in curves if well.get(str(name)) is None or _has_finite_curve(well, str(name))}
+
+
+SELECTED_POROSITY_CURVES = ("PHIE_CC", "PHIE", "PHIT")
+SELECTED_PERMEABILITY_CURVES = ("PERM_CC", "PERM", "PERM_CORE", "PERM_TIMUR")
+
+
+def _selected_curve_counts_text(well: "Well", names: Sequence[str]) -> str:
+    """The samples each curve of ``names`` supplies when the first finite one is
+    taken sample by sample, e.g. ``"PHIE_CC at 6/17 samples, PHIE at 11/17"``;
+    empty when none of them has a value."""
+    total = len(np.asarray(well.depth).reshape(-1))
+    filled = np.zeros(total, dtype=bool)
+    parts: list[str] = []
+    for name in names:
+        curve = well.get(name)
+        if curve is None:
+            continue
+        data = _normalize_numeric_array(curve.data).reshape(-1)
+        if data.size != total:
+            continue
+        supplied = np.isfinite(data) & ~filled
+        if np.any(supplied):
+            filled |= supplied
+            parts.append(f"{name} at {int(np.count_nonzero(supplied))}/{total}" + (" samples" if not parts else ""))
+    if not parts:
+        return ""
+    if not np.all(filled):
+        parts.append(f"no value at {int(np.count_nonzero(~filled))}/{total}")
+    return ", ".join(parts)
+
+
 def _target_curve_candidates(curve: str) -> List[str]:
     mapping = {
         "TEMP": ["TEMP", "TMPC"],
@@ -1485,10 +1525,50 @@ def _segment_diagnostic_sxo_count(well: "Well") -> int:
     return int(_segment_sxo_method_counts(well).get("archie_rxo_rmf", 0))
 
 
-def _phit_source_counts_text(params: Mapping[str, Any]) -> str:
+def _segment_phit_source_counts(well: "Well", counts: Mapping[str, Any]) -> dict[str, int]:
+    """The PHIT route counts of the run, counted again over the samples of ``well``.
+
+    The routes follow the porosity step: density where the neutron is missing
+    or reads more than 0.05 below the density (gas crossover), neutron where
+    the density is missing, else the neutron-density average; a single-log
+    PHIT counts its finite samples.
+    """
+    def values(name: str) -> Optional[np.ndarray]:
+        curve = well.get(name)
+        return None if curve is None else np.asarray(curve.data, dtype=float)
+
+    phit = values("PHIT")
+    if phit is None:
+        return {}
+    segment: dict[str, int] = {}
+    phid, phin = values("PHID"), values("PHIN")
+    gas_key = next((key for key in counts if str(key).endswith("_from_gas_crossover")), None)
+    if gas_key is not None and phid is not None and phin is not None:
+        both = np.isfinite(phin) & np.isfinite(phid)
+        with np.errstate(invalid="ignore"):
+            gas = both & (phid > phin + 0.05)
+        segment = {
+            "density_from_missing_phin": int(np.count_nonzero(~np.isfinite(phin) & np.isfinite(phid))),
+            str(gas_key): int(np.count_nonzero(gas)),
+            "weighted_nd": int(np.count_nonzero(both & ~gas)),
+            "neutron_from_missing_phid": int(np.count_nonzero(np.isfinite(phin) & ~np.isfinite(phid))),
+        }
+    else:
+        for key in ("density_only", "neutron_only", "sonic_only", "existing_phit"):
+            if key in counts:
+                segment[key] = int(np.count_nonzero(np.isfinite(phit)))
+    segment["nan"] = int(np.count_nonzero(~np.isfinite(phit)))
+    return segment
+
+
+def _phit_source_counts_text(params: Mapping[str, Any], segment_well: Optional["Well"] = None) -> str:
+    """The PHIT route counts of a note: the run's whole-well counts, or, given
+    ``segment_well``, the counts over that segment's samples."""
     counts = params.get("phit_source_counts") or {}
     if not isinstance(counts, Mapping):
         return ""
+    if segment_well is not None and counts:
+        counts = _segment_phit_source_counts(segment_well, counts)
     parts = []
     for key in (
         "density_from_missing_phin",
@@ -1504,7 +1584,9 @@ def _phit_source_counts_text(params: Mapping[str, Any]) -> str:
     ):
         if key in counts:
             parts.append(f"{key}={counts[key]}")
-    return "; counts: " + ", ".join(parts) if parts else ""
+    if not parts:
+        return ""
+    return ("; counts in this interval: " if segment_well is not None else "; counts: ") + ", ".join(parts)
 
 
 def _phit_gas_rms(params: Mapping[str, Any]) -> bool:
@@ -1568,6 +1650,10 @@ def _derived_logs_computed(
             _canonical_delivery_curve_name(curve)
             for curve in (set(well.curves) - set(original_curves) - standardized)
         )
+        # An input curve the run keeps as <name>_INPUT before writing its own
+        # <name> (PHIE_CC_INPUT, PERM_CC_INPUT) is the input as read, not a derived log.
+        read = {_canonical_delivery_curve_name(curve) for curve in original_curves}
+        derived = {curve for curve in derived if not (curve.endswith("_INPUT") and curve[: -len("_INPUT")] in read)}
 
     # Keep the reference-style list on canonical mnemonics rather than
     # method-specific aliases that are internal compatibility artifacts.
@@ -1592,98 +1678,15 @@ def _derived_logs_computed(
     return sorted(finite_derived)
 
 
-def _context_class_tables(workflow_result) -> str:
-    """The diagnostics analyzers' class tables for a context.
-
-    ``"geolink"`` (the eval package's tables) when the workflow behind the
-    context ran the "geolink" profile, else ``"current"``, the canonical tables
-    of :data:`~petrophys.model.class_tables.CLASS_TABLES`.
-    """
-    if workflow_result is not None and _reproduces_benchmark_context(workflow_result):
-        return "geolink"
-    return "current"
-
-
-#: The category analyzers that grade reservoir quality, with the limits of each
-#: sample's lithology family under the "current" class tables.
-_RESERVOIR_QUALITY_ANALYZERS = (PorosityAnalysis, PermeabilityAnalysis, HydrocarbonAnalysis, LithologyAnalysis)
-
-
-def _run_lithology_families(well: "Well", workflow_result) -> np.ndarray:
-    """The lithology family of the run that interpreted each sample.
-
-    A zone's re-run inside its zone (as the zoned runner merges it), the
-    whole-well run elsewhere; clastic without a workflow. Net pay gives this
-    family to a sample without a lithology group.
-    """
-    from petrophys.evaluation.net_pay.cutoffs import cutoff_family
-
-    def family(run) -> str:
-        lithology = getattr(getattr(run, "config", None), "lithology", None)
-        return cutoff_family(lithology) if lithology else "clastic"
-
-    base = getattr(workflow_result, "base_result", workflow_result)
-    families = np.full(well.n_samples, family(base), dtype=object)
-    depth = getattr(well, "depth", None)
-    if depth is not None and len(depth) == well.n_samples:
-        depth = np.asarray(depth, dtype=float)
-        zones = getattr(workflow_result, "zones", None) or []
-        for zone, zone_result in zip(zones, getattr(workflow_result, "zone_results", None) or []):
-            families[(depth >= zone.top) & (depth <= zone.bottom)] = family(zone_result)
-    return families
-
-
-def _context_lithology_families(
-    well: "Well",
-    workflow_result,
-    lithology_mapping: Optional[dict[int, dict[str, str]]] = None,
-) -> np.ndarray:
-    """Each sample's lithology family for the reservoir-quality table of a context.
-
-    The family of the sample's lithology, the label a lithology group is named
-    after (:func:`_build_lithology_group_segments`), so every sample of a
-    group takes the family of the group's lithology; a sample without one
-    takes the family of the run that interpreted it
-    (:func:`_run_lithology_families`).
-    """
-    from petrophys.evaluation.diagnostics._tables import lithology_family
-
-    families = _run_lithology_families(well, workflow_result)
-    curve = _context_lithology_curve(well)
-    if curve is None:
-        return families
-    mapping = _run_lithology_mapping(lithology_mapping, workflow_result)
-    resolved: dict[str, Optional[str]] = {}
-    for index, value in enumerate(np.asarray(curve.data, dtype=object)):
-        key = str(value)
-        if key not in resolved:
-            label = _normalize_lithology_label(value, lithology_mapping=mapping)
-            resolved[key] = lithology_family(label) if label else None
-        if resolved[key] is not None:
-            families[index] = resolved[key]
-    return families
-
-
 def _category_analysis_result(
     category: str,
     well: "Well",
     workflow_result=None,
-    lithology_family=None,
 ) -> CategoryAnalysisResult:
-    """One category's analysis of a context well.
-
-    Under the "current" class tables the analyzers that grade reservoir quality
-    take ``lithology_family`` (one family per sample), by default each sample's
-    from :func:`_context_lithology_families`.
-    """
+    """One category's analysis of a context well, with the analyzers' default class tables:
+    every context names its classes as the benchmark packages do."""
     spec = CATEGORY_CONTEXT_SPECS[category]
     options: dict[str, Any] = {}
-    if spec["analyzer"] is not NumericalStatisticalAnalysis:
-        options["class_tables"] = _context_class_tables(workflow_result)
-    if spec["analyzer"] in _RESERVOIR_QUALITY_ANALYZERS and options["class_tables"] == "current":
-        options["lithology_family"] = (
-            _context_lithology_families(well, workflow_result) if lithology_family is None else lithology_family
-        )
     if (
         spec["analyzer"] is LithologyAnalysis
         and workflow_result is not None
@@ -1841,6 +1844,16 @@ def _missing_curve_reason(
     step_name = REFERENCE_CURVE_TO_STEP.get(curve)
     step = step_results.get(step_name) if step_name else None
 
+    if curve in {"PHIE_CC", "PERM_CC"} and not _reproduces_benchmark_context(workflow_result):
+        # The input curve (kept as <curve>_INPUT when the run writes its own)
+        # exists but holds no value over this interval.
+        originals = {str(name).upper() for name in original_curves}
+        held = well.get(f"{curve}_INPUT")
+        if held is None and curve in originals:
+            held = well.get(curve)
+        if held is not None and not np.any(np.isfinite(np.asarray(held.data, dtype=float))):
+            return f"the input {curve} has no values in this interval"
+
     def missing_required(required: dict[str, bool]) -> str:
         missing_inputs = [name for name, present in required.items() if not present]
         if missing_inputs:
@@ -1952,6 +1965,13 @@ def _missing_curve_reason(
         if reason:
             return reason
         return "no finite SW values were produced in this segment after saturation routing"
+
+    if curve == "RWA" and not _reproduces_benchmark_context(workflow_result):
+        reason = missing_required({
+            "RDEP or RT": _has_finite_any_curve(well, ("RDEP", "RT")),
+            "effective porosity": _has_finite_any_curve(well, ("PHIE_CC", "PHIE")),
+        })
+        return reason or "no finite RWA values were produced in this segment"
 
     if curve == "RWA":
         required = {
@@ -2131,14 +2151,19 @@ def _missing_curve_reason(
         return reason or "lithology category analysis did not write consistency score"
 
     if curve == "CROSSOVER_FLAG":
-        reason = missing_required({
+        crossover_inputs = {
             "PHID": _has_finite_curve(well, "PHID"),
             "PHIN": _has_finite_curve(well, "PHIN"),
             "VCL": _has_finite_any_curve(well, ("VCL", "VCLAY", "VSH")),
             "selected effective porosity": _has_finite_any_curve(well, ("PHIE_CC", "PHIE")),
-            "BAD_HOLE": _has_finite_curve(well, "BAD_HOLE"),
-        })
-        return reason or "no samples passed CROSSOVER_FLAG criteria: PHID-PHIN>0.05, VCL<0.35, selected effective porosity>0.05, BAD_HOLE<0.5"
+        }
+        if reproducing_benchmark():
+            crossover_inputs["BAD_HOLE"] = _has_finite_curve(well, "BAD_HOLE")
+        reason = missing_required(crossover_inputs)
+        return reason or (
+            "no samples passed CROSSOVER_FLAG criteria: PHID-PHIN>0.05, VCL<0.35, selected effective porosity>0.05, "
+            f"BAD_HOLE<0.5{_crossover_bad_hole_scope()}"
+        )
 
     if curve == "ND_SEPARATION":
         reason = missing_required({"PHID": _has_finite_curve(well, "PHID"), "PHIN": _has_finite_curve(well, "PHIN")})
@@ -2925,7 +2950,7 @@ def _write_context_workflow_las(
         root,
     )
     trace = json.loads(Path(trace_path).read_text(encoding="utf-8"))
-    trace["input_file"] = str(file_path)
+    trace["input_file"] = Path(file_path).name
     if preparatory_steps:
         trace["preparatory_steps"] = _json_safe(list(preparatory_steps))
     config = getattr(workflow_result.base_result, "config", None)
@@ -2988,12 +3013,9 @@ def context_group_statistics_for_well(group_well: "Well", workflow_result) -> di
     apply_value_range_qc(group_well, rules=rules)
     if not benchmark:
         _synchronize_post_qc_dependent_curves(group_well)
-    families = None if benchmark else _context_lithology_families(group_well, workflow_result, None)
     statistics: dict[str, dict[str, Any]] = {}
     for category_name in CATEGORY_CONTEXT_SPECS:
-        category_result = _category_analysis_result(
-            category_name, group_well, workflow_result, lithology_family=families
-        )
+        category_result = _category_analysis_result(category_name, group_well, workflow_result)
         extra = category_result.derived_curves
         _apply_value_range_qc_to_extra_curves(extra, rules)
         _synchronize_post_qc_dependent_curves(group_well, benchmark=benchmark)
@@ -4013,8 +4035,34 @@ def _segment_lithology_groups_for_saturation(well: "Well", fallback: Any = "clas
     return np.full(int(well.n_samples), fallback_text, dtype=object)
 
 
-def _segment_saturation_model_counts(well: "Well", params: dict[str, Any]) -> dict[str, int]:
-    """Recreate the saturation model routing for the exported interval only."""
+def _segment_input_saturation_mask(well: "Well", params: dict[str, Any]) -> Optional[np.ndarray]:
+    """Samples of the exported interval whose SW is the well's input saturation curve.
+
+    The saturation step records the curve it kept (``source_sw_curve``); the
+    samples are those where that curve is finite and within 0-1, as the step
+    took them. None when the run kept no input saturation.
+    """
+    source = params.get("source_sw_curve")
+    if not source or not params.get("source_sw_samples_used"):
+        return None
+    mask = np.zeros(int(well.n_samples), dtype=bool)
+    for name in str(source).split("+"):
+        curve = well.get(name.strip())
+        if curve is None:
+            continue
+        values = np.resize(_normalize_numeric_array(curve.data), mask.size)
+        with np.errstate(invalid="ignore"):
+            mask |= np.isfinite(values) & (values >= 0.0) & (values <= 1.0)
+    return mask
+
+
+def _segment_saturation_model_counts(
+    well: "Well", params: dict[str, Any], skip: Optional[np.ndarray] = None
+) -> dict[str, int]:
+    """Recreate the saturation model routing for the exported interval only.
+
+    ``skip`` marks samples no equation computed (SW taken from an input curve).
+    """
     n_samples = int(well.n_samples)
     requested = str(params.get("sw_model_requested") or "auto").strip().lower()
     sw_curve = well.get("SW")
@@ -4051,6 +4099,8 @@ def _segment_saturation_model_counts(well: "Well", params: dict[str, Any]) -> di
     counts: dict[str, int] = {}
     for idx in range(n_samples):
         if sw_curve is not None and idx < finite_sw.size and not bool(finite_sw[idx]):
+            continue
+        if skip is not None and idx < skip.size and bool(skip[idx]):
             continue
         vcl_value = float(vcl[idx]) if np.isfinite(vcl[idx]) else 0.0
         if vcl_value < cutoff:
@@ -4158,6 +4208,9 @@ def _archie_coefficients_text(params: Mapping[str, Any], well: Optional["Well"] 
                     f"m={_format_numeric(override_m if override_m is not None else coeff.m, 3)}, "
                     f"n={_format_numeric(override_n if override_n is not None else coeff.n, 3)}"
                 )
+            if not reproducing_benchmark():
+                # Lithology groups that share one coefficient set are named once.
+                parts = list(dict.fromkeys(parts))
             if parts:
                 return "; Archie coefficients: " + "; ".join(parts)
         except Exception:
@@ -4220,8 +4273,11 @@ def _sw_route_reason_text(model: str, params: dict[str, Any]) -> str:
 def _permeability_equation_text(method: str, params: dict[str, Any]) -> str:
     method_norm = str(method or "").strip().lower()
     metadata = params.get("empirical_method_metadata") or {}
-    if metadata.get("coefficients_set") and method_norm in {"timur", "coates", "coates_denoo", "wyllie_rose"}:
-        # The equation with the coefficients the run was given.
+    if (metadata.get("coefficients_set") or metadata.get("carbonate_coefficient")) and method_norm in {
+        "timur", "coates", "coates_denoo", "wyllie_rose"
+    }:
+        # The equation with the coefficients the run was given, or with the
+        # carbonate Coates-Denoo constant.
         name = {"timur": "Timur", "wyllie_rose": "Wyllie-Rose"}.get(method_norm, "Coates-Denoo")
         return f"{name} k={str(metadata['equation']).replace(' ', '')}"
     if method_norm == "timur":
@@ -4610,20 +4666,45 @@ def _run_lithology_mapping(
     return {**(lithology_mapping or {}), **current}
 
 
-def _top_reservoir_grade_text() -> str:
-    """The highest grade of the reservoir-quality table and its limits, as note text."""
-    from petrophys.model.class_tables import CLASS_TABLES
+def _carbonate_solver_run(step: Any) -> bool:
+    """Whether a lithology step is the multi-mineral solve with calcite and dolomite as its minerals."""
+    minerals = (getattr(step, "parameters", {}) or {}).get("minerals")
+    return minerals is not None and list(minerals) == ["calcite", "dolomite"]
 
-    table = CLASS_TABLES["RESERVOIR_QUALITY"]
-    grade = table.grades[-1]
-    limits = {family: grade.limits(family) for family in table.families}
 
-    def text(phi: float, k: float, clay: float) -> str:
-        return f"selected effective porosity>{phi:g}, selected permeability>{k:g} mD and VCL<{clay:g}"
-
-    if len(set(limits.values())) == 1:
-        return f"{grade.label} ({text(*next(iter(limits.values())))})"
-    return f"{grade.label} (" + "; ".join(f"{family}: {text(*value)}" for family, value in limits.items()) + ")"
+def _swirr_app_whole_well_note(params: Mapping[str, Any], metadata: Mapping[str, Any]) -> str:
+    """SWIRR_APP note outside the benchmark profiles: Swirr is fitted once over the
+    whole well, so its sample count is the well's, not the interval's."""
+    method = params.get("swirr_app_method") or params.get("swirr_source")
+    n_hc = metadata.get("hc_mask_samples")
+    mask = (
+        "reservoir samples (RESFLAG or NET_RES) with deep resistivity (RDEP or RT) > "
+        f"{_format_numeric(metadata.get('rt_cutoff', 5.0), 1)} ohm.m"
+    )
+    if method == "buckles_bvw_irr":
+        return (
+            "SWIRR_APP: Buckles, SWIRR_APP = clip(BVWirr/PHIE, 0.01, 1); BVWirr = median PHIE*SW = "
+            f"{_format_numeric(metadata.get('bvw_irr', params.get('bvw_irr')), 4)}, fitted once over the "
+            f"whole well's {n_hc} {mask}."
+        )
+    if method == "hc_mask_p5":
+        return (
+            f"SWIRR_APP: P{_format_numeric(metadata.get('percentile', 5), 0)}(SW), fitted once over the "
+            f"whole well's {n_hc} {mask}."
+        )
+    if method == "default_0.20":
+        if n_hc is None:
+            return "SWIRR_APP: 0.20 for the whole well, because SW or deep resistivity is unavailable."
+        if not n_hc:
+            return (
+                f"SWIRR_APP: 0.20 for the whole well, because the well has no {mask} "
+                f"(more than {metadata.get('min_samples', 10)} are needed to fit Swirr)."
+            )
+        return (
+            f"SWIRR_APP: 0.20 for the whole well, because the well has only {n_hc} {mask} "
+            f"(more than {metadata.get('min_samples', 10)} are needed to fit Swirr)."
+        )
+    return f"SWIRR_APP: from {method}." if method else "SWIRR_APP: computed."
 
 
 def _compact_curve_note(
@@ -4707,6 +4788,9 @@ def _compact_curve_note(
                 ],
             )
             return f"PHIE: skipped because {reason}. Inputs/status: {inputs}."
+        if not benchmark and curve != "VP_VS_RATIO":
+            # A curve without a value in the segment is never described by its formula.
+            return f"{curve}: skipped because {reason}."
 
     if curve == "BAD_HOLE" and step is not None:
         bad_curve = well.get("BAD_HOLE")
@@ -4785,10 +4869,13 @@ def _compact_curve_note(
             return f"RW: skipped because {reason}."
         return _rw_curve_note(step, well)
     if curve == "RWA":
+        if status == "missing":
+            return f"RWA: skipped because {reason}."
+        if benchmark:
+            return "RWA: RDEP*PHIE^m/a using Archie m and a; finite only where RDEP>0 and PHIE>0."
         return (
-            f"RWA: skipped because {reason}."
-            if status == "missing"
-            else "RWA: RDEP*PHIE^m/a using Archie m and a; finite only where RDEP>0 and PHIE>0."
+            "RWA: RDEP*PHI^m/a, PHI the effective porosity (PHIE_CC, else PHIE) and a and m the "
+            "Archie coefficients; finite only where RDEP>0 and PHI>0."
         )
     if curve == "SAL":
         return (
@@ -4829,7 +4916,7 @@ def _compact_curve_note(
         )
     if curve == "PHIT" and step is not None:
         method = params.get("phit_method")
-        counts_text = _phit_source_counts_text(params)
+        counts_text = _phit_source_counts_text(params, None if benchmark else well)
         if method == "density_only":
             return "PHIT: PHIT=PHID because PHIN was unavailable; clipped 0-0.5" + counts_text + "."
         if method == "neutron_only":
@@ -4850,7 +4937,16 @@ def _compact_curve_note(
         return "PHI_SEC: max(PHIT-PHIS,0)."
 
     if curve == "SW" and step is not None:
-        counts = _segment_saturation_model_counts(well, params)
+        given = None if benchmark else _segment_input_saturation_mask(well, params)
+        given_text = ""
+        if given is not None and np.any(given):
+            given_text = (
+                f"input curve {params.get('source_sw_curve')} as given at "
+                f"{int(np.count_nonzero(given))}/{well.n_samples} samples; computed elsewhere by "
+            )
+        else:
+            given = None
+        counts = _segment_saturation_model_counts(well, params, skip=given)
         counts_text = ", ".join(
             f"{_model_display_name(name)}={count}/{well.n_samples} ({_sw_route_reason_text(name, params)})"
             for name, count in sorted(counts.items())
@@ -4870,8 +4966,13 @@ def _compact_curve_note(
                 ("VCL/VSH", ("VCL", "VCLAY", "VSH")),
             ],
         )
+        if given is not None and not counts:
+            return (
+                f"SW: input curve {params.get('source_sw_curve')} as given at "
+                f"{int(np.count_nonzero(given))}/{well.n_samples} samples; no other sample has SW."
+            )
         return (
-            f"SW: {route_text}; inputs/status: {inputs}; {counts_text}; "
+            f"SW: {given_text}{route_text}; inputs/status: {inputs}; {counts_text}; "
             f"equation(s): {equations}"
             + _archie_coefficients_text(params, well)
             + (f"; RW(T)={rw_range}" if rw_range else "")
@@ -4937,6 +5038,11 @@ def _compact_curve_note(
                 swirr_text = f"; SWIRR={_format_numeric(params.get('swirr'), 4)}"
         cap = params.get("perm_max_clip_md")
         cap_text = f"; clipped <= {cap:g} mD" if isinstance(cap, (int, float)) else ""
+        if not benchmark and empirical in {"timur", "coates", "coates_denoo", "wyllie_rose"}:
+            # The equation reads the run's effective porosity, core-corrected first.
+            equation = equation.replace("PHIE", "PHI") + ", PHI the effective porosity (PHIE_CC, else PHIE"
+            counts = _selected_curve_counts_text(well, SELECTED_POROSITY_CURVES)
+            equation += f"; {counts})" if counts else ")"
         return f"PERM: {equation}{swirr_text}{cap_text}."
     if curve == "PERM_CC":
         if status == "computed" and step is not None:
@@ -4951,9 +5057,19 @@ def _compact_curve_note(
                 "PERM_CC=10^(A2*PHIE_CC+B2), clipped 0.001-10000 mD."
                 + _core_model_text(params)
             )
+        if not benchmark and status in {"already_present", "present"}:
+            return "PERM_CC: the input curve, used as it stands; not recalculated."
         return f"PERM_CC: skipped because {reason}."
     if curve == "PHIE_CC":
         if status == "computed" and step is not None:
+            fits = params.get("core_porosity_fits") or []
+            if fits and all(fit.get("input_curve") == "PHIE_CC_INPUT" for fit in fits):
+                return (
+                    "PHIE_CC: the input PHIE_CC, kept as PHIE_CC_INPUT, corrected to the well's core porosity; "
+                    "PHIE_CC=A*PHIE_CC_INPUT+B where PHIE_CC_INPUT>0.01 (at or below 0.01 the input value), "
+                    "clipped 0-0.5."
+                    + _core_model_text(params)
+                )
             if _core_porosity_fitted_to_phit(params):
                 return (
                     "PHIE_CC: same-well core porosity correction fitted to PHIT; "
@@ -4965,9 +5081,13 @@ def _compact_curve_note(
                 "clipped 0-0.5."
                 + _core_model_text(params)
             )
+        if not benchmark and status in {"already_present", "present"}:
+            return "PHIE_CC: the input curve, used as it stands; not recalculated."
         return f"PHIE_CC: skipped because {reason}."
     if curve == "SWIRR_APP" and step is not None:
         metadata = params.get("swirr_metadata") or {}
+        if not benchmark:
+            return _swirr_app_whole_well_note(params, metadata)
         return (
             "SWIRR_APP: P5(SW) over RESFLAG or NET_RES and deep resistivity (RDEP or RT)>5 ohm.m; "
             f"percentile={metadata.get('percentile', 5)}, min_samples={metadata.get('min_samples', 10)}, "
@@ -4988,7 +5108,10 @@ def _compact_curve_note(
         "PHI_NORM": "PHI_NORM: phi/(1-phi), where phi is the selected effective porosity.",
         "FZI": "FZI: RQI/PHI_NORM.",
         "BVW": "BVW: selected effective porosity * SW.",
-        "CROSSOVER_FLAG": "CROSSOVER_FLAG: PHID-PHIN>0.05, VCL<0.35, selected effective porosity>0.05, BAD_HOLE<0.5.",
+        "CROSSOVER_FLAG": (
+            "CROSSOVER_FLAG: PHID-PHIN>0.05, VCL<0.35, selected effective porosity>0.05, "
+            f"BAD_HOLE<0.5{_crossover_bad_hole_scope()}."
+        ),
         "VP_VS_RATIO": "VP_VS_RATIO: DTS divided by DTC where DTC=20-300 us/ft, DTS=20-600 us/ft, and ratio=0.5-5.0.",
     }
     if curve in simple and status != "missing":
@@ -5140,6 +5263,17 @@ def _compact_curve_note(
     if curve == "LITHO" and status == "already_present":
         return "LITHO: not inferred because lithology input was present; mineral volumes were still computed."
     if curve in {"VQUAR", "VCALC", "VDOLO", "VANHY", "LITHO"}:
+        if not benchmark and _carbonate_solver_run(step):
+            if curve in {"VQUAR", "VANHY"}:
+                return (
+                    f"{curve}: 0 where the mineral solve has a solution; its minerals in the carbonate "
+                    "domain are calcite and dolomite."
+                )
+            if curve == "LITHO":
+                return (
+                    "LITHO: named from clay and the solved calcite and dolomite volumes; no lithology "
+                    "where the mineral solve has no solution."
+                )
         return (
             f"{curve}: multi-mineral output; sum(Vi)=1-VCL-PHIE, "
             "RHOB=sum(Vi*rho_i)+fluids, NPHI/U/DTC mixing equations where inputs are available."
@@ -5157,9 +5291,7 @@ def _compact_curve_note(
     if curve == "PRIME_GAS_TARGET" and status != "missing":
         return "PRIME_GAS_TARGET: 1 where CROSSOVER_FLAG=1, VP_VS_RATIO<1.75, and reservoir quality is GOOD/EXCELLENT."
     if curve == "PRIME_OIL_TARGET" and status != "missing":
-        if benchmark:
-            return "PRIME_OIL_TARGET: 1 where pay flag=1 and reservoir quality is EXCELLENT (selected permeability>10 mD and selected effective porosity>0.15)."
-        return f"PRIME_OIL_TARGET: 1 where pay flag=1 and reservoir quality is {_top_reservoir_grade_text()}."
+        return "PRIME_OIL_TARGET: 1 where pay flag=1 and reservoir quality is EXCELLENT (selected permeability>10 mD and selected effective porosity>0.15)."
     if status == "missing":
         return f"{curve}: skipped because {reason}."
     if status == "already_present":
@@ -5272,6 +5404,13 @@ def _build_concise_delivery_computation_notes(
         ("RW", "rw"),
     ):
         step = _first_step_result(workflow_result, step_name)
+        if (
+            step is not None
+            and not benchmark
+            and curve != "BAD_HOLE"
+            and not _has_finite_any_curve(well, _target_curve_candidates(curve))
+        ):
+            continue  # its routing note says why it has no value here
         if step is not None:
             notes.append(_compact_curve_note(curve, "computed", "", step, well, benchmark=benchmark))
 
@@ -5302,7 +5441,9 @@ def _build_concise_delivery_computation_notes(
             porosity_parts.append("PHIS=clip((DTC-dt_ma)/(dt_fl-dt_ma),0,0.5)")
         if _has_finite_curve(well, "PHIT"):
             method = (getattr(por_step, "parameters", {}) or {}).get("phit_method")
-            counts_text = _phit_source_counts_text((getattr(por_step, "parameters", {}) or {}))
+            counts_text = _phit_source_counts_text(
+                (getattr(por_step, "parameters", {}) or {}), None if benchmark else well
+            )
             if method == "density_only":
                 porosity_parts.append("PHIT=PHID because PHIN unavailable" + counts_text)
             elif method == "neutron_only":
@@ -5341,16 +5482,52 @@ def _build_concise_delivery_computation_notes(
             if litho_written
             else "input lithology was available, so LITHO was not inferred or overwritten."
         )
-        notes.append(
-            "Mineral volumes (VQUAR, VCALC, VDOLO, VANHY): solved with sum(Vi)=1-VCL-PHIE plus RHOB, "
-            f"NPHI, U=PEF*RHOB, and DTC mixing; {suffix}"
-        )
+        if not benchmark and _carbonate_solver_run(lith_step):
+            # The equations the segment's logs give: sonic only beside PEF, as the solver uses it.
+            has_pef = _has_finite_curve(well, "PEF")
+            rows = ["RHOB"]
+            if _has_finite_curve(well, "NPHI"):
+                rows.append("NPHI")
+            if has_pef:
+                rows.append("U=PEF*RHOB")
+            if has_pef and any(_has_finite_curve(well, name) for name in ("DTC", "DT")):
+                rows.append("DTC")
+            mixing = rows[0] if len(rows) == 1 else ", ".join(rows[:-1]) + " and " + rows[-1]
+            if _has_finite_any_curve(well, ("VCALC", "VDOLO")):
+                notes.append(
+                    "Mineral volumes (VCALC, VDOLO): calcite and dolomite solved with sum(Vi)=1-VCL-PHIE plus "
+                    f"{mixing} mixing; VQUAR and VANHY are 0 where solved; {suffix}"
+                )
+            else:
+                notes.append(
+                    "Mineral volumes (VCALC, VDOLO): no sample in this segment has a calcite-dolomite solution, "
+                    f"so the mineral volumes have no value; {suffix}"
+                )
+        else:
+            notes.append(
+                "Mineral volumes (VQUAR, VCALC, VDOLO, VANHY): solved with sum(Vi)=1-VCL-PHIE plus RHOB, "
+                f"NPHI, U=PEF*RHOB, and DTC mixing; {suffix}"
+            )
 
     perm_step = _first_step_result(workflow_result, "permeability")
     if perm_step is not None:
         notes.append(segment_curve_note("PERM", perm_step))
         if _has_finite_curve(well, "SWIRR_APP"):
             notes.append(segment_curve_note("SWIRR_APP", perm_step))
+
+    if not benchmark:
+        selection = [
+            f"{label} {counts}"
+            for label, names in (
+                ("effective porosity", SELECTED_POROSITY_CURVES),
+                ("permeability", SELECTED_PERMEABILITY_CURVES),
+            )
+            if (counts := _selected_curve_counts_text(well, names))
+        ]
+        if selection:
+            notes.append(
+                "Selected curves, taken sample by sample in this order of preference: " + "; ".join(selection) + "."
+            )
 
     if any(_has_finite_curve(well, name) for name in ("RQI", "PHI_NORM", "FZI")):
         notes.append(
@@ -5379,7 +5556,8 @@ def _build_concise_delivery_computation_notes(
             [
                 f"NET_PAY adds SW<{_net_pay_cutoff_text(net_step.parameters, 'sw_cutoff')}",
                 f"SEALFLAG=VCL>={net_step.parameters.get('seal_vcl_cutoff', 0.8)}",
-                "CROSSOVER_FLAG=PHID-PHIN>0.05 and VCL<0.35 and selected effective porosity>0.05 and BAD_HOLE<0.5",
+                "CROSSOVER_FLAG=PHID-PHIN>0.05 and VCL<0.35 and selected effective porosity>0.05 and "
+                f"BAD_HOLE<0.5{_crossover_bad_hole_scope()}",
             ]
         )
         if _has_finite_curve(well, "VP_VS_RATIO"):
@@ -6181,6 +6359,7 @@ def _build_delivery_computation_notes(
                 str(step.parameters.get("empirical_method")).strip().lower(): (step.parameters.get("empirical_method_metadata") or {})
                 for step in permeability_steps
                 if (step.parameters.get("empirical_method_metadata") or {}).get("coefficients_set")
+                or (step.parameters.get("empirical_method_metadata") or {}).get("carbonate_coefficient")
             }
             for method_name, metadata in set_equations.items():
                 label = {"timur": "Timur", "coates": "Coates-Denoo", "wyllie_rose": "Wyllie-Rose"}.get(method_name, method_name)
@@ -6278,7 +6457,10 @@ def _build_delivery_computation_notes(
             f"NET_PAY={payflag_count}, SEALFLAG={seal_count}."
         )
         if well.get("CROSSOVER_FLAG") is not None:
-            note += " CROSSOVER_FLAG = 1 where PHID - PHIN > 0.05, VCL < 0.35, selected effective porosity > 0.05, and BAD_HOLE < 0.5."
+            note += (
+                " CROSSOVER_FLAG = 1 where PHID - PHIN > 0.05, VCL < 0.35, selected effective porosity > 0.05, "
+                f"and BAD_HOLE < 0.5{_crossover_bad_hole_scope()}."
+            )
         if _has_finite_curve(well, "VP_VS_RATIO"):
             note += " VP_VS_RATIO = DTS / DTC."
         if well.get("MHI") is not None:
@@ -6336,18 +6518,9 @@ def _build_delivery_computation_notes(
     return notes
 
 
-def _context_hydrocarbon_analysis(
-    well: "Well",
-    workflow_result,
-    lithology_mapping: Optional[dict[int, dict[str, str]]] = None,
-) -> CategoryAnalysisResult:
-    """The hydrocarbon analysis of a context well, with the profile's class tables
-    and, under "current", each sample's lithology family."""
-    class_tables = _context_class_tables(workflow_result)
-    options: dict[str, Any] = {"class_tables": class_tables}
-    if class_tables == "current":
-        options["lithology_family"] = _context_lithology_families(well, workflow_result, lithology_mapping)
-    return HydrocarbonAnalysis(**options).analyze(well, add_curves=False)
+def _context_hydrocarbon_analysis(well: "Well") -> CategoryAnalysisResult:
+    """The hydrocarbon analysis of a context well."""
+    return HydrocarbonAnalysis().analyze(well, add_curves=False)
 
 
 def _build_analysis_summary(
@@ -6357,7 +6530,7 @@ def _build_analysis_summary(
 ) -> dict[str, Any]:
     payload: dict[str, Any] = {}
 
-    hydrocarbon = _context_hydrocarbon_analysis(well, workflow_result, lithology_mapping)
+    hydrocarbon = _context_hydrocarbon_analysis(well)
     payload.update(hydrocarbon.to_dict())
 
     qc = _workflow_bad_hole_analysis(well, workflow_result)
@@ -7511,7 +7684,7 @@ def _build_reference_json_payload(
     core_phi_used = "PHIE_CC" in derived_log_set and _has_finite_any_curve(well, _target_curve_candidates("PHIE_CC"))
     core_k_used = "PERM_CC" in derived_log_set and _has_finite_any_curve(well, _target_curve_candidates("PERM_CC"))
 
-    hydrocarbon_summary = _context_hydrocarbon_analysis(well, workflow_result, lithology_mapping).to_dict()
+    hydrocarbon_summary = _context_hydrocarbon_analysis(well).to_dict()
     full_analysis_summary = _build_analysis_summary(well, workflow_result, lithology_mapping)
     selected_analysis_summary = analysis_summary_override or full_analysis_summary or hydrocarbon_summary
     data_completeness = {
@@ -7563,7 +7736,9 @@ def _build_reference_json_payload(
             "analysis_summary": selected_analysis_summary,
             "data_completeness": data_completeness,
             "lithology_info": lithology_info,
-            "input_logs_present": _input_log_display_list(original_curves),
+            "input_logs_present": _input_log_display_list(
+                original_curves if benchmark else _input_curves_with_values(well, original_curves)
+            ),
             "BADHOLE_QC_CHECK": _build_reference_bad_hole_qc(well, workflow_result),
         },
         "raw_log_traces_in_segment": {},
@@ -7825,18 +8000,9 @@ def iter_context_group_payloads(
         # every curve's samples: recompute them after the QC.
         _synchronize_post_qc_dependent_curves(group_well)
 
-    # Every sample of the group shares its lithology, and with it the
-    # lithology family whose reservoir-quality limits apply.
-    group_families = (
-        None
-        if _reproduces_benchmark_context(workflow_result)
-        else _context_lithology_families(group_well, workflow_result, lithology_mapping)
-    )
     stem = Path(source_file).stem
     for category_name in CATEGORY_CONTEXT_SPECS:
-        category_result = _category_analysis_result(
-            category_name, group_well, workflow_result, lithology_family=group_families
-        )
+        category_result = _category_analysis_result(category_name, group_well, workflow_result)
         derived_logs = _category_derived_logs_computed(
             category_name,
             group_well,

@@ -350,7 +350,7 @@ export_example_format_las(result.well, "delivery/30_6-5.las", set_name="Petrophy
 Several wells interpret together and write a LAS file and a plot per well:
 
 ```{code-cell} python
-results = pp.interpret(costa, lithology="carbonate", carbonate_calibration="costa")
+results = pp.interpret(costa, lithology="carbonate")
 results.to_las("interpreted")
 results.save_plots("plots");
 ```

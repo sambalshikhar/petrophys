@@ -157,7 +157,10 @@
         "CORE_PERM"
       ],
       "numeric_sha256": "d4be2c6841c1d567811d34610de26bf0090b777d45ed302ed6ddf54ebda4f0c2",
-      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged."
+      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged; upstream CORE_POR added as CPOR in v/v.",
+      "added_columns": {
+        "CPOR": "CORE_POR / 100 (percent to v/v)"
+      }
     },
     {
       "path": "costa/HW-24.las",
@@ -189,7 +192,10 @@
         "CORE_PERM"
       ],
       "numeric_sha256": "04f49eb6af22ee314c6b741cee799c9b96020271df9956d31bcfdcb854048ad0",
-      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged."
+      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged; upstream CORE_POR added as CPOR in v/v.",
+      "added_columns": {
+        "CPOR": "CORE_POR / 100 (percent to v/v)"
+      }
     },
     {
       "path": "costa/HW-25.las",
@@ -221,7 +227,10 @@
         "CORE_PERM"
       ],
       "numeric_sha256": "cb3187448f3e69c4dae5a16371dbcd20264f8ae6339d94098fd0983fe2bb6ba4",
-      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged."
+      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged; upstream CORE_POR added as CPOR in v/v.",
+      "added_columns": {
+        "CPOR": "CORE_POR / 100 (percent to v/v)"
+      }
     },
     {
       "path": "costa/HW-26.las",
@@ -253,7 +262,10 @@
         "CORE_PERM"
       ],
       "numeric_sha256": "51e580a638064ef71b9c008a807b908670fb48ebd91d0ad6d7770ffc5691fbbf",
-      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged."
+      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged; upstream CORE_POR added as CPOR in v/v.",
+      "added_columns": {
+        "CPOR": "CORE_POR / 100 (percent to v/v)"
+      }
     },
     {
       "path": "costa/HW-27.las",
@@ -285,7 +297,10 @@
         "CORE_PERM"
       ],
       "numeric_sha256": "40d25b92efa31d5bd629ecb0f4a8d0a03c334814ba8285ece0f56dbb79e940dc",
-      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged."
+      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged; upstream CORE_POR added as CPOR in v/v.",
+      "added_columns": {
+        "CPOR": "CORE_POR / 100 (percent to v/v)"
+      }
     },
     {
       "path": "costa/HW-28.las",
@@ -317,7 +332,10 @@
         "CORE_PERM"
       ],
       "numeric_sha256": "4008089d12988e5b3ae73dca2f42d30faf1b62632092dec3a8f3e4e42c2c2121",
-      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged."
+      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged; upstream CORE_POR added as CPOR in v/v.",
+      "added_columns": {
+        "CPOR": "CORE_POR / 100 (percent to v/v)"
+      }
     },
     {
       "path": "costa/HW-29.las",
@@ -349,7 +367,10 @@
         "CORE_PERM"
       ],
       "numeric_sha256": "27d35a4eb9f2271f605a75c1613e204945ce25a07e9c9695a74ec890356d3e60",
-      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged."
+      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged; upstream CORE_POR added as CPOR in v/v.",
+      "added_columns": {
+        "CPOR": "CORE_POR / 100 (percent to v/v)"
+      }
     },
     {
       "path": "costa/HW-3.las",
@@ -381,7 +402,10 @@
         "CORE_PERM"
       ],
       "numeric_sha256": "01061f3fcda531a8f4690bba13f242fb666d099a05991e42987f3f1852ffff1e",
-      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged."
+      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged; upstream CORE_POR added as CPOR in v/v.",
+      "added_columns": {
+        "CPOR": "CORE_POR / 100 (percent to v/v)"
+      }
     },
     {
       "path": "costa/HW-30.las",
@@ -413,7 +437,10 @@
         "CORE_PERM"
       ],
       "numeric_sha256": "010d2959275d80cd51da15cac078f2a37e2c47b6ff1806b8e2606d3ae9ed055b",
-      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged."
+      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged; upstream CORE_POR added as CPOR in v/v.",
+      "added_columns": {
+        "CPOR": "CORE_POR / 100 (percent to v/v)"
+      }
     },
     {
       "path": "costa/HW-31.las",
@@ -445,7 +472,10 @@
         "CORE_PERM"
       ],
       "numeric_sha256": "909695435cc13a8ed19d05620dbd84e0a530191e23396ea35626bc4fa75710c4",
-      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged."
+      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged; upstream CORE_POR added as CPOR in v/v.",
+      "added_columns": {
+        "CPOR": "CORE_POR / 100 (percent to v/v)"
+      }
     },
     {
       "path": "costa/HW-32.las",
@@ -477,7 +507,10 @@
         "CORE_PERM"
       ],
       "numeric_sha256": "44cfcf8308fa6042f57784130656dd5cf0d0cf8ae877bafa64148f7bd19e42a4",
-      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged."
+      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged; upstream CORE_POR added as CPOR in v/v.",
+      "added_columns": {
+        "CPOR": "CORE_POR / 100 (percent to v/v)"
+      }
     },
     {
       "path": "costa/HW-4.las",
@@ -509,7 +542,10 @@
         "CORE_PERM"
       ],
       "numeric_sha256": "59e41e62d86def39927fa11b036a6f5ca06c2903571067dd3241aa6521177322",
-      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged."
+      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged; upstream CORE_POR added as CPOR in v/v.",
+      "added_columns": {
+        "CPOR": "CORE_POR / 100 (percent to v/v)"
+      }
     },
     {
       "path": "costa/HW-5.las",
@@ -541,7 +577,10 @@
         "CORE_PERM"
       ],
       "numeric_sha256": "d3e42b50f8872921513aa29ae9bcfb94c2f564cbf865ce44fbac394d28de9201",
-      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged."
+      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged; upstream CORE_POR added as CPOR in v/v.",
+      "added_columns": {
+        "CPOR": "CORE_POR / 100 (percent to v/v)"
+      }
     },
     {
       "path": "costa/HW-6.las",
@@ -573,7 +612,10 @@
         "CORE_PERM"
       ],
       "numeric_sha256": "fbdc5b8681db23a3f94633e928f5bdc7bfa7352a3e97f5ef2efdb647b019cd10",
-      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged."
+      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged; upstream CORE_POR added as CPOR in v/v.",
+      "added_columns": {
+        "CPOR": "CORE_POR / 100 (percent to v/v)"
+      }
     },
     {
       "path": "costa/HW-7.las",
@@ -605,7 +647,10 @@
         "CORE_PERM"
       ],
       "numeric_sha256": "a9c80bf6a56c39afdf7fbca18849db87be1aea7a2c390cfa92bd4c7fd7c8b851",
-      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged."
+      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged; upstream CORE_POR added as CPOR in v/v.",
+      "added_columns": {
+        "CPOR": "CORE_POR / 100 (percent to v/v)"
+      }
     },
     {
       "path": "costa/HW-8.las",
@@ -637,7 +682,10 @@
         "CORE_PERM"
       ],
       "numeric_sha256": "0def7264bba6174bd47d67068b4c1bfe681bfefcfbc4987f937e6e50e3380c10",
-      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged."
+      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged; upstream CORE_POR added as CPOR in v/v.",
+      "added_columns": {
+        "CPOR": "CORE_POR / 100 (percent to v/v)"
+      }
     },
     {
       "path": "costa/HW-9.las",
@@ -669,7 +717,10 @@
         "CORE_PERM"
       ],
       "numeric_sha256": "d56131e2a74ec96bc7c1f193cbfba1a7033a11e244c42b99cc3835c6294d3f34",
-      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged."
+      "modifications": "Selected/renamed curves and adapted LAS headers; retained numeric values and null masks unchanged; upstream CORE_POR added as CPOR in v/v.",
+      "added_columns": {
+        "CPOR": "CORE_POR / 100 (percent to v/v)"
+      }
     }
   ],
   "nmr_bin_metadata": {

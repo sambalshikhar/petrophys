@@ -412,9 +412,26 @@ DECLARATIONS: Dict[str, FunctionDeclaration] = {
     "petrophys.evaluation.summaries.ranking.property_direction": fn(
         mnemonic=text(),
     ),
+    "petrophys.evaluation.summaries.statistics.class_statistics": fn(
+        values=curve(),
+        classes=curve(),
+        percentiles=values(),
+    ),
     "petrophys.evaluation.summaries.statistics.curve_statistics": fn(
         values=curve(),
         percentiles=values(),
+    ),
+    "petrophys.evaluation.summaries.statistics.flagged_intervals": fn(
+        flag=mask(),
+        depth=depth(),
+        of=mask(),
+        max_gap_factor=value(),
+    ),
+    "petrophys.evaluation.summaries.statistics.linear_regression": fn(
+        x=curve(),
+        y=curve(),
+        log_x=switch(),
+        log_y=switch(),
     ),
     "petrophys.evaluation.summaries.statistics.percentile_key": fn(
         p=value(),
@@ -1192,23 +1209,6 @@ DECLARATIONS: Dict[str, FunctionDeclaration] = {
         pef=curve("PEF"),
         rhob=curve("RHOB", unit="g/cc"),
     ),
-    "petrophys.interpretation.lithology.carbonate_minerals.solve_calcite_dolomite": fn(
-        rhob=curve("RHOB", unit="g/cm3"),
-        porosity=curve("PHIE", unit="v/v"),
-        clay=curve("VCL", unit="v/v"),
-        rho_fluid=value(unit="g/cm3"),
-        rho_clay=value(unit="g/cm3"),
-        rho_calcite=value(unit="g/cm3"),
-        rho_dolomite=value(unit="g/cm3"),
-        density_tolerance=value(unit="g/cm3"),
-    ),
-    "petrophys.interpretation.lithology.carbonate_minerals.solve_carbonate_minerals": fn(
-        well=well(),
-        calibration=choice("generic", "costa"),
-        rho_fluid=value(unit="g/cm3"),
-        rho_clay=value(unit="g/cm3"),
-        density_tolerance=value(unit="g/cm3"),
-    ),
     "petrophys.interpretation.lithology.crossplots.identify_lithology_zone": fn(
         samplewise=True,
         nphi=curve("NPHI"),
@@ -1317,24 +1317,6 @@ DECLARATIONS: Dict[str, FunctionDeclaration] = {
     "petrophys.interpretation.lithology.matrix_properties.mineral_properties": fn(
         mineral=text(),
         property_name=choice("density", "slowness", "nphi", "pef", "u"),
-    ),
-    "petrophys.interpretation.lithology.multi_mineral_solver.solve_three_mineral": fn(
-        rhob=curve("RHOB", unit="g/cm³"),
-        nphi=curve("NPHI", unit="v/v"),
-        vcl=curve("VCL"),
-        phie=curve("PHIE"),
-        minerals=text(many=True),
-        pef=curve("PEF", unit="b/e"),
-        dt=curve("DTC", unit="μs/ft"),
-    ),
-    "petrophys.interpretation.lithology.multi_mineral_solver.solve_two_mineral": fn(
-        rhob=curve("RHOB", unit="g/cm³"),
-        nphi=curve("NPHI", unit="v/v"),
-        vcl=curve("VCL"),
-        phie=curve("PHIE"),
-        minerals=text(many=True),
-        pef=curve("PEF", unit="b/e"),
-        dt=curve("DTC", unit="μs/ft"),
     ),
     "petrophys.interpretation.nmr.calibration.calibrate_coates": fn(
         nmr=object_(),
@@ -2269,6 +2251,25 @@ DECLARATIONS: Dict[str, FunctionDeclaration] = {
         curves=curve_name(many=True),
         shift=value(),
     ),
+    "petrophys.preprocessing.quality.outliers.hampel_outliers": fn(
+        values=curve(),
+        depth=depth(),
+        window=value(),
+        n_sigma=value(),
+        max_gap_factor=value(),
+    ),
+    "petrophys.preprocessing.quality.outliers.moving_average_anomalies": fn(
+        values=curve(),
+        depth=depth(),
+        window=value(),
+        n_sigma=value(),
+        min_deviation=value(),
+        max_gap_factor=value(),
+    ),
+    "petrophys.preprocessing.quality.outliers.sigma_outliers": fn(
+        values=curve(),
+        n_sigma=value(),
+    ),
     "petrophys.preprocessing.quality.held_readings.find_held_readings": fn(
         well=well(),
         curves=curve_name(many=True),
@@ -2661,7 +2662,7 @@ DECLARATIONS: Dict[str, FunctionDeclaration] = {
         title=text(),
         data_label=text(),
     ),
-    "petrophys.visualization.specialist_panels.fmi_panel": fn(
+    "petrophys.visualization.fmi.fmi_panel": fn(
         fmi_image=object_(),
         top=window("top"),
         bottom=window("bottom"),
@@ -2669,13 +2670,13 @@ DECLARATIONS: Dict[str, FunctionDeclaration] = {
         equalize=choice("dynamic", "static", "none", "raw", "false"),
         figsize=values(unit="in"),
     ),
-    "petrophys.visualization.specialist_panels.nmr_panel": fn(
+    "petrophys.visualization.nmr.nmr_panel": fn(
         well=well(),
         top=window("top"),
         bottom=window("bottom"),
         figsize=values(unit="in"),
     ),
-    "petrophys.visualization.specialist_panels.has_nmr_curves": fn(
+    "petrophys.visualization.nmr.has_nmr_curves": fn(
         well=well(),
     ),
     "petrophys.visualization.style.display_unit": fn(

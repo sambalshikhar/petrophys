@@ -84,18 +84,18 @@ saved.name, saved.stat().st_size
 
 A package reads a folder of well files, interprets each well and writes one JSON per well, formation and lithology group. LAS is selected by default; use `pattern="*.dlis"` for DLIS.
 Within a formation, a lithology group is a run of consecutive samples with one lithology, taken from the lithology code curve the interpretation read (`LITHOLOGY_GEOLINK` or another lithology-code curve; see {doc}`input_templates`) or from the lithology intervals it selected.
-Packages interpret as clastic unless told otherwise, so carbonate wells need the carbonate setting; COSTA wells also take the field's mineral calibration, `carbonate_calibration="costa"`, which writes the illite volume `VILL`. Here are two of the COSTA wells bundled in one folder, chosen with `well_names` and labelled with their Kharaib-2 tops:
+Packages interpret as clastic unless told otherwise, so carbonate wells need the carbonate setting. Here are two of the COSTA wells bundled in one folder, chosen with `well_names` and labelled with their Kharaib-2 tops:
 
 ```{code-cell} python
 records = pp.export_context(
     pp.sample("HW-3").parent, "context", layout="package", well_names=["HW-3", "HW-4"],
     formations=pp.sample("formations_costa"),
-    lithology_domain="carbonate", carbonate_calibration="costa",  # settings as for pp.interpret
+    lithology_domain="carbonate",  # settings as for pp.interpret
 )
 len(records)
 ```
 
-The run wrote 168 group files, one record each: six category folders beside a
+The run wrote 30 group files, one record each: six category folders beside a
 `curve_name_mapping.json`, and in each the files of every well and formation. The
 porosity files of HW-3 hold one lithology group of the Kharaib-2 each:
 
@@ -112,7 +112,7 @@ sorted(path.name for path in Path("context/porosity/HW-3/KHARAIB-2").glob("*.jso
 Each group file records the interval, the logs used and statistics of every curve. From the first limestone group of HW-3, the interval, the input logs and the statistics of effective porosity:
 
 ```{code-cell} python
-group = Path("context/porosity/HW-3/KHARAIB-2/KHARAIB-2_LIMESTONE_GROUP_1_porosity.json")
+group = Path("context/porosity/HW-3/KHARAIB-2/KHARAIB-2_LIMESTONE_GROUP_2_porosity.json")
 document = json.loads(group.read_text(encoding="utf-8"))
 document["formation_info"]
 ```
@@ -199,26 +199,40 @@ read LAS only.
 
 ## Class labels
 
-The analysis sections of a group file grade properties into classes, for example clay volume into `CLEAN_FORMATION`, `MODERATE_CLAY` and `SHALY_FORMATION`.
-Under the default `"current"` calculations, the classes of clay volume, porosity, permeability, water saturation, BVW, RQI, FZI, MHI, Rxo/Rt and reservoir quality come from one canonical table per property, {py:data}`CLASS_TABLES <petrophys.model.CLASS_TABLES>`, so a property gets the same class in every category file of a group.
-A sample without a value gets the table's `NO_*_DATA` label, never a class:
+The analysis sections of a group file grade properties into classes, for example clay volume into `CLEAN_FORMATION`, `MODERATE_CLAY_IMPACT` and `SHALY_FORMATION`.
+A context of any well names its classes as the published packages (GeoLink eval, GeoLink training, Danish and COSTA) do, with the same limits, so a label reads the same in a package and in a context of your own well.
+Each section states its classes under `calculation_thresholds`; here they are for the well above:
 
 ```{code-cell} python
-from petrophys.model import CLASS_TABLES
+from petrophys.workflow import run_comprehensive_analysis
 
-pd.Series({name: table.describe() for name, table in CLASS_TABLES.items()}).to_frame("classes")
+analysis = run_comprehensive_analysis(result.well, add_curves=False, store_results=False)
+pd.DataFrame(
+    [
+        (name, section.calculation_thresholds)
+        for category in analysis.categories.values()
+        for name, section in category.sections.items()
+    ],
+    columns=["section", "classes"],
+).set_index("section")
 ```
 
-Reservoir quality grades effective porosity (PHIE_CC, else PHIE, else PHIT), permeability (PERM_CC, else PERM, PERM_CORE or PERM_TIMUR) and clay volume (VCL, else VCLAY, else VSH) together, with the limits of the lithology family of the group's lithology.
+Reservoir quality for hydrocarbons grades effective porosity (PHIE_CC, else PHIE, else PHIT) and permeability (PERM_CC, else PERM, PERM_CORE or PERM_TIMUR) together, with one set of limits for every rock; a sample without either is `UNDETERMINED`.
 
 Core-corrected porosity (`PHIE_CC`) needs usable paired log and core porosity
 (`PHIC` or `CPOR`), subject to the calibration's sample and fit-quality checks.
 It does not require core permeability. Core permeability (`KH_CORE`, `CPERM`
 or a supported alias) is needed for the separate `PERM_CC` transform. A well
 can therefore export `PHIE_CC` alongside empirical `PERM` without `PERM_CC`.
-Limestone, chalk, dolomite and marl are carbonate and every other rock takes the clastic family; a compound name goes by its last rock word, so SANDY LIMESTONE is carbonate and CALCAREOUS SHALE clastic.
-A sample without lithology takes the family of the lithology domain of the run that interpreted it.
-A sample without effective porosity, permeability or clay volume is `NO_QUALITY_DATA`: it gets no grade, not even `NON_RESERVOIR`.
+
+{py:data}`CLASS_TABLES <petrophys.model.CLASS_TABLES>` holds the tables of the library's classification functions, one per property, with the ten global hydraulic elements for FZI and reservoir-quality limits per lithology family.
+The diagnostics analyzers grade with them under `class_tables="canonical"`:
+
+```{code-cell} python
+from petrophys.model import CLASS_TABLES
+
+pd.Series({name: table.describe() for name, table in CLASS_TABLES.items()}).to_frame("classes")
+```
 
 (context-cli)=
 ## From the command line
@@ -275,7 +289,7 @@ The standardized readers accept CSV, TSV, Excel and DataFrames; {doc}`input_temp
 | No lithology | embedded evidence or the mineral solver supplies it |
 | No core curves in LAS | core calibration is skipped and recorded in the trace |
 | Thin groups | groups thinner than `minimum_group_thickness` (default 2.0, in each LAS's own depth unit, which each file gives as `formation_info.depth_unit`) are not written |
-| Carbonate wells | set `lithology_domain` to `carbonate` in LAS metadata, as a setting, or with the CLI flag; for COSTA field wells, also the setting `carbonate_calibration="costa"` |
+| Carbonate wells | set `lithology_domain` to `carbonate` in LAS metadata, as a setting, or with the CLI flag |
 
 ## Schema and size contracts
 

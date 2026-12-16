@@ -39,33 +39,33 @@ class HydrocarbonAnalysis:
     ----------
     porosity_curves : list of str, optional
         Porosity curve preference, in order; default PHIE_CC, PHIE, PHIT.
-    class_tables : {"current", "geolink"}, default "current"
-        ``"current"`` grades water saturation, MHI and reservoir quality with
-        the canonical tables of :data:`~petrophys.model.class_tables.CLASS_TABLES`:
-        LOW_SW is any water-saturation class short of WATER_BEARING, and
-        reservoir quality reads effective porosity, permeability and clay
-        volume. ``"geolink"`` keeps the GeoLink eval package's rules and texts
-        (LOW_SW below SW 0.50; reservoir quality from porosity and permeability,
-        UNDETERMINED where either is missing).
+    class_tables : {"geolink", "canonical"}, default "geolink"
+        ``"geolink"`` grades with the rules and texts of the benchmark context
+        packages (LOW_SW below SW 0.50; reservoir quality from porosity and
+        permeability, UNDETERMINED where either is missing). ``"canonical"``
+        grades water saturation, MHI and reservoir quality with the tables of
+        :data:`~petrophys.model.class_tables.CLASS_TABLES`: LOW_SW is any
+        water-saturation class short of WATER_BEARING, and reservoir quality
+        reads effective porosity, permeability and clay volume.
     lithology_family : str or sequence of str, optional
         Lithology family (``"clastic"``, ``"carbonate"``) or lithology of every
         sample, or one per sample, whose limits the reservoir-quality table
-        applies under ``"current"``. None (default): clastic.
+        applies under ``"canonical"``. None (default): clastic.
     """
 
     CATEGORY_KEY = "HYDROCARBON_ANALYSIS"
-    # The "geolink" profile's MHI classes (Bands: base label, then each step in order).
-    # An analyzer with the "current" class tables holds the canonical table.
+    # The "geolink" MHI classes (Bands: base label, then each step in order).
+    # An analyzer with the "canonical" class tables holds the canonical table.
     MHI_BANDS = Bands("HIGH_MOVEABLE_HC", ((">=", 0.5, "MODERATE_MOVEABLE_HC"), (">=", 0.7, "LOW_MOVEABLE_HC"),
                                            (">=", 0.9, "MINIMAL_MOVEABLE_HC")))
 
-    def __init__(self, porosity_curves=None, class_tables: str = "current", lithology_family=None):
+    def __init__(self, porosity_curves=None, class_tables: str = "geolink", lithology_family=None):
         #: Porosity curve preference, in order. The default prefers the
         #: core-corrected PHIE_CC and falls back to PHIT.
         self.porosity_curves = list(porosity_curves) if porosity_curves else ["PHIE_CC", "PHIE", "PHIT"]
         self.class_tables = class_table_set(class_tables)
         self.lithology_family = lithology_family
-        if self.class_tables == "current":
+        if self.class_tables == "canonical":
             self.MHI_BANDS = CLASS_TABLES["MHI"].bands
 
     CROSSOVER_ND_SEPARATION = 0.05
@@ -123,7 +123,20 @@ class HydrocarbonAnalysis:
         pay_flag = self._resolve_pay_flag(well, n_samples)
 
         crossover_flag = np.full(n_samples, np.nan, dtype=float)
-        if phid is not None and phin is not None and vcl is not None and phie_effective is not None and bad_hole is not None:
+        if reproducing_benchmark():
+            bad_hole_required = True
+        else:
+            # A bad-hole flag removes the samples it marks; without one (no
+            # CALI, BS or DRHO to build it) no sample is removed.
+            bad_hole_required = False
+            if bad_hole is None:
+                bad_hole = np.zeros(n_samples, dtype=float)
+            else:
+                bad_hole = np.where(np.isfinite(bad_hole), bad_hole, 0.0)
+        if (
+            phid is not None and phin is not None and vcl is not None and phie_effective is not None
+            and (bad_hole is not None or not bad_hole_required)
+        ):
             valid = (
                 np.isfinite(phid)
                 & np.isfinite(phin)
@@ -138,6 +151,7 @@ class HydrocarbonAnalysis:
                 & (bad_hole < self.CROSSOVER_BAD_HOLE_MAX)
             )
             crossover_flag[valid] = gas_crossover[valid].astype(float)
+        crossover_bad_hole_scope = "" if bad_hole_required else " where BAD_HOLE exists"
 
         vp_vs_ratio = np.full(n_samples, np.nan, dtype=float)
         if dts is not None and dtc is not None:
@@ -301,7 +315,8 @@ class HydrocarbonAnalysis:
                     ),
                     methodology=(
                         "CROSSOVER_FLAG is calculated from PHID - PHIN > 0.05, VCL < 0.35, "
-                        f"selected effective porosity > 0.05, and BAD_HOLE < 0.5 using VCL={format_curve_source(vcl_source)}, "
+                        f"selected effective porosity > 0.05, and BAD_HOLE < 0.5{crossover_bad_hole_scope} "
+                        f"using VCL={format_curve_source(vcl_source)}, "
                         f"effective porosity={format_curve_source(phie_effective_source)}, and "
                         f"bad-hole={format_curve_source(bad_hole_source)}. VP_VS_RATIO is calculated only when both DTS and DTC "
                         "are present in plausible slowness ranges; no artificial estimate is added "

@@ -285,18 +285,14 @@ as degF. The "geolink" calculation profile ({ref}`calculation profiles
 MST, and takes PNSH as the clay porosity.
 
 `lithology_domain` defaults to `clastic`. Set it to `carbonate` for carbonate
-wells (`pp.interpret(well, lithology="carbonate")`): calcite and dolomite are
-then solved from bulk density, with clay from VCL, so the split depends on the
-pore-fluid density `rho_fl` (1.0 g/cm3 unless you set it for your brine). For the COSTA field wells,
-`carbonate_calibration="costa"` applies the field calibration instead (illite
-from GR, and a 1.1 g/cm3 brine for porosity and minerals unless you set
-`rho_fl`). Set `auto` when deliberate domain inference is
-wanted. A COSTA well with the field calibration:
+wells (`pp.interpret(well, lithology="carbonate")`): the mineral solve then
+has calcite and dolomite as its minerals, with clay from VCL and the pore-fluid
+density `rho_fl` (1.0 g/cm3 unless you set it for your brine). Set `auto` when
+deliberate domain inference is wanted. A COSTA well in the carbonate domain:
 
 ```{code-cell} python
-carbonate = pp.interpret(pp.read(pp.sample("HW-3")), lithology="carbonate",
-                         carbonate_calibration="costa")
-carbonate.config.lithology_domain, carbonate.config.carbonate_calibration
+carbonate = pp.interpret(pp.read(pp.sample("HW-3")), lithology="carbonate")
+carbonate.config.lithology_domain, carbonate.step("lithology").parameters["minerals"]
 ```
 
 In LAS metadata, use `PP_DOMAIN` or `LITHOLOGY_DOMAIN`. On the command line,

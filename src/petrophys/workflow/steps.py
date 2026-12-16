@@ -1558,7 +1558,8 @@ def permeability(method: str = "coates", *, swirr: Optional[float] = None,
     ==================  ===================================================
     ``method``          Calculation
     ==================  ===================================================
-    ``"coates"``        ``k = 10000 PHIE^4 ((1 - Swirr) / Swirr)^2``
+    ``"coates"``        ``k = 10000 PHIE^4 ((1 - Swirr) / Swirr)^2`` (15 in
+                        place of 10000 in a carbonate run)
     ``"timur"``         ``k = 0.136 (100 PHIE)^4.4 / (100 Swirr)^2``
     ``"wyllie_rose"``   ``k = 62500 PHIE^6 / Swirr^2`` (Wyllie-Rose form
                         with the Morris-Biggs oil constant,

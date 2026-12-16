@@ -102,7 +102,8 @@ class NumericalStatisticalAnalysis:
             else:
                 # Each gradient in units of its curve's own P10-P90 spread per metre
                 # (resistivity on log10), so GR in API and RHOB in g/cc are judged
-                # alike; a feet well's gradients are per foot.
+                # alike; a feet well's gradients are converted from per foot to per
+                # metre, so one threshold holds in either depth unit.
                 stack = np.vstack([
                     self._relative_gradient(well, name[: -len("_GRAD")])
                     for name in gradient_curves

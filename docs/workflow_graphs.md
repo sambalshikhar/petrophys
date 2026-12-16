@@ -286,10 +286,8 @@ flowchart TB
 ```{mermaid}
 flowchart TB
     dom{"Lithology domain:<br/>yours, header, else clastic"}:::dec
-    dom -.->|"carbonate"| carb["calcite and dolomite from<br/>RHOB and closure with<br/>VCL and PHIE"]:::calc
-    dom -.->|"clastic or evaporite"| scr["PEF and DTC range screens;<br/>PEF set aside in barite mud"]:::calc
+    dom -.->|"clastic, evaporite or carbonate<br/>(calcite and dolomite)"| scr["PEF and DTC range screens;<br/>PEF set aside in barite mud"]:::calc
     dom -.->|"auto"| auto["resolved from intervals,<br/>lithology log or core<br/>grain density"]:::calc
-    auto -.-> carb
     auto -.-> scr
     scr --> q{"NPHI and PHIE<br/>at the depth?"}:::dec
     q -.->|"yes"| fix["weighted least squares,<br/>VCL and PHIE fixed:<br/>RHOB, NPHI, U = PEF x RHOB,<br/>DT beside PEF"]:::calc

@@ -12,8 +12,6 @@ from petrophys.interpretation.lithology.lithology_module import (
 )
 from petrophys.interpretation.lithology.multi_mineral_solver import (
     MultiMineralSolver,
-    solve_two_mineral,
-    solve_three_mineral,
 )
 from petrophys.interpretation.lithology.matrix_properties import (
     mineral_properties,
@@ -43,8 +41,6 @@ __all__ = [
     "LithologyModule",
     "calculate_lithology",
     "MultiMineralSolver",
-    "solve_two_mineral",
-    "solve_three_mineral",
     "mineral_properties",
     "MINERAL_PROPERTIES",
     "nd_crossplot_data",

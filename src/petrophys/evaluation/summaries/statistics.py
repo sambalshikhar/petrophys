@@ -212,4 +212,215 @@ def zone_statistics(
     return pd.DataFrame(rows)
 
 
-__all__ = ["STATISTICS", "curve_statistics", "percentile_key", "zone_statistics"]
+def linear_regression(
+    x: Any,
+    y: Any,
+    *,
+    log_x: bool = False,
+    log_y: bool = False,
+) -> Optional[Dict[str, float]]:
+    """Least-squares line of ``y`` on ``x`` and their Pearson correlation.
+
+    Ordinary least squares over the samples where both values are finite
+    (and positive for a logarithmic axis). The Pearson coefficient ``r`` is
+    the covariance of the pairs over the product of their standard
+    deviations; ``r_squared`` is the share of the variance of ``y`` the line
+    explains. With ``x`` the depth, ``slope`` is the trend of ``y`` per depth
+    unit (multiply by 100 for a trend per 100 ft or m); with ``x`` NPHI and
+    ``y`` RHOB, it is the slope of the empirical density-neutron line.
+
+    Parameters
+    ----------
+    x, y : array-like or Curve
+        Paired samples, e.g. PHIT and PERM, or depth and PHIT.
+    log_x, log_y : bool
+        Fit against the base-10 logarithm of ``x`` or ``y`` (permeability).
+
+    Returns
+    -------
+    dict or None
+        ``count`` (pairs used), ``slope``, ``intercept``, ``pearson_r`` and
+        ``r_squared``; ``pearson_r`` and ``r_squared`` are NaN where ``y`` is
+        constant. None with fewer than 3 pairs or a constant ``x``.
+
+    Examples
+    --------
+    >>> fit = linear_regression([1.0, 2.0, 3.0, 4.0], [2.0, 4.1, 5.9, 8.0])
+    >>> fit["count"], round(fit["slope"], 3), round(fit["pearson_r"], 4)
+    (4, 1.98, 0.9995)
+    >>> round(linear_regression([0.1, 0.2, 0.3], [1.0, 10.0, 100.0], log_y=True)["slope"], 6)
+    10.0
+    """
+    xs = _as_float_array(x)
+    ys = _as_float_array(y)
+    if xs.size != ys.size:
+        raise ValueError(f"x has {xs.size} samples and y {ys.size}; give paired samples")
+    keep = np.isfinite(xs) & np.isfinite(ys)
+    if log_x:
+        keep &= xs > 0
+    if log_y:
+        keep &= ys > 0
+    xs = np.log10(xs[keep]) if log_x else xs[keep]
+    ys = np.log10(ys[keep]) if log_y else ys[keep]
+    if xs.size < 3 or np.ptp(xs) == 0.0:
+        return None
+    dx = xs - xs.mean()
+    dy = ys - ys.mean()
+    sxx = float(np.sum(dx * dx))
+    syy = float(np.sum(dy * dy))
+    slope = float(np.sum(dx * dy)) / sxx
+    r = float(np.sum(dx * dy)) / float(np.sqrt(sxx * syy)) if syy > 0.0 else float("nan")
+    return {
+        "count": int(xs.size),
+        "slope": slope,
+        "intercept": float(ys.mean() - slope * xs.mean()),
+        "pearson_r": r,
+        "r_squared": r * r,
+    }
+
+
+def _label_missing(label: Any) -> bool:
+    if label is None:
+        return True
+    if isinstance(label, (float, np.floating)) and not np.isfinite(label):
+        return True
+    return isinstance(label, str) and not label.strip()
+
+
+def class_statistics(
+    values: Any,
+    classes: Any,
+    percentiles: Iterable[float] = (),
+) -> Dict[str, Dict[str, float]]:
+    """Statistics of a curve within each class of a class curve.
+
+    The :func:`curve_statistics` of the samples of ``values`` that carry each
+    label of ``classes``, for example a permeability or quality index within
+    each hydraulic flow unit or reservoir class.
+
+    Parameters
+    ----------
+    values : array-like or Curve
+        Curve samples.
+    classes : array-like or Curve
+        The class of each sample (labels or codes). A missing label (None,
+        NaN or empty text) belongs to no class.
+    percentiles : iterable of float, optional
+        Percentiles (0-100) added to each class.
+
+    Returns
+    -------
+    dict
+        Label to its statistics, in order of first occurrence: ``samples``
+        (samples with the label) and, where any value is finite, the
+        :func:`curve_statistics` of those values; else ``count`` 0.
+
+    Examples
+    --------
+    >>> stats = class_statistics([1.0, 2.0, 3.0, 10.0], ["A", "A", "A", "B"])
+    >>> stats["A"]["arithmetic_mean"], stats["B"]["samples"]
+    (2.0, 1)
+    """
+    data = _as_float_array(values)
+    labels = np.asarray(getattr(classes, "data", classes), dtype=object).reshape(-1)
+    if labels.size != data.size:
+        raise ValueError(f"values has {data.size} samples and classes {labels.size}")
+    keys = [None if _label_missing(label) else str(label) for label in labels]
+    order: Dict[str, None] = {}
+    for key in keys:
+        if key is not None:
+            order.setdefault(key, None)
+    key_array = np.asarray(keys, dtype=object)
+    result: Dict[str, Dict[str, float]] = {}
+    for key in order:
+        members = key_array == key
+        stats = curve_statistics(data[members], percentiles)
+        result[key] = {"samples": int(members.sum()), **(stats or {"count": 0})}
+    return result
+
+
+def flagged_intervals(
+    flag: Any,
+    depth: Any,
+    *,
+    of: Any = None,
+    max_gap_factor: float = 3.0,
+) -> Dict[str, Any]:
+    """Count the samples where a flag or condition holds, and the depth runs they form.
+
+    For a flag curve (CROSSOVER_FLAG, NET_PAY) or a joint condition such as
+    ``(PERM > 10) & (FZI > 2)``: how many samples hold it, out of how many,
+    their thickness and the depth intervals of consecutive flagged samples.
+    An interval runs from the depth of its first to its last sample, as the
+    context's class intervals do; it ends at an unflagged sample or a data
+    gap (a step longer than ``max_gap_factor`` times the median step).
+
+    Parameters
+    ----------
+    flag : array-like or Curve
+        True or non-zero where the condition holds; NaN where it is
+        undefined.
+    depth : array-like
+        Depth of each sample.
+    of : array-like, optional
+        True at the samples counted as the whole, e.g. where every curve of
+        the condition has a value. Default: every sample with a defined flag.
+    max_gap_factor : float
+        Step, in median steps, that breaks an interval.
+
+    Returns
+    -------
+    dict
+        ``count`` (flagged samples), ``samples`` (the whole), ``fraction``,
+        ``thickness`` (of the flagged samples' cells, in depth units) and
+        ``intervals``: a list of ``[top, bottom]``.
+
+    Examples
+    --------
+    >>> runs = flagged_intervals([0, 1, 1, 0, 1], [100.0, 100.5, 101.0, 101.5, 102.0])
+    >>> runs["count"], runs["samples"], runs["intervals"]
+    (3, 5, [[100.5, 101.0], [102.0, 102.0]])
+    """
+    from petrophys._internal.analysis_helpers import cell_thickness
+
+    raw = _as_float_array(flag)
+    z = np.asarray(depth, dtype=float).reshape(-1)
+    if raw.size != z.size:
+        raise ValueError(f"flag has {raw.size} samples and depth {z.size}")
+    defined = np.isfinite(raw)
+    whole = defined if of is None else np.asarray(getattr(of, "data", of), dtype=bool).reshape(-1) & defined
+    flagged = whole & (raw != 0.0)
+    thickness = cell_thickness(z, max_gap_factor)
+    steps = np.abs(np.diff(z))
+    positive = steps[np.isfinite(steps) & (steps > 0.0)]
+    median_step = float(np.median(positive)) if positive.size else 0.0
+    gap = ~np.isfinite(steps) | ((steps > max_gap_factor * median_step) if median_step > 0.0 else False)
+    intervals = []
+    start = None
+    for i in range(z.size):
+        if flagged[i] and start is None:
+            start = i
+        ends = start is not None and (i == z.size - 1 or not flagged[i + 1] or bool(gap[i]))
+        if ends:
+            intervals.append([float(z[start]), float(z[i])])
+            start = None
+    samples = int(whole.sum())
+    count = int(flagged.sum())
+    return {
+        "count": count,
+        "samples": samples,
+        "fraction": count / samples if samples else float("nan"),
+        "thickness": float(np.nansum(thickness[flagged])),
+        "intervals": intervals,
+    }
+
+
+__all__ = [
+    "STATISTICS",
+    "class_statistics",
+    "curve_statistics",
+    "flagged_intervals",
+    "linear_regression",
+    "percentile_key",
+    "zone_statistics",
+]

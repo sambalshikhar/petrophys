@@ -52,7 +52,8 @@ from petrophys.visualization.combo import triple_combo
 from petrophys.visualization.crossplot_viewer import CrossPlot, crossplot
 from petrophys.visualization.pickett import PickettPlot
 from petrophys.visualization.zone_flags import add_zone_shading, zone_flags_plot
-from petrophys.visualization.specialist_panels import fmi_panel, has_nmr_curves, nmr_panel
+from petrophys.visualization.nmr import has_nmr_curves, nmr_panel
+from petrophys.visualization.fmi import fmi_panel
 from petrophys.visualization.core import calibration_plot, core_on_logs
 from petrophys.visualization.multi_well_plot import MultiWellPlot, WellComparisonPlot, compare_wells
 from petrophys.visualization.analytics import (

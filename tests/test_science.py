@@ -277,6 +277,144 @@ class RwSourceOrder(unittest.TestCase):
         self.assertLess(salinity, 0.5 * header)
 
 
+class CrossoverWithoutBadHole(unittest.TestCase):
+    """CROSSOVER_FLAG needs no bad-hole flag; BAD_HOLE removes only the samples it marks."""
+
+    def test_a_well_without_bad_hole_has_a_crossover_flag(self):
+        from petrophys.evaluation.diagnostics.hydrocarbon_analysis import HydrocarbonAnalysis
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            well = pp.interpret(pp.sample("HW-3"), lithology_domain="carbonate", matrix_type="limestone").well
+        # HW-3 has no CALI, BS or DRHO, so the run builds no BAD_HOLE.
+        self.assertIsNone(well.get("BAD_HOLE"))
+        flag = np.asarray(HydrocarbonAnalysis().analyze(well).derived_curves["CROSSOVER_FLAG"].data, dtype=float)
+        # The porosity condition reads PHIE_CC, the file's PHIE_CC corrected to its core porosity.
+        self.assertEqual((int(np.isfinite(flag).sum()), int(np.nansum(flag))), (431, 316))
+        bad = np.zeros(well.n_samples)
+        bad[flag == 1] = 1.0
+        well.add_curve("BAD_HOLE", bad, "", "bad-hole flag")
+        flag = np.asarray(HydrocarbonAnalysis().analyze(well).derived_curves["CROSSOVER_FLAG"].data, dtype=float)
+        self.assertEqual(int(np.nansum(flag)), 0)
+
+
+class CarbonateCoreRwaAndCoates(unittest.TestCase):
+    """HW-3 as the costa profile runs it: core porosity (CPOR) and no core
+    permeability, a limestone carbonate run with Swirr 0.05."""
+
+    @classmethod
+    def setUpClass(cls):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            cls.result = pp.interpret(
+                pp.sample("HW-3"), lithology_domain="carbonate", matrix_type="limestone", swirr=0.05
+            )
+        cls.well = cls.result.well
+
+    def test_input_phie_cc_is_corrected_to_core_porosity(self):
+        fit, = self.result.step("core_correction").parameters["core_porosity_fits"]
+        self.assertEqual(fit["input_curve"], "PHIE_CC_INPUT")
+        self.assertEqual((round(fit["A"], 3), round(fit["B"], 3), fit["n_points"]), (0.882, 0.05, 325))
+        source = np.asarray(self.well["PHIE_CC_INPUT"].data, dtype=float)
+        corrected = np.asarray(self.well["PHIE_CC"].data, dtype=float)
+        finite = np.isfinite(source)
+        # Input porosity at or below 0.01 lies outside the fitted range and keeps its value.
+        expected = np.where(source <= 0.01, source, np.clip(fit["A"] * source + fit["B"], 0.0, 0.5))
+        np.testing.assert_allclose(corrected[finite], expected[finite])
+        # No core permeability: the file's PERM_CC is used as it stands.
+        self.assertIsNone(self.well.get("PERM_CC_INPUT"))
+        file_perm = np.asarray(pp.read(pp.sample("HW-3"))["PERM_CC"].data, dtype=float)
+        np.testing.assert_array_equal(np.asarray(self.well["PERM_CC"].data, dtype=float), file_perm)
+
+    def test_rwa_is_written_without_a_water_resistivity(self):
+        phi = np.asarray(self.well["PHIE_CC"].data, dtype=float)
+        phi = np.where(np.isfinite(phi), phi, np.asarray(self.well["PHIE"].data, dtype=float))
+        rt = np.asarray(self.well["RT"].data, dtype=float)
+        rwa = np.asarray(self.well["RWA"].data, dtype=float)
+        valid = np.isfinite(rt) & np.isfinite(phi) & (rt > 0) & (phi > 0)
+        self.assertTrue(np.array_equal(np.isfinite(rwa), valid))
+        # Archie a = 1 and m = 2.03 of the HW-3 header.
+        np.testing.assert_allclose(rwa[valid], rt[valid] * phi[valid] ** 2.03)
+
+    def test_carbonate_coates_constant(self):
+        from petrophys.interpretation.permeability.perm_module import (
+            CARBONATE_COATES_COEFFICIENT,
+            PermeabilityModule,
+        )
+
+        self.assertEqual(CARBONATE_COATES_COEFFICIENT, 15.0)
+        metadata = self.result.step("permeability").parameters["empirical_method_metadata"]
+        self.assertEqual(metadata["equation"], "15 * PHIE^4 * ((1 - SWIRR) / SWIRR)^2")
+        # The equation reads the effective porosity of the run: PHIE_CC, else PHIE.
+        phi = np.asarray(self.well["PHIE_CC"].data, dtype=float)
+        phi = np.where(np.isfinite(phi), phi, np.asarray(self.well["PHIE"].data, dtype=float))
+        perm = np.asarray(self.well["PERM"].data, dtype=float)
+        finite = np.isfinite(perm) & (phi > 1e-3)
+        np.testing.assert_allclose(perm[finite], coates_denoo(phi[finite], 0.05, a=15.0))
+        # An ``a`` the user sets wins over the carbonate constant.
+        module = PermeabilityModule(coates_coefficient=15.0, coefficients={"a": 50.0})
+        self.assertEqual(module._coates_coefficients(), {"a": 50.0})
+
+    def test_permeability_porosity_preference(self):
+        from petrophys._internal.benchmark import historical_benchmark
+        from petrophys.interpretation.permeability.perm_module import PermeabilityModule
+
+        module = PermeabilityModule()
+        self.assertEqual(module.porosity_curves, ["PHIE_CC", "PHIE", "PHIT"])
+        # A core porosity correction is fitted on log porosity, never on PHIE_CC.
+        self.assertEqual(module._log_porosity_curves(), ["PHIE", "PHIT"])
+        with historical_benchmark():
+            self.assertEqual(module.porosity_curves, ["PHIE", "PHIT"])
+        self.assertEqual(PermeabilityModule(porosity_curves=["PHIT"]).porosity_curves, ["PHIT"])
+
+
+class NoLithology(unittest.TestCase):
+    """A sample with no mineral solution has no lithology: LITHO 0, named no_lithology."""
+
+    def test_unsolved_carbonate_samples_have_no_lithology(self):
+        from petrophys.interpretation.lithology.labels import NO_LITHOLOGY, records_no_lithology
+        from petrophys.interpretation.lithology.lithology_module import LithologyModule
+
+        self.assertEqual(NO_LITHOLOGY, "no_lithology")
+        self.assertEqual(LithologyModule.LITHOLOGY_CODES[NO_LITHOLOGY], 0)
+        self.assertTrue(records_no_lithology(NO_LITHOLOGY))
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            well = pp.interpret(pp.sample("HW-9"), lithology_domain="carbonate").well
+        litho = np.asarray(well["LITHO"].data, dtype=float)
+        solved = np.isfinite(np.asarray(well["VCALC"].data, dtype=float))
+        # HW-9: 50 of the 407 samples carry no logs, so the mineral solve has no solution there.
+        self.assertEqual((int(solved.sum()), solved.size), (357, 407))
+        self.assertTrue(np.all(litho[~solved] == 0))
+        self.assertTrue(np.all(litho[solved] > 0))
+        self.assertEqual(well["LITHO"].metadata.custom["category_labels"][0], NO_LITHOLOGY)
+
+    def test_a_carbonate_run_is_the_mineral_solve_with_calcite_and_dolomite(self):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            result = pp.interpret(pp.sample("HW-4"), lithology_domain="carbonate")
+        step, well = result.step("lithology"), result.well
+        self.assertEqual(step.method, "multi_mineral_solver")
+        self.assertEqual(step.parameters["minerals"], ["calcite", "dolomite"])
+        volumes = {name: np.asarray(well[name].data, dtype=float) for name in ("VQUAR", "VCALC", "VDOLO", "VANHY")}
+        # Every one of the 361 samples has logs, and each is solved as calcite and dolomite.
+        self.assertEqual(int(np.isfinite(volumes["VCALC"]).sum()), 361)
+        self.assertTrue(np.all(volumes["VQUAR"] == 0) and np.all(volumes["VANHY"] == 0))
+        self.assertTrue(np.all(np.asarray(well["LITHO"].data, dtype=float) == 2))
+        # One mineral solve: there is no field calibration to choose.
+        with self.assertRaisesRegex(TypeError, "carbonate_calibration"):
+            pp.interpret(pp.sample("HW-4"), lithology_domain="carbonate", carbonate_calibration="costa")
+
+    def test_a_clastic_sample_without_density_has_no_lithology(self):
+        from petrophys.interpretation.lithology.labels import NO_LITHOLOGY
+        from petrophys.interpretation.lithology.lithology_module import LithologyModule
+
+        name = LithologyModule(lithology="auto")._classify_sample(
+            rhob=float("nan"), nphi=0.2, gr=40.0, dtc=float("nan"), vcl=0.1,
+            v_quartz=0.6, v_calcite=0.0, v_dolomite=0.0, v_anhydrite=0.0)
+        self.assertEqual(name, NO_LITHOLOGY)
+
+
 class CarbonatePermeabilityWithoutCore(unittest.TestCase):
     """HW-3 carries core-corrected PERM_CC; without it a carbonate run warns that PERM has no core behind it."""
 
@@ -291,6 +429,73 @@ class CarbonatePermeabilityWithoutCore(unittest.TestCase):
         for name in ("PERM_CC", "PHIE_CC"):
             well.remove_curve(name)
         self.assertTrue(self.warned(well))
+
+
+class InputSaturation(unittest.TestCase):
+    """HW-10 carries SW_INPUT: a run keeps it as SW where it has values, as it keeps PHIE_CC and PERM_CC."""
+
+    @staticmethod
+    def run_well(well, **options):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            return pp.interpret(well, lithology="carbonate", **options)
+
+    def test_input_saturation_is_sw_where_given(self):
+        result = self.run_well(pp.read(pp.sample("HW-10")))
+        sw = np.asarray(result.well.get("SW").data, dtype=float)
+        given = np.asarray(result.well.get("SW_INPUT").data, dtype=float)
+        has = np.isfinite(given)
+        self.assertGreater(int(has.sum()), 100)
+        np.testing.assert_array_equal(sw[has], given[has])
+        # The other depths are computed, and the curves that follow SW read the SW written.
+        self.assertTrue(np.all(np.isfinite(sw[~has])))
+        np.testing.assert_allclose(np.asarray(result.well.get("SXO").data, dtype=float)[has], given[has] ** 0.2)
+        self.assertTrue(any("Input saturation SW_INPUT is used as SW" in str(message) for message in result.warnings))
+        step = next(step for step in result.steps_executed if step.step == "saturation")
+        self.assertEqual(step.parameters["source_sw_curve"], "SW_INPUT")
+        self.assertEqual(step.parameters["source_sw_samples_used"], int(has.sum()))
+
+    def test_switched_off_or_without_the_curve_sw_is_computed(self):
+        well = pp.read(pp.sample("HW-10"))
+        given = np.asarray(well.get("SW_INPUT").data, dtype=float)
+        has = np.isfinite(given)
+        off = self.run_well(pp.read(pp.sample("HW-10")), use_input_saturation=False)
+        well.remove_curve("SW_INPUT")
+        without = self.run_well(well)
+        for result in (off, without):
+            sw = np.asarray(result.well.get("SW").data, dtype=float)
+            self.assertGreater(float(np.median(np.abs(sw[has] - given[has]))), 0.05)
+            self.assertFalse(any("Input saturation" in str(message) for message in result.warnings))
+        np.testing.assert_array_equal(np.asarray(off.well.get("SW").data, dtype=float),
+                                      np.asarray(without.well.get("SW").data, dtype=float))
+
+    def test_a_delivered_curve_named_sw_is_kept_as_sw_input(self):
+        well = pp.read(pp.sample("HW-10"))
+        given = np.asarray(well.get("SW_INPUT").data, dtype=float)
+        has = np.isfinite(given)
+        well.add_curve("SW", given, "v/v", "the file's saturation")
+        well.remove_curve("SW_INPUT")
+        result = self.run_well(well)
+        np.testing.assert_array_equal(np.asarray(result.well.get("SW").data, dtype=float)[has], given[has])
+        np.testing.assert_array_equal(np.asarray(result.well.get("SW_INPUT").data, dtype=float)[has], given[has])
+        self.assertTrue(any("the SW curve the well was read with" in str(message) for message in result.warnings))
+        self.assertEqual(result.step("saturation").parameters["source_sw_curve"], "SW_INPUT")
+
+    def test_an_interpreted_well_fed_back_is_computed_again(self):
+        well = pp.read(pp.sample("HW-10"))
+        well.remove_curve("SW_INPUT")
+        first = self.run_well(well)
+        again = self.run_well(first.well, rw=0.02, rw_meas_temp="242 degF")
+        self.assertIsNone(again.well.get("SW_INPUT"))
+        self.assertFalse(any("Input saturation" in str(message) for message in again.warnings))
+        # The second run's Rw acts: its SW is not the first run's.
+        self.assertFalse(np.allclose(np.asarray(again.well.get("SW").data, dtype=float),
+                                     np.asarray(first.well.get("SW").data, dtype=float), equal_nan=True))
+        # So does an interpreted LAS read back, which carries the PP_VERSION parameter.
+        with tempfile.TemporaryDirectory() as folder:
+            first.to_las(Path(folder) / "interpreted.las")
+            back = self.run_well(pp.read(Path(folder) / "interpreted.las"))
+        self.assertIsNone(back.well.get("SW_INPUT"))
 
 
 class DepthAlignment(unittest.TestCase):
@@ -398,6 +603,83 @@ class PlotObject(unittest.TestCase):
         names = [text.get_text() for text in legends[0].get_texts()]
         joined.close()
         self.assertEqual(names, ["Shale/Claystone", "Sandstone"])  # built-in names are listed by family
+
+
+class SampleStatistics(unittest.TestCase):
+    """Correlation, trends, class statistics, condition counts and outlier flags worked by hand."""
+
+    def test_linear_regression_and_pearson(self):
+        from petrophys.evaluation.summaries import linear_regression
+
+        fit = linear_regression([1, 2, 3, 4, 5], [2, 4, 5, 4, 5])
+        # sum dx*dy = 6, sum dx^2 = 10, sum dy^2 = 6
+        self.assertEqual(fit["count"], 5)
+        self.assertAlmostEqual(fit["slope"], 0.6, places=12)
+        self.assertAlmostEqual(fit["intercept"], 2.2, places=12)
+        self.assertAlmostEqual(fit["pearson_r"], 6 / math.sqrt(60), places=12)
+        self.assertAlmostEqual(fit["r_squared"], 0.6, places=12)
+        # log10 k = 10 phi - 1; the non-positive and NaN samples are left out
+        log_fit = linear_regression([0.1, 0.2, 0.3, 0.25, np.nan], [1.0, 10.0, 100.0, 0.0, 5.0], log_y=True)
+        self.assertEqual(log_fit["count"], 3)
+        self.assertAlmostEqual(log_fit["slope"], 10.0, places=9)
+        self.assertAlmostEqual(log_fit["intercept"], -1.0, places=9)
+        self.assertIsNone(linear_regression([1.0, 1.0, 1.0], [1.0, 2.0, 3.0]))
+        self.assertTrue(math.isnan(linear_regression([1.0, 2.0, 3.0], [4.0, 4.0, 4.0])["pearson_r"]))
+
+    def test_class_statistics(self):
+        from petrophys.evaluation.summaries import class_statistics
+
+        stats = class_statistics([0.1, 0.3, 2.0, np.nan, 5.0], ["MESO", "MESO", "MEGA", "MEGA", None])
+        self.assertEqual(list(stats), ["MESO", "MEGA"])
+        self.assertAlmostEqual(stats["MESO"]["arithmetic_mean"], 0.2, places=12)
+        self.assertEqual((stats["MEGA"]["samples"], stats["MEGA"]["count"]), (2, 1))
+
+    def test_flagged_intervals(self):
+        from petrophys.evaluation.summaries import flagged_intervals
+
+        depth = [100.0, 100.5, 101.0, 105.0, 105.5, 106.0]
+        runs = flagged_intervals([1, 1, 1, 1, 0, np.nan], depth)
+        # the 4 ft step is a gap, so the run ends at 101.0; the NaN sample is not counted
+        self.assertEqual(runs["intervals"], [[100.0, 101.0], [105.0, 105.0]])
+        self.assertEqual((runs["count"], runs["samples"]), (4, 5))
+        self.assertAlmostEqual(runs["fraction"], 0.8, places=12)
+        self.assertAlmostEqual(runs["thickness"], 2.0, places=12)
+        joint = flagged_intervals([1, 0, 1, 0, 0, 0], depth, of=[True, True, False, True, True, True])
+        self.assertEqual((joint["count"], joint["samples"]), (1, 5))
+
+    def test_sigma_outliers(self):
+        from petrophys.preprocessing.quality import sigma_outliers
+
+        # one value v among n zeros lies sqrt(n) population standard deviations from the mean
+        self.assertEqual(sigma_outliers([0.0] * 10 + [1.0]).count, 1)
+        self.assertEqual(sigma_outliers([0.0] * 8 + [1.0]).count, 0)
+        flags = sigma_outliers([0.0] * 10 + [1.0, np.nan])
+        self.assertTrue(math.isnan(flags.flag[-1]))
+        self.assertEqual(flags.tested, 11)
+
+    def test_hampel_outliers(self):
+        from petrophys.preprocessing.quality.outliers import MAD_TO_SIGMA, hampel_outliers
+
+        flags = hampel_outliers([10, 11, 12, 13, 50, 15, 16, 17, 18], window=5)
+        # window 12, 13, 50, 15, 16: median 15, MAD 2
+        self.assertEqual(flags.reference[4], 15.0)
+        self.assertAlmostEqual(flags.limit[4], 3 * MAD_TO_SIGMA * 2, places=12)
+        self.assertEqual(flags.flag.tolist(), [0, 0, 0, 0, 1, 0, 0, 0, 0])
+        # across a data gap the window holds only its own side
+        gapped = hampel_outliers([1.0, 1.0, 1.0, 9.0, 9.0, 9.0], [0, 1, 2, 50, 51, 52], window=5)
+        self.assertEqual(gapped.count, 0)
+
+    def test_moving_average_anomalies(self):
+        from petrophys.preprocessing.quality import moving_average_anomalies
+
+        flags = moving_average_anomalies([0, 0, 0, 0, 1, 0, 0, 0, 0], window=3, n_sigma=2.0)
+        # departures 0, 0, -1/3, 2/3, -1/3, 0, 0: standard deviation sqrt(6/63)
+        self.assertAlmostEqual(flags.limit[0], 2 * math.sqrt(6 / 63), places=12)
+        self.assertEqual(flags.count, 1)
+        self.assertEqual(flags.flag[4], 1.0)
+        self.assertTrue(math.isnan(flags.flag[0]) and math.isnan(flags.flag[-1]))
+        floor = moving_average_anomalies([0, 0, 0, 0, 1, 0, 0, 0, 0], window=3, min_deviation=0.7)
+        self.assertEqual(floor.count, 0)
 
 
 if __name__ == "__main__":

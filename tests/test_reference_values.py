@@ -6,9 +6,15 @@ A failure lists every quantity that moved. When the change is intended, run
 
 import json
 import math
+import shutil
+import tempfile
 import unittest
+import warnings
+from pathlib import Path
 
 from reference_cases import SCENARIOS, reference_path, run
+
+import petrophys as pp
 
 # Relative tolerance: absorbs floating-point differences between numpy and scipy
 # versions and platforms, not changes of method or setting.
@@ -58,6 +64,127 @@ class ReferenceValueTests(unittest.TestCase):
                     more = f"\n  ... and {len(found) - 40} more" if len(found) > 40 else ""
                     self.fail(f"{name}: {len(found)} values moved\n  {shown}{more}\n"
                               f"If intended: python tests/make_reference.py {name}")
+
+
+class CostaProfileTests(unittest.TestCase):
+    """The "costa" context profile is the regular carbonate package export with the profile's
+    settings, split by lithology."""
+
+    WELLS = ("HW-3", "HW-10")
+
+    def test_names(self):
+        from petrophys.reporting import get_context_profile, identify_context_profile
+
+        self.assertEqual(get_context_profile("costa").name, "costa_v2")
+        self.assertEqual(identify_context_profile(pp.sample("HW-3")).name, "costa_v2")
+
+    def test_package_equals_the_regular_carbonate_export(self):
+        from petrophys.reporting._costa_v2_context import write_costa_formation_tops
+
+        with tempfile.TemporaryDirectory() as folder, warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            root = Path(folder)
+            wells = root / "wells"
+            wells.mkdir()
+            for name in self.WELLS:
+                shutil.copy(pp.sample(name), wells / f"{name}.las")
+            tops = write_costa_formation_tops(wells, root / "tops.xlsx")
+            pp.export_context(None, root / "profile", layout="package", context_profile="costa",
+                              well_names=list(self.WELLS))
+            pp.export_context(wells, root / "regular", layout="package", lithology_domain="carbonate",
+                              matrix_type="limestone", swirr=0.05, formations=tops, split_by_lithology=True)
+            profile = {path.relative_to(root / "profile").as_posix(): path.read_bytes()
+                       for path in (root / "profile").rglob("*.json")}
+            regular = {path.relative_to(root / "regular").as_posix(): path.read_bytes()
+                       for path in (root / "regular").rglob("*.json")}
+            # Six category files per lithology group (four in HW-3, one in HW-10) and the curve-name mapping.
+            self.assertEqual(len(profile), 6 * (4 + 1) + 1)
+            self.assertEqual(sorted(profile), sorted(regular))
+            self.assertEqual([name for name in profile if profile[name] != regular[name]], [])
+
+            groups = sorted(name.rsplit("/", 1)[1] for name in profile if name.startswith("lithology/HW-3/"))
+            self.assertEqual(groups, [f"KHARAIB-2 FM. TOP_{group}_lithology.json" for group in (
+                "DOLOMITE_GROUP_1", "LIMESTONE_GROUP_2", "LIMESTONE_GROUP_3", "LIMESTONE_GROUP_4")])
+            document = json.loads(
+                profile["saturation/HW-3/KHARAIB-2 FM. TOP/KHARAIB-2 FM. TOP_LIMESTONE_GROUP_4_saturation.json"])
+            self.assertEqual(document["formation_info"]["name"], "KHARAIB-2 FM. TOP")
+            analysis = document["analysis_results"]
+            self.assertEqual(analysis["lithology"], "LIMESTONE")
+            self.assertEqual(analysis["lithology_group_info"]["data_points"], 279)
+            notes = analysis["data_completeness"]["derived_log_computation_notes"]
+            # Rw is the LAS header's, and the notes are the export's own.
+            self.assertTrue(any(note.startswith("RW: LAS metadata; measured RW=0.0682 ohm.m at 68 F") for note in notes))
+            self.assertTrue(any(note.startswith("Mineral volumes (VCALC, VDOLO): calcite and dolomite solved with")
+                                for note in notes))
+            self.assertFalse(any("costa_params" in note for note in notes))
+            # The carbonate Coates-Denoo constant with Swirr 0.05, and the file's PHIE_CC corrected to CPOR.
+            self.assertIn("PERM: Coates-Denoo k=15*PHI^4*((1-SWIRR)/SWIRR)^2, PHI the effective porosity (PHIE_CC, "
+                          "else PHIE; PHIE_CC at 232/279 samples, PHIE at 47/279); SWIRR=0.05; clipped <= 10000 mD.", notes)
+            # The curves the analyses select sample by sample, and the PHIT routes, are counted over the group.
+            self.assertIn("Selected curves, taken sample by sample in this order of preference: effective porosity "
+                          "PHIE_CC at 232/279 samples, PHIE at 47/279; permeability PERM_CC at 220/279 samples, "
+                          "PERM at 59/279.", notes)
+            self.assertTrue(any(note.startswith("PHIT: ") and note.endswith(
+                "counts in this interval: density_from_missing_phin=0, density_from_gas_crossover=216, "
+                "weighted_nd=63, neutron_from_missing_phid=0, nan=0.") for note in notes))
+            self.assertTrue(any(note.startswith("PHIE_CC: the input PHIE_CC, kept as PHIE_CC_INPUT, corrected")
+                                for note in notes))
+            self.assertNotIn("PHIE_CC_INPUT", analysis["derived_logs_computed"])
+            # SW is the file's input saturation where it has values, as the regular workflow keeps it.
+            self.assertIn("SW_INPUT", analysis["input_logs_present"])
+            self.assertTrue(any(note.startswith("SW: input curve SW_INPUT as given at 209/279 samples; computed elsewhere")
+                                for note in notes))
+            # An input curve without a value in the group, as HW-10's DTC, is not listed.
+            hw10 = json.loads(profile["saturation/HW-10/KHARAIB-2 FM. TOP/KHARAIB-2 FM. TOP_LIMESTONE_GROUP_1_saturation.json"])
+            self.assertEqual(hw10["analysis_results"]["input_logs_present"],
+                             ["GR", "NPHI", "PERM_CC", "PHIE_CC", "RDEP", "RHOB", "SW_INPUT"])
+            # Samples the mineral solve leaves without a solution have no lithology.
+            self.assertTrue(any(note.endswith("no lithology where the mineral solve has no solution.") for note in notes))
+
+
+class SelectedCurveCountTests(unittest.TestCase):
+    """The context counts the samples each curve supplies when the first finite one is taken."""
+
+    def test_counts(self):
+        import numpy as np
+
+        from petrophys.reporting.reference_export import _selected_curve_counts_text
+
+        well = pp.Well(name="counts")
+        well.depth = np.arange(1000.0, 1003.0, 0.5)
+        well.add_curve("PHIE_CC", np.array([0.2, 0.2, np.nan, np.nan, np.nan, 0.1]), "v/v")
+        well.add_curve("PHIE", np.array([0.1, 0.1, 0.1, np.nan, np.nan, 0.1]), "v/v")
+        self.assertEqual(_selected_curve_counts_text(well, ("PHIE_CC", "PHIE", "PHIT")),
+                         "PHIE_CC at 3/6 samples, PHIE at 1/6, no value at 2/6")
+        self.assertEqual(_selected_curve_counts_text(well, ("PERM_CC", "PERM")), "")
+
+
+class LithologyAnalysisSourceTests(unittest.TestCase):
+    """Without an input lithology curve the distribution reads the computed LITHO; without PEF the carbonate check is undetermined."""
+
+    def test_computed_litho_and_missing_pef(self):
+        import numpy as np
+
+        from petrophys.evaluation.diagnostics.lithology_analysis import LithologyAnalysis
+
+        well = pp.Well(name="litho")
+        well.depth = np.arange(1000.0, 1003.0, 0.5)
+        well.add_curve("LITHO", np.array([2, 2, 2, 3, 3, 0]), "")
+        well.add_curve("RHOB", np.full(6, 2.5), "g/cm3")
+        well.add_curve("GR", np.full(6, 20.0), "gAPI")
+        sections = LithologyAnalysis().analyze(well, add_curves=False).sections
+        distribution = sections["lithology_distribution_classification"].intervals
+        self.assertEqual(distribution["LIMESTONE"], ["1000.0-1001.0 ft"])
+        self.assertEqual(distribution["DOLOMITE"], ["1001.5-1002.0 ft"])
+        self.assertEqual(distribution["NO_LITHOLOGY_DATA"], ["1002.5-1002.5 ft"])
+        carbonate = sections["carbonate_analysis"].intervals
+        self.assertEqual(carbonate["CARBONATE_UNDETERMINED"], ["1000.0-1002.5 ft"])
+        self.assertNotIn("NON_CARBONATE", carbonate)
+
+        well.add_curve("PEF", np.array([5.0, 5.0, 5.0, 3.0, 3.0, 1.5]), "b/e")
+        carbonate = LithologyAnalysis().analyze(well, add_curves=False).sections["carbonate_analysis"].intervals
+        self.assertEqual(carbonate["CARBONATE_LOG_MISMATCH"], ["1000.0-1002.0 ft"])
+        self.assertEqual(carbonate["NON_CARBONATE"], ["1002.5-1002.5 ft"])
 
 
 if __name__ == "__main__":

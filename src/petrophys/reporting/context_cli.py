@@ -209,8 +209,8 @@ def main(argv=None) -> int:
         "--profile",
         dest="context_profile",
         choices=(
-            "geolink", "geolink_v1", "geolink_train", "geolink_train_v1", "costa", "costa_v1",
-            "danish", "danish_v1",
+            "geolink", "geolink_v1", "geolink_train", "geolink_train_v1", "costa",
+            "costa_v2", "danish", "danish_v1",
         ),
         help=(
             "Compute a published category context package (geolink, geolink_train, costa or "

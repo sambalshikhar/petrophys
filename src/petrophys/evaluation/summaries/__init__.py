@@ -19,7 +19,10 @@ from petrophys.evaluation.summaries.averages import (
     pore_volume_weighted_sw,
 )
 from petrophys.evaluation.summaries.statistics import (
+    class_statistics,
     curve_statistics,
+    flagged_intervals,
+    linear_regression,
     zone_statistics,
     percentile_key,
 )
@@ -48,6 +51,9 @@ __all__ = [
     # Curve statistics
     "curve_statistics",
     "zone_statistics",
+    "class_statistics",
+    "linear_regression",
+    "flagged_intervals",
     # Zone ranking
     "HIGHER_IS_BETTER",
     "LOWER_IS_BETTER",

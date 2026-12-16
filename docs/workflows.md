@@ -248,10 +248,11 @@ result = pp.interpret("well.las",
 | `perm_coefficients` | `a` coefficient, `b` porosity exponent, `c` Swirr exponent | Timur 0.136, 4.4, 2; Coates-Denoo 10000, 4, 2; Wyllie-Rose 62500, 6, 2 |
 | `mineral_endpoints` | per `quartz`, `calcite`, `dolomite`, `anhydrite`, `clay`, `water`: `rhob`, `nphi`, `pef`, `u`, `dt` | the built-in mineral table; water from `rho_fl` and `dt_fl` |
 
-The bad-hole thresholds also set the `BAD_HOLE` band of `pp.plot` and the bad-hole notes of a context export, the coefficients appear in the permeability trace and notes, and the endpoints apply to the clastic mineral solve. Like any other setting they can differ by zone (`zones=[{"top": ..., "bottom": ..., "bad_hole": {"cali": 2.0}}]`), and the LAS header can give them one value at a time (`BADHOLE_CALI`, `PERM_A`, `QUARTZ_RHOB`, ...; {doc}`input_templates`). Each key follows the same order as any other setting: your zone values, your whole-well values, the header zone values, the header values, the defaults.
+The bad-hole thresholds also set the `BAD_HOLE` band of `pp.plot` and the bad-hole notes of a context export, the coefficients appear in the permeability trace and notes, and the endpoints apply to the mineral solve. Like any other setting they can differ by zone (`zones=[{"top": ..., "bottom": ..., "bad_hole": {"cali": 2.0}}]`), and the LAS header can give them one value at a time (`BADHOLE_CALI`, `PERM_A`, `QUARTZ_RHOB`, ...; {doc}`input_templates`). Each key follows the same order as any other setting: your zone values, your whole-well values, the header zone values, the header values, the defaults.
 `PHIE_CC` is written by the core-correction step alone, before saturation, so SW, BVW, net pay and RQI read the same porosity; the step runs on core porosity named `PHIC`, `CPOR`, `CPOR-AMB` or `CPOR_AMB`, or on peer-well core (`use_peer_core=True` with `peer_wells`).
 A peer well needs PHIE or PHIT (interpret it first; one without is left out, with a warning), and its formations may be attached with `pp.read(..., formations=...)`.
 When the run fits its own core model, input `PHIE_CC` and `PERM_CC` curves are kept as `PHIE_CC_INPUT` and `PERM_CC_INPUT` and not used; without core data, or with `core_correction` in `skip_steps`, input `PHIE_CC` and `PERM_CC` are used as they stand by every step, and a warning says so.
+An input saturation curve named `SW_INPUT`, `SW_CC` or `SW_SOURCE` is kept in the same way: SW is that curve wherever it holds a value between 0 and 1 and the computed saturation at the other depths, the curves that follow SW (BVW, the quick-look SXO, net pay) read the SW written, and a warning and the saturation trace give the number of samples taken. `rw`, `a`, `m` and `n` do not act where the input curve is taken; `use_input_saturation=False` computes SW at every depth, for instance to compare the computed saturation with the input curve. A curve named `SW` that the well was read with is kept in the same way when the well has none of those three names: the run copies it to `SW_INPUT` before it writes its own `SW`. An `SW` that an interpretation wrote is not taken: an interpreted well passed back to `pp.interpret`, or an interpreted LAS read back (it carries the `PP_VERSION` parameter), is computed again.
 `PHIE_CC` and `PERM_CC` are written over the whole well, from each formation's own core model where the tops table gives it one and from the whole-well model elsewhere. `PERM_CC` is written where the core-corrected porosity lies within the porosity range of the plugs behind the poro-perm fit and the clay volume is at or below the net-rock clay cutoff, since a porosity-permeability transform describes reservoir rock, not shale; the trace of the core-correction step gives the limits. The summaries read `PHIE_CC` and `PERM_CC` where they are written and `PHIE` and `PERM` at the other samples.
 
 A carbonate run (`lithology_domain="carbonate"`) with no core permeability, its own or of peer wells, and no input `PERM_CC` warns that `PERM` has no core calibration.
@@ -299,7 +300,7 @@ pd.DataFrame({model: run.summary(top=2841, bottom=2958)["net_thickness"]
 | Domain | Mineral solver | Needs |
 |---|---|---|
 | `clastic` (default) | multi-mineral solve ({class}`~petrophys.interpretation.lithology.MultiMineralSolver`): each tool equation weighted by its nominal uncertainty, and samples whose mineral total misses the available rock volume by more than 0.05 left unsolved; quartz, calcite, dolomite and anhydrite with PEF (sonic beside it), quartz, calcite and dolomite from RHOB and NPHI without it; PEF set aside when it reads like barite-weighted mud; where NPHI is missing, porosity solved with the minerals from RHOB and PEF (quartz and calcite, or calcite and dolomite in carbonate); sandstone matrix | RHOB, NPHI or PEF, DTC, VCL, PHIE |
-| `carbonate` | calcite and dolomite from bulk density and closure, with clay from VCL at `rho_cl` and pore fluid `rho_fl`; `carbonate_calibration="costa"` applies the COSTA field calibration instead (illite from GR at 2.52 g/cm3 and a 1.1 g/cm3 brine, unless `rho_cl` or `rho_fl` is set); limestone or dolomite matrix | RHOB, VCL (GR for `costa`), PHIE or PHIT |
+| `carbonate` | the same multi-mineral solve with calcite and dolomite as its minerals, and pore fluid `rho_fl`; limestone or dolomite matrix | as `clastic` |
 | `evaporite` | the clastic mineral solve (anhydrite among its minerals); an automatic matrix with no family limit, taken from the lithology log or core where they exist, halite endpoints where the logs read like halite; clastic cutoffs, with evaporite, halite and anhydrite samples left out of net reservoir and pay. On a well whose matrix resolves to sandstone it gives the clastic result | as `clastic` |
 | `auto` | resolved from attached or embedded geology; falls back to clastic with a warning | |
 
@@ -309,14 +310,12 @@ The lithology code curve is the curve `lithology_curve` names, else `LITHOLOGY_G
 That one curve gives the vendor lithology, the `"auto"` matrix and the per-depth lithology groups, and its codes are decoded with the built-in lithology code table (Kingdom nomenclature) whatever the curve is called.
 `result.warnings` names a curve other than `LITHOLOGY_GEOLINK`; if it holds other codes, pass its codebook as `lithology_codes`, or `lithology_source="computed"`, or lithology intervals.
 
-The carbonate solve uses bulk density alone, so its calcite-dolomite split depends on the pore-fluid density `rho_fl` (1.0 g/cm3 by default, 1.1 with `carbonate_calibration="costa"`; a value you set is used by porosity and the mineral solve alike) and on the matrix density behind the porosity.
-On HW-3 the generic defaults put nearly nine samples in ten at the calcite end member, with no dolomite; set `rho_fl` for your brine, and use the field calibration on COSTA wells.
+A carbonate run takes PHIE from the porosity step, so its calcite-dolomite split depends on the pore-fluid density `rho_fl` (1.0 g/cm3 by default; a value you set is used by porosity and the mineral solve alike) and on the matrix density behind the porosity; where PEF is logged, it separates calcite from dolomite almost independently of porosity.
 Here the clastic run on 30/6-5 is set against a carbonate run on the COSTA well HW-3:
 
 ```{code-cell} python
-# Rw comes from the LAS header; COSTA wells take the field's own calibration.
-hw3 = pp.interpret(pp.read(pp.sample("HW-3")), lithology="carbonate",
-                   carbonate_calibration="costa")
+# Rw comes from the LAS header.
+hw3 = pp.interpret(pp.read(pp.sample("HW-3")), lithology="carbonate")
 pd.DataFrame({name: {"method": run.step("lithology").method,
                      "outputs": run.step("lithology").output_curves}
               for name, run in {"30/6-5": result, "HW-3": hw3}.items()})
@@ -326,8 +325,7 @@ pd.DataFrame({name: {"method": run.step("lithology").method,
 pp.plot(hw3, tracks=["GAMMA / HOLE", "DENSITY / NEUTRON", "MINERAL VOLUMES"])
 ```
 
-The carbonate solve is closed-form over whole arrays, through the apparent matrix density (Clavier and Rust, 1976), so a whole well takes well under a second; the "geolink" calculation profile keeps the COSTA notebooks' sample-by-sample solve, which takes about a second on a COSTA interval but minutes on a whole well.
-Where the solved volumes miss RHOB by more than 0.02 g/cm3 (an apparent matrix density outside calcite-dolomite, such as quartz, anhydrite or bad hole), mineral volumes are NaN and QC-flagged; closure alone does not prove a mineral model right.
+A carbonate sample without a mineral solution has no lithology: the computed `LITHO` is 0 there, named `no_lithology` (`LithologyModule.LITHOLOGY_CODES`), the lithology track draws it grey as "No lithology", and in a context export split by lithology a run of such samples is a group of its own, `NO_LITHOLOGY_DATA_GROUP_n`. A clastic sample with no density reading, or with neither clay nor a solved mineral, has no lithology in the same way.
 
 (workflows-batch)=
 ## Zoned and batch runs
@@ -345,7 +343,7 @@ from petrophys.workflow import process_las_directory_with_workflow, write_batch_
 costa_folder = Path(pp.sample("HW-3")).parent
 batch = process_las_directory_with_workflow(
     costa_folder, "interpreted", pattern="HW-[345].las",
-    config=pp.DynamicWorkflowConfig(lithology_domain="carbonate", carbonate_calibration="costa"))
+    config=pp.DynamicWorkflowConfig(lithology_domain="carbonate"))
 report = pd.read_csv(write_batch_report(batch, "batch_report.csv"))
 report[["output_file", "success", "zones_applied", "rw_methods", "rw_values"]]
 ```

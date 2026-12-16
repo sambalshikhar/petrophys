@@ -19,10 +19,7 @@ COLLECTIONS: Dict[str, str] = {
     "costa": (
         "COSTA carbonate field, depth in ft; each file covers only the KHARAIB-2 "
         "reservoir interval; header RW/RWT and Archie A given (M/N in 13 of the 17 "
-        "wells); interpret with "
-        "lithology_domain='carbonate' (carbonate_calibration='costa' applies the "
-        "field's GR-illite relation, and a 1.1 g/cm3 brine to porosity and mineral "
-        "volumes unless rho_fl is set)"
+        "wells); interpret with lithology_domain='carbonate'"
     ),
     "taranaki": (
         "Taranaki Basin, New Zealand: onshore Cheal-1 (vertical) and Tuhua-7 "
@@ -213,7 +210,6 @@ _RUNTIME_DEFAULTS = {
     "temperature_gradient": "header TGRAD, used only without a BHT",
     "a": "by lithology", "m": "by lithology", "n": "by lithology",
     "rho_ma": "from matrix_type",
-    "carbonate_calibration": "generic ('costa' under the 'geolink' profile)",
     "nd_clay": "picked in the well's shales ((2.62, 0.38) under the 'geolink' profile)",
 }
 
