@@ -119,7 +119,14 @@ class CostaProfileTests(unittest.TestCase):
             self.assertFalse(any("costa_params" in note for note in notes))
             # The carbonate Coates-Denoo constant with Swirr 0.05, and the file's PHIE_CC corrected to CPOR.
             self.assertIn("PERM: Coates-Denoo k=15*PHI^4*((1-SWIRR)/SWIRR)^2, PHI the effective porosity (PHIE_CC, "
-                          "else PHIE); SWIRR=0.05; clipped <= 10000 mD.", notes)
+                          "else PHIE; PHIE_CC at 232/279 samples, PHIE at 47/279); SWIRR=0.05; clipped <= 10000 mD.", notes)
+            # The curves the analyses select sample by sample, and the PHIT routes, are counted over the group.
+            self.assertIn("Selected curves, taken sample by sample in this order of preference: effective porosity "
+                          "PHIE_CC at 232/279 samples, PHIE at 47/279; permeability PERM_CC at 220/279 samples, "
+                          "PERM at 59/279.", notes)
+            self.assertTrue(any(note.startswith("PHIT: ") and note.endswith(
+                "counts in this interval: density_from_missing_phin=0, density_from_gas_crossover=216, "
+                "weighted_nd=63, neutron_from_missing_phid=0, nan=0.") for note in notes))
             self.assertTrue(any(note.startswith("PHIE_CC: the input PHIE_CC, kept as PHIE_CC_INPUT, corrected")
                                 for note in notes))
             self.assertNotIn("PHIE_CC_INPUT", analysis["derived_logs_computed"])
@@ -127,8 +134,29 @@ class CostaProfileTests(unittest.TestCase):
             self.assertIn("SW_INPUT", analysis["input_logs_present"])
             self.assertTrue(any(note.startswith("SW: input curve SW_INPUT as given at 209/279 samples; computed elsewhere")
                                 for note in notes))
+            # An input curve without a value in the group, as HW-10's DTC, is not listed.
+            hw10 = json.loads(profile["saturation/HW-10/KHARAIB-2 FM. TOP/KHARAIB-2 FM. TOP_LIMESTONE_GROUP_1_saturation.json"])
+            self.assertEqual(hw10["analysis_results"]["input_logs_present"],
+                             ["GR", "NPHI", "PERM_CC", "PHIE_CC", "RDEP", "RHOB", "SW_INPUT"])
             # Samples the mineral solve leaves without a solution have no lithology.
             self.assertTrue(any(note.endswith("no lithology where the mineral solve has no solution.") for note in notes))
+
+
+class SelectedCurveCountTests(unittest.TestCase):
+    """The context counts the samples each curve supplies when the first finite one is taken."""
+
+    def test_counts(self):
+        import numpy as np
+
+        from petrophys.reporting.reference_export import _selected_curve_counts_text
+
+        well = pp.Well(name="counts")
+        well.depth = np.arange(1000.0, 1003.0, 0.5)
+        well.add_curve("PHIE_CC", np.array([0.2, 0.2, np.nan, np.nan, np.nan, 0.1]), "v/v")
+        well.add_curve("PHIE", np.array([0.1, 0.1, 0.1, np.nan, np.nan, 0.1]), "v/v")
+        self.assertEqual(_selected_curve_counts_text(well, ("PHIE_CC", "PHIE", "PHIT")),
+                         "PHIE_CC at 3/6 samples, PHIE at 1/6, no value at 2/6")
+        self.assertEqual(_selected_curve_counts_text(well, ("PERM_CC", "PERM")), "")
 
 
 if __name__ == "__main__":

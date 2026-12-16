@@ -216,6 +216,12 @@ Release notes for Petrophys: what each version of the library does.
   stands says so, a group where the input curve has no values says that, and the trace
   written beside a context or a batch run names its input and output files without their
   folders.
+- Outside the benchmark profiles, each group's notes count the samples over that group:
+  the `PHIT` note gives the group's PHIT routes, the `PERM` note how many samples read
+  `PHIE_CC` and how many `PHIE`, and a `Selected curves` note how many samples the
+  effective porosity (`PHIE_CC`, `PHIE`, `PHIT`) and the permeability (`PERM_CC`, `PERM`)
+  analyses take from each curve. `input_logs_present` lists only the input curves that
+  hold a value in the group.
 
 ### Sample data
 

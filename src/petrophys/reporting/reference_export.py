@@ -1397,6 +1397,40 @@ def _input_log_display_list(curves: set[str]) -> List[str]:
     return sorted(_ordered_unique(display_names))
 
 
+def _input_curves_with_values(well: "Well", curves: set[str]) -> set[str]:
+    """The input curves less those the segment holds with no finite value."""
+    return {name for name in curves if well.get(str(name)) is None or _has_finite_curve(well, str(name))}
+
+
+SELECTED_POROSITY_CURVES = ("PHIE_CC", "PHIE", "PHIT")
+SELECTED_PERMEABILITY_CURVES = ("PERM_CC", "PERM", "PERM_CORE", "PERM_TIMUR")
+
+
+def _selected_curve_counts_text(well: "Well", names: Sequence[str]) -> str:
+    """The samples each curve of ``names`` supplies when the first finite one is
+    taken sample by sample, e.g. ``"PHIE_CC at 6/17 samples, PHIE at 11/17"``;
+    empty when none of them has a value."""
+    total = len(np.asarray(well.depth).reshape(-1))
+    filled = np.zeros(total, dtype=bool)
+    parts: list[str] = []
+    for name in names:
+        curve = well.get(name)
+        if curve is None:
+            continue
+        data = _normalize_numeric_array(curve.data).reshape(-1)
+        if data.size != total:
+            continue
+        supplied = np.isfinite(data) & ~filled
+        if np.any(supplied):
+            filled |= supplied
+            parts.append(f"{name} at {int(np.count_nonzero(supplied))}/{total}" + (" samples" if not parts else ""))
+    if not parts:
+        return ""
+    if not np.all(filled):
+        parts.append(f"no value at {int(np.count_nonzero(~filled))}/{total}")
+    return ", ".join(parts)
+
+
 def _target_curve_candidates(curve: str) -> List[str]:
     mapping = {
         "TEMP": ["TEMP", "TMPC"],
@@ -4882,7 +4916,7 @@ def _compact_curve_note(
         )
     if curve == "PHIT" and step is not None:
         method = params.get("phit_method")
-        counts_text = _phit_source_counts_text(params)
+        counts_text = _phit_source_counts_text(params, None if benchmark else well)
         if method == "density_only":
             return "PHIT: PHIT=PHID because PHIN was unavailable; clipped 0-0.5" + counts_text + "."
         if method == "neutron_only":
@@ -5006,7 +5040,9 @@ def _compact_curve_note(
         cap_text = f"; clipped <= {cap:g} mD" if isinstance(cap, (int, float)) else ""
         if not benchmark and empirical in {"timur", "coates", "coates_denoo", "wyllie_rose"}:
             # The equation reads the run's effective porosity, core-corrected first.
-            equation = equation.replace("PHIE", "PHI") + ", PHI the effective porosity (PHIE_CC, else PHIE)"
+            equation = equation.replace("PHIE", "PHI") + ", PHI the effective porosity (PHIE_CC, else PHIE"
+            counts = _selected_curve_counts_text(well, SELECTED_POROSITY_CURVES)
+            equation += f"; {counts})" if counts else ")"
         return f"PERM: {equation}{swirr_text}{cap_text}."
     if curve == "PERM_CC":
         if status == "computed" and step is not None:
@@ -5478,6 +5514,20 @@ def _build_concise_delivery_computation_notes(
         notes.append(segment_curve_note("PERM", perm_step))
         if _has_finite_curve(well, "SWIRR_APP"):
             notes.append(segment_curve_note("SWIRR_APP", perm_step))
+
+    if not benchmark:
+        selection = [
+            f"{label} {counts}"
+            for label, names in (
+                ("effective porosity", SELECTED_POROSITY_CURVES),
+                ("permeability", SELECTED_PERMEABILITY_CURVES),
+            )
+            if (counts := _selected_curve_counts_text(well, names))
+        ]
+        if selection:
+            notes.append(
+                "Selected curves, taken sample by sample in this order of preference: " + "; ".join(selection) + "."
+            )
 
     if any(_has_finite_curve(well, name) for name in ("RQI", "PHI_NORM", "FZI")):
         notes.append(
@@ -7686,7 +7736,9 @@ def _build_reference_json_payload(
             "analysis_summary": selected_analysis_summary,
             "data_completeness": data_completeness,
             "lithology_info": lithology_info,
-            "input_logs_present": _input_log_display_list(original_curves),
+            "input_logs_present": _input_log_display_list(
+                original_curves if benchmark else _input_curves_with_values(well, original_curves)
+            ),
             "BADHOLE_QC_CHECK": _build_reference_bad_hole_qc(well, workflow_result),
         },
         "raw_log_traces_in_segment": {},
