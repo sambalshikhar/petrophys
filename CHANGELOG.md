@@ -149,6 +149,21 @@ Release notes for Petrophys: what each version of the library does.
   `PHIE_CC`; its input `PERM_CC` is used as it stands. A context lists `PHIE_CC_INPUT` with
   the input logs, not the derived ones.
 
+### Sample statistics
+
+- `linear_regression` (`petrophys.evaluation.summaries`) fits the least-squares line of one
+  curve on another and gives their Pearson correlation, against log10 of either when asked:
+  the porosity-permeability correlation, a curve's trend with depth, or the empirical
+  density-neutron line.
+- `class_statistics` gives a curve's statistics within each class of a class curve, such as
+  a quality index within each hydraulic flow unit; `flagged_intervals` counts the samples
+  where a flag or a joint condition holds, out of the samples given, with their thickness
+  and depth intervals.
+- Outlier flags (`petrophys.preprocessing.quality`): `sigma_outliers` (the three-sigma
+  rule), `hampel_outliers` (window median and 1.4826 x median absolute deviation; Pearson,
+  2002) and `moving_average_anomalies` (departure from a centred moving average beyond a
+  number of standard deviations of the departures). Windows do not cross data gaps.
+
 ### Plots
 
 - `pp.histograms`: with more than twenty datasets (one per layer of a well), the legend
@@ -193,6 +208,10 @@ Release notes for Petrophys: what each version of the library does.
 - The context notes of a carbonate-domain run name calcite and dolomite as the solved
   minerals (`Mineral volumes (VCALC, VDOLO)` and `LITHO`), and name each set of Archie
   coefficients once.
+- Outside the benchmark profiles, the note of an input `PHIE_CC` or `PERM_CC` used as it
+  stands says so, a group where the input curve has no values says that, and the trace
+  written beside a context or a batch run names its input and output files without their
+  folders.
 
 ### Sample data
 

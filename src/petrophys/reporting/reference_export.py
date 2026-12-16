@@ -1810,6 +1810,16 @@ def _missing_curve_reason(
     step_name = REFERENCE_CURVE_TO_STEP.get(curve)
     step = step_results.get(step_name) if step_name else None
 
+    if curve in {"PHIE_CC", "PERM_CC"} and not _reproduces_benchmark_context(workflow_result):
+        # The input curve (kept as <curve>_INPUT when the run writes its own)
+        # exists but holds no value over this interval.
+        originals = {str(name).upper() for name in original_curves}
+        held = well.get(f"{curve}_INPUT")
+        if held is None and curve in originals:
+            held = well.get(curve)
+        if held is not None and not np.any(np.isfinite(np.asarray(held.data, dtype=float))):
+            return f"the input {curve} has no values in this interval"
+
     def missing_required(required: dict[str, bool]) -> str:
         missing_inputs = [name for name, present in required.items() if not present]
         if missing_inputs:
@@ -1921,6 +1931,13 @@ def _missing_curve_reason(
         if reason:
             return reason
         return "no finite SW values were produced in this segment after saturation routing"
+
+    if curve == "RWA" and not _reproduces_benchmark_context(workflow_result):
+        reason = missing_required({
+            "RDEP or RT": _has_finite_any_curve(well, ("RDEP", "RT")),
+            "effective porosity": _has_finite_any_curve(well, ("PHIE_CC", "PHIE")),
+        })
+        return reason or "no finite RWA values were produced in this segment"
 
     if curve == "RWA":
         required = {
@@ -2899,7 +2916,7 @@ def _write_context_workflow_las(
         root,
     )
     trace = json.loads(Path(trace_path).read_text(encoding="utf-8"))
-    trace["input_file"] = str(file_path)
+    trace["input_file"] = Path(file_path).name
     if preparatory_steps:
         trace["preparatory_steps"] = _json_safe(list(preparatory_steps))
     config = getattr(workflow_result.base_result, "config", None)
@@ -5001,6 +5018,8 @@ def _compact_curve_note(
                 "PERM_CC=10^(A2*PHIE_CC+B2), clipped 0.001-10000 mD."
                 + _core_model_text(params)
             )
+        if not benchmark and status in {"already_present", "present"}:
+            return "PERM_CC: the input curve, used as it stands; not recalculated."
         return f"PERM_CC: skipped because {reason}."
     if curve == "PHIE_CC":
         if status == "computed" and step is not None:
@@ -5023,6 +5042,8 @@ def _compact_curve_note(
                 "clipped 0-0.5."
                 + _core_model_text(params)
             )
+        if not benchmark and status in {"already_present", "present"}:
+            return "PHIE_CC: the input curve, used as it stands; not recalculated."
         return f"PHIE_CC: skipped because {reason}."
     if curve == "SWIRR_APP" and step is not None:
         metadata = params.get("swirr_metadata") or {}

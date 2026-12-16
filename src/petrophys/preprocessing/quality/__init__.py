@@ -6,6 +6,7 @@ This umbrella module contains tools for:
 - Plausibility-range checks
 - Held (stuck or padded) tool readings
 - Curves off depth against each other
+- Statistical outliers (three-sigma, Hampel, moving average)
 """
 from petrophys.preprocessing.quality.bad_hole import (
     WashoutDetection,
@@ -36,6 +37,12 @@ from petrophys.preprocessing.quality.value_ranges import (
     clean_curve_values,
     value_range_qc_note,
 )
+from petrophys.preprocessing.quality.outliers import (
+    OutlierFlags,
+    hampel_outliers,
+    moving_average_anomalies,
+    sigma_outliers,
+)
 from petrophys.preprocessing.quality.wellbore import WellboreQC
 
 __all__ = [
@@ -65,5 +72,10 @@ __all__ = [
     "apply_value_range_qc",
     "clean_curve_values",
     "value_range_qc_note",
+    # Outliers
+    "OutlierFlags",
+    "sigma_outliers",
+    "hampel_outliers",
+    "moving_average_anomalies",
     "WellboreQC",
 ]

@@ -591,5 +591,82 @@ class PlotObject(unittest.TestCase):
         self.assertEqual(names, ["Shale/Claystone", "Sandstone"])  # built-in names are listed by family
 
 
+class SampleStatistics(unittest.TestCase):
+    """Correlation, trends, class statistics, condition counts and outlier flags worked by hand."""
+
+    def test_linear_regression_and_pearson(self):
+        from petrophys.evaluation.summaries import linear_regression
+
+        fit = linear_regression([1, 2, 3, 4, 5], [2, 4, 5, 4, 5])
+        # sum dx*dy = 6, sum dx^2 = 10, sum dy^2 = 6
+        self.assertEqual(fit["count"], 5)
+        self.assertAlmostEqual(fit["slope"], 0.6, places=12)
+        self.assertAlmostEqual(fit["intercept"], 2.2, places=12)
+        self.assertAlmostEqual(fit["pearson_r"], 6 / math.sqrt(60), places=12)
+        self.assertAlmostEqual(fit["r_squared"], 0.6, places=12)
+        # log10 k = 10 phi - 1; the non-positive and NaN samples are left out
+        log_fit = linear_regression([0.1, 0.2, 0.3, 0.25, np.nan], [1.0, 10.0, 100.0, 0.0, 5.0], log_y=True)
+        self.assertEqual(log_fit["count"], 3)
+        self.assertAlmostEqual(log_fit["slope"], 10.0, places=9)
+        self.assertAlmostEqual(log_fit["intercept"], -1.0, places=9)
+        self.assertIsNone(linear_regression([1.0, 1.0, 1.0], [1.0, 2.0, 3.0]))
+        self.assertTrue(math.isnan(linear_regression([1.0, 2.0, 3.0], [4.0, 4.0, 4.0])["pearson_r"]))
+
+    def test_class_statistics(self):
+        from petrophys.evaluation.summaries import class_statistics
+
+        stats = class_statistics([0.1, 0.3, 2.0, np.nan, 5.0], ["MESO", "MESO", "MEGA", "MEGA", None])
+        self.assertEqual(list(stats), ["MESO", "MEGA"])
+        self.assertAlmostEqual(stats["MESO"]["arithmetic_mean"], 0.2, places=12)
+        self.assertEqual((stats["MEGA"]["samples"], stats["MEGA"]["count"]), (2, 1))
+
+    def test_flagged_intervals(self):
+        from petrophys.evaluation.summaries import flagged_intervals
+
+        depth = [100.0, 100.5, 101.0, 105.0, 105.5, 106.0]
+        runs = flagged_intervals([1, 1, 1, 1, 0, np.nan], depth)
+        # the 4 ft step is a gap, so the run ends at 101.0; the NaN sample is not counted
+        self.assertEqual(runs["intervals"], [[100.0, 101.0], [105.0, 105.0]])
+        self.assertEqual((runs["count"], runs["samples"]), (4, 5))
+        self.assertAlmostEqual(runs["fraction"], 0.8, places=12)
+        self.assertAlmostEqual(runs["thickness"], 2.0, places=12)
+        joint = flagged_intervals([1, 0, 1, 0, 0, 0], depth, of=[True, True, False, True, True, True])
+        self.assertEqual((joint["count"], joint["samples"]), (1, 5))
+
+    def test_sigma_outliers(self):
+        from petrophys.preprocessing.quality import sigma_outliers
+
+        # one value v among n zeros lies sqrt(n) population standard deviations from the mean
+        self.assertEqual(sigma_outliers([0.0] * 10 + [1.0]).count, 1)
+        self.assertEqual(sigma_outliers([0.0] * 8 + [1.0]).count, 0)
+        flags = sigma_outliers([0.0] * 10 + [1.0, np.nan])
+        self.assertTrue(math.isnan(flags.flag[-1]))
+        self.assertEqual(flags.tested, 11)
+
+    def test_hampel_outliers(self):
+        from petrophys.preprocessing.quality.outliers import MAD_TO_SIGMA, hampel_outliers
+
+        flags = hampel_outliers([10, 11, 12, 13, 50, 15, 16, 17, 18], window=5)
+        # window 12, 13, 50, 15, 16: median 15, MAD 2
+        self.assertEqual(flags.reference[4], 15.0)
+        self.assertAlmostEqual(flags.limit[4], 3 * MAD_TO_SIGMA * 2, places=12)
+        self.assertEqual(flags.flag.tolist(), [0, 0, 0, 0, 1, 0, 0, 0, 0])
+        # across a data gap the window holds only its own side
+        gapped = hampel_outliers([1.0, 1.0, 1.0, 9.0, 9.0, 9.0], [0, 1, 2, 50, 51, 52], window=5)
+        self.assertEqual(gapped.count, 0)
+
+    def test_moving_average_anomalies(self):
+        from petrophys.preprocessing.quality import moving_average_anomalies
+
+        flags = moving_average_anomalies([0, 0, 0, 0, 1, 0, 0, 0, 0], window=3, n_sigma=2.0)
+        # departures 0, 0, -1/3, 2/3, -1/3, 0, 0: standard deviation sqrt(6/63)
+        self.assertAlmostEqual(flags.limit[0], 2 * math.sqrt(6 / 63), places=12)
+        self.assertEqual(flags.count, 1)
+        self.assertEqual(flags.flag[4], 1.0)
+        self.assertTrue(math.isnan(flags.flag[0]) and math.isnan(flags.flag[-1]))
+        floor = moving_average_anomalies([0, 0, 0, 0, 1, 0, 0, 0, 0], window=3, min_deviation=0.7)
+        self.assertEqual(floor.count, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1622,9 +1622,16 @@ def _write_json_log(
     json_path.parent.mkdir(parents=True, exist_ok=True)
 
     run_result = item.result
+    # File names, not the machine's paths: the log is shared with the LAS it describes.
+    output_file = item.output_file
+    if output_file:
+        try:
+            output_file = Path(output_file).resolve().relative_to(output_root.resolve()).as_posix()
+        except ValueError:
+            output_file = Path(output_file).name
     payload: Dict[str, Any] = {
-        "source_file": item.source_file,
-        "output_file": item.output_file,
+        "source_file": Path(item.source_file).name if item.source_file else item.source_file,
+        "output_file": output_file,
         "success": item.success,
         "zones_applied": item.zones_applied,
         "input_curves": item.input_curves,

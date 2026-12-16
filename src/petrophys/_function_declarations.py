@@ -412,9 +412,26 @@ DECLARATIONS: Dict[str, FunctionDeclaration] = {
     "petrophys.evaluation.summaries.ranking.property_direction": fn(
         mnemonic=text(),
     ),
+    "petrophys.evaluation.summaries.statistics.class_statistics": fn(
+        values=curve(),
+        classes=curve(),
+        percentiles=values(),
+    ),
     "petrophys.evaluation.summaries.statistics.curve_statistics": fn(
         values=curve(),
         percentiles=values(),
+    ),
+    "petrophys.evaluation.summaries.statistics.flagged_intervals": fn(
+        flag=mask(),
+        depth=depth(),
+        of=mask(),
+        max_gap_factor=value(),
+    ),
+    "petrophys.evaluation.summaries.statistics.linear_regression": fn(
+        x=curve(),
+        y=curve(),
+        log_x=switch(),
+        log_y=switch(),
     ),
     "petrophys.evaluation.summaries.statistics.percentile_key": fn(
         p=value(),
@@ -2233,6 +2250,25 @@ DECLARATIONS: Dict[str, FunctionDeclaration] = {
         well=well(),
         curves=curve_name(many=True),
         shift=value(),
+    ),
+    "petrophys.preprocessing.quality.outliers.hampel_outliers": fn(
+        values=curve(),
+        depth=depth(),
+        window=value(),
+        n_sigma=value(),
+        max_gap_factor=value(),
+    ),
+    "petrophys.preprocessing.quality.outliers.moving_average_anomalies": fn(
+        values=curve(),
+        depth=depth(),
+        window=value(),
+        n_sigma=value(),
+        min_deviation=value(),
+        max_gap_factor=value(),
+    ),
+    "petrophys.preprocessing.quality.outliers.sigma_outliers": fn(
+        values=curve(),
+        n_sigma=value(),
     ),
     "petrophys.preprocessing.quality.held_readings.find_held_readings": fn(
         well=well(),
