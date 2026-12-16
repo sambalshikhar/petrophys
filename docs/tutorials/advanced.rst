@@ -46,8 +46,9 @@ use these package extras where needed:
    ``read_formation_pressure``; the station files carry no fluid labels, and
    ``infer_contacts`` finds an oil/water contact in the first well and reports
    the Fensfjord interval of the second as ambiguous, without a definite FWL.
-   The contacts of the well reports are used only for comparison. The HW-3
-   saturation-height example fits log Sw above an assumed FWL. Collection
+   The contacts of the well reports are used only for comparison. The HW-24
+   saturation-height example fits log Sw above the FWL that the core model
+   places from its transition zone. Collection
    READMEs list the calibration measurements and metadata each collection
    does not hold.
 

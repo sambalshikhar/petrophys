@@ -211,8 +211,9 @@ The FWL is 8585.1 ft (95 % range 8574.0-8604.1 ft), with an RMS Sw misfit of 0.0
 the model follows log Sw from the low-saturation column down through the transition
 zone. HW-24 has no TVD curve, so its depth index is taken as true vertical depth, which
 holds for a vertical well only; for a deviated well, pass `tvd_curve`. Where the misfit
-keeps falling to the deep end of the search, the result is only a bound: for HW-3, whose
-log Sw stays low until the last 10 ft of the file, the answer is "deeper than 8116.7 ft".
+keeps falling to the deep end of the search, the result is only a bound: for HW-29, whose
+log Sw stays below 0.25 down to its deepest sample with porosity and permeability, the
+answer is "deeper than 8467.0 ft".
 
 The water contact, where Sw first falls below 1, lies above the FWL by the height of the
 entry pressure. With the median oil-brine entry pressure of the plugs (1.54 psi), it is

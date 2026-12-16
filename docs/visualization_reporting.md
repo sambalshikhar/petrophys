@@ -161,12 +161,12 @@ pp.hingle_plot(result, top=3223, bottom=3556, a=0.8)
 Clustering along one hyperbola can support an irreducible-water interpretation,
 but constant BVW alone does not establish irreducible saturation. Only the
 physical segment with Sw <= 1 is drawn. The axis identifies total porosity when
-PHIT supplies the fallback. HW-3,
+PHIT supplies the fallback. HW-32,
 a COSTA carbonate whose header carries Rw, coloured by the file's core-calibrated
 permeability `PERM_CC` (the run's own `PERM` has no core calibration in a carbonate):
 
 ```{code-cell} python
-pp.buckles_plot(pp.interpret(pp.sample("HW-3")), color="PERM_CC")
+pp.buckles_plot(pp.interpret(pp.sample("HW-32")), color="PERM_CC")
 ```
 
 ## Reservoir displays
@@ -202,7 +202,7 @@ use {func}`~petrophys.visualization.add_zone_shading`.
 normalized gamma ray of five COSTA wells:
 
 ```{code-cell} python
-costa = pp.read([pp.sample(name) for name in ["HW-3", "HW-4", "HW-5", "HW-6", "HW-7"]])
+costa = pp.read([pp.sample(name) for name in ["HW-4", "HW-5", "HW-6", "HW-7", "HW-32"]])
 pp.multiwell_overlay(costa, "GR", normalize=True, title="Normalized GR, five COSTA wells");
 ```
 

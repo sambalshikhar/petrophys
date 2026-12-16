@@ -207,17 +207,21 @@ A multi-well tops table is read once and each well keeps its own picks; every we
 One table covers all the wells, and `to_las(folder)` and `save_plots(folder)` write a file per well.
 A well that fails is named in `results.failed`; the others are interpreted.
 
-These three wells carry an input saturation curve, `SW_INPUT`, and the run keeps it as SW wherever it holds a value, as it keeps an input `PHIE_CC` and `PERM_CC`; `use_input_saturation=False` computes SW at every depth.
+Three cored North Sea wells: 25/5-1, 25/5-3 and this 30/6-5. Their tops come one file per well, so the three files are joined into one table with a `well` column naming each well's file; each well's Rw and temperatures come from its own LAS header.
 
 ```{code-cell} python
-wells = pp.read([pp.sample(name) for name in ["HW-3", "HW-4", "HW-5"]],
-                formations=pp.sample("formations_costa"))
-results = pp.interpret(wells, lithology_domain="carbonate")
+names = ["25_5-1", "25_5-3", "30_6-5"]
+tops = pd.concat(pd.read_csv(pp.sample(f"formations_{name}")).assign(well=name) for name in names)
+wells = pp.read([pp.sample(name) for name in names], formations=tops)
+results = pp.interpret(wells)
 results.summary()
 ```
 
+The whole-well figures include the shallow sands that pass the pay cutoffs, as in the single well above. The formation table gives each well's reservoir on its own: the Middle Jurassic Hugin and Sleipner formations in 25/5-1 and 25/5-3, and the Ness and Etive formations of the Brent Group in 30/6-5.
+
 ```{code-cell} python
-results.formation_summary()
+table = results.formation_summary()
+table[table["Formation"].isin(["Hugin Fm.", "Sleipner Fm.", "Ness Fm.", "Etive Fm."])]
 ```
 
 `pp.plot` on several wells draws each well's own log plot, one after another; `.save(folder)` writes a file per well.

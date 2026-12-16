@@ -198,7 +198,7 @@ carbonate = Workflow("Kharaib-2 screen", [
     steps.net_pay(vcl_cutoff=0.30, phie_cutoff=0.10, sw_cutoff=0.60,
                   lithology="carbonate"),
 ])
-names = ["HW-3", "HW-4", "HW-6", "HW-24", "HW-25", "HW-29"]
+names = ["HW-4", "HW-6", "HW-24", "HW-25", "HW-29", "HW-32"]
 batch = carbonate.run_many([pp.sample(name) for name in names])
 field = batch.summary_table()
 field
