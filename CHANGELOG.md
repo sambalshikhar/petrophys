@@ -144,6 +144,10 @@ Release notes for Petrophys: what each version of the library does.
   COSTA core asks for about 3 at Swirr 0.05 and about 70 at Swirr 0.20, and 15 stays within
   a factor of about 5 of the core at either. An `a` set in `perm_coefficients` is used as
   given.
+- The permeability equations (Timur, Coates-Denoo, Wyllie-Rose) read the effective
+  porosity of the run, the core-corrected `PHIE_CC` first, then `PHIE`, then `PHIT`, as the
+  saturation and rock-quality steps do; a core porosity correction is fitted on log porosity.
+  The context note of PERM names the porosity.
 - A well with core porosity but no core permeability and an input `PHIE_CC` keeps that
   curve as `PHIE_CC_INPUT`, fits it to the core porosity and writes the corrected curve as
   `PHIE_CC`; its input `PERM_CC` is used as it stands. A context lists `PHIE_CC_INPUT` with

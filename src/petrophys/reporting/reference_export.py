@@ -5004,6 +5004,9 @@ def _compact_curve_note(
                 swirr_text = f"; SWIRR={_format_numeric(params.get('swirr'), 4)}"
         cap = params.get("perm_max_clip_md")
         cap_text = f"; clipped <= {cap:g} mD" if isinstance(cap, (int, float)) else ""
+        if not benchmark and empirical in {"timur", "coates", "coates_denoo", "wyllie_rose"}:
+            # The equation reads the run's effective porosity, core-corrected first.
+            equation = equation.replace("PHIE", "PHI") + ", PHI the effective porosity (PHIE_CC, else PHIE)"
         return f"PERM: {equation}{swirr_text}{cap_text}."
     if curve == "PERM_CC":
         if status == "computed" and step is not None:

@@ -345,13 +345,27 @@ class CarbonateCoreRwaAndCoates(unittest.TestCase):
         self.assertEqual(CARBONATE_COATES_COEFFICIENT, 15.0)
         metadata = self.result.step("permeability").parameters["empirical_method_metadata"]
         self.assertEqual(metadata["equation"], "15 * PHIE^4 * ((1 - SWIRR) / SWIRR)^2")
-        phie = np.asarray(self.well["PHIE"].data, dtype=float)
+        # The equation reads the effective porosity of the run: PHIE_CC, else PHIE.
+        phi = np.asarray(self.well["PHIE_CC"].data, dtype=float)
+        phi = np.where(np.isfinite(phi), phi, np.asarray(self.well["PHIE"].data, dtype=float))
         perm = np.asarray(self.well["PERM"].data, dtype=float)
-        finite = np.isfinite(perm) & (phie > 1e-3)
-        np.testing.assert_allclose(perm[finite], coates_denoo(phie[finite], 0.05, a=15.0))
+        finite = np.isfinite(perm) & (phi > 1e-3)
+        np.testing.assert_allclose(perm[finite], coates_denoo(phi[finite], 0.05, a=15.0))
         # An ``a`` the user sets wins over the carbonate constant.
         module = PermeabilityModule(coates_coefficient=15.0, coefficients={"a": 50.0})
         self.assertEqual(module._coates_coefficients(), {"a": 50.0})
+
+    def test_permeability_porosity_preference(self):
+        from petrophys._internal.benchmark import historical_benchmark
+        from petrophys.interpretation.permeability.perm_module import PermeabilityModule
+
+        module = PermeabilityModule()
+        self.assertEqual(module.porosity_curves, ["PHIE_CC", "PHIE", "PHIT"])
+        # A core porosity correction is fitted on log porosity, never on PHIE_CC.
+        self.assertEqual(module._log_porosity_curves(), ["PHIE", "PHIT"])
+        with historical_benchmark():
+            self.assertEqual(module.porosity_curves, ["PHIE", "PHIT"])
+        self.assertEqual(PermeabilityModule(porosity_curves=["PHIT"]).porosity_curves, ["PHIT"])
 
 
 class NoLithology(unittest.TestCase):

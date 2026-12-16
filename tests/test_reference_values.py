@@ -118,7 +118,8 @@ class CostaProfileTests(unittest.TestCase):
                                 for note in notes))
             self.assertFalse(any("costa_params" in note for note in notes))
             # The carbonate Coates-Denoo constant with Swirr 0.05, and the file's PHIE_CC corrected to CPOR.
-            self.assertIn("PERM: Coates-Denoo k=15*PHIE^4*((1-SWIRR)/SWIRR)^2; SWIRR=0.05; clipped <= 10000 mD.", notes)
+            self.assertIn("PERM: Coates-Denoo k=15*PHI^4*((1-SWIRR)/SWIRR)^2, PHI the effective porosity (PHIE_CC, "
+                          "else PHIE); SWIRR=0.05; clipped <= 10000 mD.", notes)
             self.assertTrue(any(note.startswith("PHIE_CC: the input PHIE_CC, kept as PHIE_CC_INPUT, corrected")
                                 for note in notes))
             self.assertNotIn("PHIE_CC_INPUT", analysis["derived_logs_computed"])

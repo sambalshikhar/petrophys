@@ -1102,7 +1102,10 @@ class PermeabilityModule:
     use_peer_core : bool, optional
         Calibrate with core from same-field peer wells.
     porosity_curves : sequence of str, optional
-        Porosity curve preference, in order (default: PHIE then PHIT).
+        Porosity curve preference of the permeability equation, in order
+        (default: the core-corrected PHIE_CC, then PHIE, then PHIT). A core
+        porosity correction is fitted on log porosity: the same list without
+        PHIE_CC.
     core_porosity_curve : str, optional
         Log porosity curve the core porosity correction is fitted to and
         applied on, when the well has it, e.g. ``"PHIT"``: helium porosity of
@@ -1154,8 +1157,8 @@ class PermeabilityModule:
         self.fallback_method = _normalize_perm_method(fallback_method)
         self.min_core_points = int(min_core_points)
         self.use_peer_core = bool(use_peer_core)
-        #: Porosity curve preference, in order (default: PHIE then PHIT).
-        self.porosity_curves = list(porosity_curves) if porosity_curves else ["PHIE", "PHIT"]
+        #: Porosity curve preference of the equation, in order (None: PHIE_CC, PHIE, PHIT).
+        self._porosity_curves = list(porosity_curves) if porosity_curves else None
         #: Log porosity the core porosity correction is fitted to (None: PHIE, else PHIT).
         self.core_porosity_curve = core_porosity_curve
         #: Minimum r^2 of a core porosity correction (None: no quality gate).
@@ -1173,6 +1176,27 @@ class PermeabilityModule:
         if self.coates_coefficient is None:
             return dict(self.coefficients)
         return {"a": self.coates_coefficient, **self.coefficients}
+
+    @property
+    def porosity_curves(self) -> List[str]:
+        """Porosity curve preference of the permeability equation, in order.
+
+        The effective porosity of the run: the core-corrected PHIE_CC, then
+        PHIE, then PHIT. Benchmark context profiles read PHIE then PHIT.
+        """
+        if self._porosity_curves is not None:
+            return list(self._porosity_curves)
+        if reproducing_benchmark():
+            return ["PHIE", "PHIT"]
+        return ["PHIE_CC", "PHIE", "PHIT"]
+
+    @porosity_curves.setter
+    def porosity_curves(self, names: Optional[Sequence[str]]) -> None:
+        self._porosity_curves = list(names) if names else None
+
+    def _log_porosity_curves(self) -> List[str]:
+        """Log porosity a core correction is fitted on: the preference without PHIE_CC."""
+        return [name for name in self.porosity_curves if name.upper() != "PHIE_CC"] or ["PHIE", "PHIT"]
 
     def _core_options(self, porosity_curve: Optional[str] = None) -> Dict[str, Any]:
         """Core-model fitting options shared by every core calibration route.
@@ -1203,7 +1227,7 @@ class PermeabilityModule:
         """
         if self.core_porosity_curve is not None or not phi_given:
             return self.core_porosity_curve
-        return _matching_porosity_curve(well, phi, self.porosity_curves)
+        return _matching_porosity_curve(well, phi, self._log_porosity_curves())
 
     def _core_input_porosity(
         self, well: "Well", phi: np.ndarray, porosity_curve: Optional[str] = None
@@ -1355,7 +1379,7 @@ class PermeabilityModule:
         """Calculate same-well/peer core-corrected PHIE_CC and PERM_CC only."""
         phi_given = phi is not None
         if phi is None:
-            phi, porosity_curve, _ = get_curve_data_depthwise(well, self.porosity_curves)
+            phi, porosity_curve, _ = get_curve_data_depthwise(well, self._log_porosity_curves())
             if phi is None:
                 raise ValueError("PHIE or PHIT with finite samples required")
             phi = np.asarray(phi, dtype=float)
@@ -1479,16 +1503,23 @@ class PermeabilityModule:
         peer_wells: Optional[List["Well"]] = None,
         formation_tops: Optional[Any] = None,
     ) -> PermeabilityResult:
-        """Calculate permeability."""
+        """Calculate permeability.
+
+        The equation reads :attr:`porosity_curves` (PHIE_CC first); a core
+        model is fitted on, and applied to, log porosity.
+        """
         phi_given = phi is not None
         if phi is None:
             phi, porosity_curve, _ = get_curve_data_depthwise(well, self.porosity_curves)
             if phi is None:
                 raise ValueError("PHIE or PHIT with finite samples required")
             phi = np.asarray(phi, dtype=float)
+            log_phi, _, _ = get_curve_data_depthwise(well, self._log_porosity_curves())
+            log_phi = phi if log_phi is None else np.asarray(log_phi, dtype=float)
         else:
             porosity_curve = _resolve_porosity_curve_name(well) if get_curve(well, self.porosity_curves) is not None else "PHIE"
             phi = np.asarray(phi, dtype=float)
+            log_phi = phi
 
         if self.method in {"timur", "coates", "wyllie_rose", "lith_vcl"}:
             return self._calculate_empirical(well, phi, swi=swi, method=self.method, lithology=lithology)
@@ -1504,7 +1535,7 @@ class PermeabilityModule:
         core_rejected_models: List[Dict[str, Any]] = []
 
         empirical_methods = _auto_empirical_methods(self.fallback_method)
-        core_curve = self._core_porosity_for(well, phi, phi_given)
+        core_curve = self._core_porosity_for(well, log_phi, phi_given)
         declined = np.zeros(phi.shape, dtype=bool) if self._bounded else None
 
         empirical_errors: List[str] = []
@@ -1574,7 +1605,7 @@ class PermeabilityModule:
                 **self._core_options(core_curve),
             )
             if same_well_global is not None:
-                core_phi = self._core_input_porosity(well, phi, core_curve)
+                core_phi = self._core_input_porosity(well, log_phi, core_curve)
                 vcl = _vcl_for_perm(well, self.bound_core_rock)
                 phi_global, perm_global = same_well_global.predict(
                     core_phi[needed], None if vcl is None else vcl[needed],
