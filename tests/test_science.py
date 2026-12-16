@@ -277,6 +277,26 @@ class RwSourceOrder(unittest.TestCase):
         self.assertLess(salinity, 0.5 * header)
 
 
+class CrossoverWithoutBadHole(unittest.TestCase):
+    """CROSSOVER_FLAG needs no bad-hole flag; BAD_HOLE removes only the samples it marks."""
+
+    def test_a_well_without_bad_hole_has_a_crossover_flag(self):
+        from petrophys.evaluation.diagnostics.hydrocarbon_analysis import HydrocarbonAnalysis
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            well = pp.interpret(pp.sample("HW-3"), lithology_domain="carbonate").well
+        # HW-3 has no CALI, BS or DRHO, so the run builds no BAD_HOLE.
+        self.assertIsNone(well.get("BAD_HOLE"))
+        flag = np.asarray(HydrocarbonAnalysis().analyze(well).derived_curves["CROSSOVER_FLAG"].data, dtype=float)
+        self.assertEqual((int(np.isfinite(flag).sum()), int(np.nansum(flag))), (431, 285))
+        bad = np.zeros(well.n_samples)
+        bad[flag == 1] = 1.0
+        well.add_curve("BAD_HOLE", bad, "", "bad-hole flag")
+        flag = np.asarray(HydrocarbonAnalysis().analyze(well).derived_curves["CROSSOVER_FLAG"].data, dtype=float)
+        self.assertEqual(int(np.nansum(flag)), 0)
+
+
 class NoLithology(unittest.TestCase):
     """A sample with no mineral solution has no lithology: LITHO 0, named no_lithology."""
 

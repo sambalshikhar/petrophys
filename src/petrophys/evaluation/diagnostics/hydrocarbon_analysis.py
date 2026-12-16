@@ -123,7 +123,20 @@ class HydrocarbonAnalysis:
         pay_flag = self._resolve_pay_flag(well, n_samples)
 
         crossover_flag = np.full(n_samples, np.nan, dtype=float)
-        if phid is not None and phin is not None and vcl is not None and phie_effective is not None and bad_hole is not None:
+        if reproducing_benchmark():
+            bad_hole_required = True
+        else:
+            # A bad-hole flag removes the samples it marks; without one (no
+            # CALI, BS or DRHO to build it) no sample is removed.
+            bad_hole_required = False
+            if bad_hole is None:
+                bad_hole = np.zeros(n_samples, dtype=float)
+            else:
+                bad_hole = np.where(np.isfinite(bad_hole), bad_hole, 0.0)
+        if (
+            phid is not None and phin is not None and vcl is not None and phie_effective is not None
+            and (bad_hole is not None or not bad_hole_required)
+        ):
             valid = (
                 np.isfinite(phid)
                 & np.isfinite(phin)
@@ -138,6 +151,7 @@ class HydrocarbonAnalysis:
                 & (bad_hole < self.CROSSOVER_BAD_HOLE_MAX)
             )
             crossover_flag[valid] = gas_crossover[valid].astype(float)
+        crossover_bad_hole_scope = "" if bad_hole_required else " where BAD_HOLE exists"
 
         vp_vs_ratio = np.full(n_samples, np.nan, dtype=float)
         if dts is not None and dtc is not None:
@@ -301,7 +315,8 @@ class HydrocarbonAnalysis:
                     ),
                     methodology=(
                         "CROSSOVER_FLAG is calculated from PHID - PHIN > 0.05, VCL < 0.35, "
-                        f"selected effective porosity > 0.05, and BAD_HOLE < 0.5 using VCL={format_curve_source(vcl_source)}, "
+                        f"selected effective porosity > 0.05, and BAD_HOLE < 0.5{crossover_bad_hole_scope} "
+                        f"using VCL={format_curve_source(vcl_source)}, "
                         f"effective porosity={format_curve_source(phie_effective_source)}, and "
                         f"bad-hole={format_curve_source(bad_hole_source)}. VP_VS_RATIO is calculated only when both DTS and DTC "
                         "are present in plausible slowness ranges; no artificial estimate is added "

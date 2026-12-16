@@ -480,6 +480,12 @@
      "valid_fraction": 1.0
     },
     {
+     "description": "Neutron-density crossover flag",
+     "mnemonic": "CROSSOVER_FLAG",
+     "unit": "",
+     "valid_fraction": 1.0
+    },
+    {
      "description": "Normalized Porosity",
      "mnemonic": "PHI_NORM",
      "unit": "fraction",
@@ -516,6 +522,15 @@
    "p10": 0.0144,
    "p50": 0.02263005125899552,
    "p90": 0.033600000000000005
+  },
+  "CROSSOVER_FLAG": {
+   "finite": 431,
+   "max": 1.0,
+   "mean": 0.6612529002320185,
+   "min": 0.0,
+   "p10": 0.0,
+   "p50": 1.0,
+   "p90": 1.0
   },
   "DTC": {
    "finite": 356,

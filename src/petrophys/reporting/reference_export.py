@@ -1234,6 +1234,12 @@ def _workflow_bad_hole_analysis(
     )
 
 
+def _crossover_bad_hole_scope() -> str:
+    """Scope of the bad-hole criterion of CROSSOVER_FLAG: outside the benchmark
+    packages a well without BAD_HOLE has no sample removed by it."""
+    return "" if reproducing_benchmark() else " where BAD_HOLE exists"
+
+
 def _workflow_flag_analysis(well: "Well") -> Optional[CategoryAnalysisResult]:
     sections = {}
 
@@ -1270,8 +1276,8 @@ def _workflow_flag_analysis(well: "Well") -> Optional[CategoryAnalysisResult]:
         ["CROSSOVER_FLAG"],
         "crossover_flag_screening",
         "Gas crossover screening from neutron-density separation.",
-        "Uses crossover flag where PHID - PHIN > 0.05, VCL < 0.35, selected effective porosity > 0.05, and BAD_HOLE < 0.5.",
-        "CROSSOVER_FLAG when PHID - PHIN > 0.05, VCL < 0.35, selected effective porosity > 0.05, and BAD_HOLE < 0.5; otherwise NO_CROSSOVER.",
+        f"Uses crossover flag where PHID - PHIN > 0.05, VCL < 0.35, selected effective porosity > 0.05, and BAD_HOLE < 0.5{_crossover_bad_hole_scope()}.",
+        f"CROSSOVER_FLAG when PHID - PHIN > 0.05, VCL < 0.35, selected effective porosity > 0.05, and BAD_HOLE < 0.5{_crossover_bad_hole_scope()}; otherwise NO_CROSSOVER.",
         "CROSSOVER_FLAG",
         "NO_CROSSOVER",
     )
@@ -2048,14 +2054,19 @@ def _missing_curve_reason(
         return reason or "lithology category analysis did not write consistency score"
 
     if curve == "CROSSOVER_FLAG":
-        reason = missing_required({
+        crossover_inputs = {
             "PHID": _has_finite_curve(well, "PHID"),
             "PHIN": _has_finite_curve(well, "PHIN"),
             "VCL": _has_finite_any_curve(well, ("VCL", "VCLAY", "VSH")),
             "selected effective porosity": _has_finite_any_curve(well, ("PHIE_CC", "PHIE")),
-            "BAD_HOLE": _has_finite_curve(well, "BAD_HOLE"),
-        })
-        return reason or "no samples passed CROSSOVER_FLAG criteria: PHID-PHIN>0.05, VCL<0.35, selected effective porosity>0.05, BAD_HOLE<0.5"
+        }
+        if reproducing_benchmark():
+            crossover_inputs["BAD_HOLE"] = _has_finite_curve(well, "BAD_HOLE")
+        reason = missing_required(crossover_inputs)
+        return reason or (
+            "no samples passed CROSSOVER_FLAG criteria: PHID-PHIN>0.05, VCL<0.35, selected effective porosity>0.05, "
+            f"BAD_HOLE<0.5{_crossover_bad_hole_scope()}"
+        )
 
     if curve == "ND_SEPARATION":
         reason = missing_required({"PHID": _has_finite_curve(well, "PHID"), "PHIN": _has_finite_curve(well, "PHIN")})
@@ -4940,7 +4951,10 @@ def _compact_curve_note(
         "PHI_NORM": "PHI_NORM: phi/(1-phi), where phi is the selected effective porosity.",
         "FZI": "FZI: RQI/PHI_NORM.",
         "BVW": "BVW: selected effective porosity * SW.",
-        "CROSSOVER_FLAG": "CROSSOVER_FLAG: PHID-PHIN>0.05, VCL<0.35, selected effective porosity>0.05, BAD_HOLE<0.5.",
+        "CROSSOVER_FLAG": (
+            "CROSSOVER_FLAG: PHID-PHIN>0.05, VCL<0.35, selected effective porosity>0.05, "
+            f"BAD_HOLE<0.5{_crossover_bad_hole_scope()}."
+        ),
         "VP_VS_RATIO": "VP_VS_RATIO: DTS divided by DTC where DTC=20-300 us/ft, DTS=20-600 us/ft, and ratio=0.5-5.0.",
     }
     if curve in simple and status != "missing":
@@ -5369,7 +5383,8 @@ def _build_concise_delivery_computation_notes(
             [
                 f"NET_PAY adds SW<{_net_pay_cutoff_text(net_step.parameters, 'sw_cutoff')}",
                 f"SEALFLAG=VCL>={net_step.parameters.get('seal_vcl_cutoff', 0.8)}",
-                "CROSSOVER_FLAG=PHID-PHIN>0.05 and VCL<0.35 and selected effective porosity>0.05 and BAD_HOLE<0.5",
+                "CROSSOVER_FLAG=PHID-PHIN>0.05 and VCL<0.35 and selected effective porosity>0.05 and "
+                f"BAD_HOLE<0.5{_crossover_bad_hole_scope()}",
             ]
         )
         if _has_finite_curve(well, "VP_VS_RATIO"):
@@ -6268,7 +6283,10 @@ def _build_delivery_computation_notes(
             f"NET_PAY={payflag_count}, SEALFLAG={seal_count}."
         )
         if well.get("CROSSOVER_FLAG") is not None:
-            note += " CROSSOVER_FLAG = 1 where PHID - PHIN > 0.05, VCL < 0.35, selected effective porosity > 0.05, and BAD_HOLE < 0.5."
+            note += (
+                " CROSSOVER_FLAG = 1 where PHID - PHIN > 0.05, VCL < 0.35, selected effective porosity > 0.05, "
+                f"and BAD_HOLE < 0.5{_crossover_bad_hole_scope()}."
+            )
         if _has_finite_curve(well, "VP_VS_RATIO"):
             note += " VP_VS_RATIO = DTS / DTC."
         if well.get("MHI") is not None:
