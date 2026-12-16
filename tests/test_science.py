@@ -285,16 +285,73 @@ class CrossoverWithoutBadHole(unittest.TestCase):
 
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            well = pp.interpret(pp.sample("HW-3"), lithology_domain="carbonate").well
+            well = pp.interpret(pp.sample("HW-3"), lithology_domain="carbonate", matrix_type="limestone").well
         # HW-3 has no CALI, BS or DRHO, so the run builds no BAD_HOLE.
         self.assertIsNone(well.get("BAD_HOLE"))
         flag = np.asarray(HydrocarbonAnalysis().analyze(well).derived_curves["CROSSOVER_FLAG"].data, dtype=float)
-        self.assertEqual((int(np.isfinite(flag).sum()), int(np.nansum(flag))), (431, 285))
+        # The porosity condition reads PHIE_CC, the file's PHIE_CC corrected to its core porosity.
+        self.assertEqual((int(np.isfinite(flag).sum()), int(np.nansum(flag))), (431, 316))
         bad = np.zeros(well.n_samples)
         bad[flag == 1] = 1.0
         well.add_curve("BAD_HOLE", bad, "", "bad-hole flag")
         flag = np.asarray(HydrocarbonAnalysis().analyze(well).derived_curves["CROSSOVER_FLAG"].data, dtype=float)
         self.assertEqual(int(np.nansum(flag)), 0)
+
+
+class CarbonateCoreRwaAndCoates(unittest.TestCase):
+    """HW-3 as the costa profile runs it: core porosity (CPOR) and no core
+    permeability, a limestone carbonate run with Swirr 0.05."""
+
+    @classmethod
+    def setUpClass(cls):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            cls.result = pp.interpret(
+                pp.sample("HW-3"), lithology_domain="carbonate", matrix_type="limestone", swirr=0.05
+            )
+        cls.well = cls.result.well
+
+    def test_input_phie_cc_is_corrected_to_core_porosity(self):
+        fit, = self.result.step("core_correction").parameters["core_porosity_fits"]
+        self.assertEqual(fit["input_curve"], "PHIE_CC_INPUT")
+        self.assertEqual((round(fit["A"], 3), round(fit["B"], 3), fit["n_points"]), (0.882, 0.05, 325))
+        source = np.asarray(self.well["PHIE_CC_INPUT"].data, dtype=float)
+        corrected = np.asarray(self.well["PHIE_CC"].data, dtype=float)
+        finite = np.isfinite(source)
+        # Input porosity at or below 0.01 lies outside the fitted range and keeps its value.
+        expected = np.where(source <= 0.01, source, np.clip(fit["A"] * source + fit["B"], 0.0, 0.5))
+        np.testing.assert_allclose(corrected[finite], expected[finite])
+        # No core permeability: the file's PERM_CC is used as it stands.
+        self.assertIsNone(self.well.get("PERM_CC_INPUT"))
+        file_perm = np.asarray(pp.read(pp.sample("HW-3"))["PERM_CC"].data, dtype=float)
+        np.testing.assert_array_equal(np.asarray(self.well["PERM_CC"].data, dtype=float), file_perm)
+
+    def test_rwa_is_written_without_a_water_resistivity(self):
+        phi = np.asarray(self.well["PHIE_CC"].data, dtype=float)
+        phi = np.where(np.isfinite(phi), phi, np.asarray(self.well["PHIE"].data, dtype=float))
+        rt = np.asarray(self.well["RT"].data, dtype=float)
+        rwa = np.asarray(self.well["RWA"].data, dtype=float)
+        valid = np.isfinite(rt) & np.isfinite(phi) & (rt > 0) & (phi > 0)
+        self.assertTrue(np.array_equal(np.isfinite(rwa), valid))
+        # Archie a = 1 and m = 2.03 of the HW-3 header.
+        np.testing.assert_allclose(rwa[valid], rt[valid] * phi[valid] ** 2.03)
+
+    def test_carbonate_coates_constant(self):
+        from petrophys.interpretation.permeability.perm_module import (
+            CARBONATE_COATES_COEFFICIENT,
+            PermeabilityModule,
+        )
+
+        self.assertEqual(CARBONATE_COATES_COEFFICIENT, 15.0)
+        metadata = self.result.step("permeability").parameters["empirical_method_metadata"]
+        self.assertEqual(metadata["equation"], "15 * PHIE^4 * ((1 - SWIRR) / SWIRR)^2")
+        phie = np.asarray(self.well["PHIE"].data, dtype=float)
+        perm = np.asarray(self.well["PERM"].data, dtype=float)
+        finite = np.isfinite(perm) & (phie > 1e-3)
+        np.testing.assert_allclose(perm[finite], coates_denoo(phie[finite], 0.05, a=15.0))
+        # An ``a`` the user sets wins over the carbonate constant.
+        module = PermeabilityModule(coates_coefficient=15.0, coefficients={"a": 50.0})
+        self.assertEqual(module._coates_coefficients(), {"a": 50.0})
 
 
 class NoLithology(unittest.TestCase):

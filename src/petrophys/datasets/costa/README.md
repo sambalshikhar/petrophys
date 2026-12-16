@@ -13,8 +13,12 @@ commit `b2bf2df1e6a6b24c9187e3a982b975790a49108b`.
 `../phillips/source_manifest.json` records the source hashes and verifies all
 6,869 rows across the 17 wells. Retained values and null masks are unchanged:
 `PHIE_CC` is upstream `PHIE`, `SW_INPUT` is `SW`, and `PERM_CC` is `CORE_PERM`.
-The separate upstream `SO` and `CORE_POR` curves were omitted. A renamed curve
-is not evidence of an additional measurement or recalibration.
+Upstream `CORE_POR`, a core porosity curve of its own, is `CPOR` in v/v
+(`CORE_POR / 100`); upstream `SO` was omitted. A renamed curve is not evidence
+of an additional measurement or recalibration. The files have core porosity
+but no core permeability curve besides `PERM_CC`, so an interpretation corrects
+`PHIE_CC` to `CPOR` (the file's curve kept as `PHIE_CC_INPUT`) and uses
+`PERM_CC` as it stands.
 An interpretation keeps `SW_INPUT` as its SW wherever the curve holds a value
 (about half of the samples; the dataset gives no saturation in water-bearing
 and non-reservoir rock) and computes SW at the other depths;

@@ -107,7 +107,8 @@ metadata need not equal the source measurements exactly.
 The existing COSTA well copies are already present in `datasets/costa`; the
 manifest records their exact numerical correspondence, so they are not
 duplicated here. `PHIE_CC` corresponds to upstream `PHIE`, `SW_INPUT` to `SW`,
-and `PERM_CC` to `CORE_PERM`. Upstream `SO` and `CORE_POR` were omitted. This
+and `PERM_CC` to `CORE_PERM`; upstream `CORE_POR` is `CPOR`, divided by 100
+to v/v, and upstream `SO` was omitted. This
 mapping records file provenance; it does not establish that upstream PHIE is
 an independent core measurement.
 

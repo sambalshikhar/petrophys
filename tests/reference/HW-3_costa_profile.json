@@ -89,6 +89,11 @@
      "success": true
     },
     {
+     "method": "same_well_core_correction",
+     "name": "core_correction",
+     "success": true
+    },
+    {
      "method": "las_metadata_temperature_profile_corrected",
      "name": "rw",
      "success": true
@@ -141,12 +146,12 @@
    ],
    "key_results": {
     "PERM": {
-     "max": 10000.0,
-     "mean": 2687.5837933669654,
-     "median": 2159.0527821003416,
-     "min": 0.004451887611368779,
-     "p10": 18.85094768737229,
-     "p90": 6303.500139934353,
+     "max": 49.97093755976822,
+     "mean": 12.225103876378153,
+     "median": 11.8691854537072,
+     "min": 0.005964981790579535,
+     "p10": 0.5901800209749557,
+     "p90": 23.73693963448075,
      "samples": 431,
      "unit": "mD",
      "valid": 431
@@ -174,14 +179,14 @@
      "valid": 431
     },
     "PHIE_CC": {
-     "max": 0.33,
-     "mean": 0.24433048433048438,
-     "median": 0.29,
+     "max": 0.3414578022227749,
+     "mean": 0.26407371642247496,
+     "median": 0.3061810734672566,
      "min": 0.0,
-     "p10": 0.04,
-     "p90": 0.31,
+     "p10": 0.08570151874526721,
+     "p90": 0.32381943784501577,
      "samples": 431,
-     "unit": "ft3/ft3",
+     "unit": "v/v",
      "valid": 351
     },
     "PHIT": {
@@ -197,11 +202,11 @@
     },
     "SW": {
      "max": 1.0,
-     "mean": 0.17787729160338944,
+     "mean": 0.1603562271892339,
      "median": 0.09,
      "min": 0.04,
      "p10": 0.06,
-     "p90": 0.43,
+     "p90": 0.39065827031827116,
      "samples": 431,
      "unit": "v/v",
      "valid": 431
@@ -221,8 +226,8 @@
    "lithology_domain": "carbonate",
    "net_thickness": {
     "depth_unit": "ft",
-    "net_pay": 194.0,
-    "net_res": 195.0,
+    "net_pay": 204.0,
+    "net_res": 209.0,
     "net_rock": 215.5
    },
    "petrophys_version": "3.0.0",
@@ -237,11 +242,11 @@
     "m": 2.03,
     "matrix_type": "limestone",
     "n": 2.0,
+    "swirr": 0.05,
     "td": "8299 ft"
    },
    "skipped_steps": {
     "bad_hole": "Needs a density-correction (DRHO) curve, or a caliper (CALI) and a bit size (BS curve or a 3-36 in header bit size)",
-    "core_correction": "Missing core porosity (PHIC/CPOR/CPOR-AMB) or peer-well core (use_peer_core with peer_wells)",
     "elemental_spectroscopy": "Not run by the interpretation workflow; use petrophys.interpretation.geochemistry.interpret_elemental_spectroscopy directly",
     "hc_correction": "apply_hc_correction=False (hydrocarbon correction is opt-in)",
     "invasion": "Missing shallow or medium resistivity (RXO/RSHA/RMED)",
@@ -257,9 +262,9 @@
    },
    "warnings": [
     "Held readings, one value repeated exactly over ten samples or more: NPHI 0.1 over 7844.5-7851.5 ft (16 samples), NPHI 0.12 over 7874.5-7881.5 ft (16 samples), NPHI 0.02 over 8004.5-8011.5 ft (16 samples), NPHI 0.16 over 7935-7941 ft (14 samples), RDEP 55 over 7822-7827.5 ft (13 samples) and 3 more. A tool that stopped reading, or a log padded to a depth, holds its last value while the other logs change; check these against the other logs before using them.",
-    "Input curves PHIE_CC, PERM_CC are used as they stand by every step (SW, BVW, net pay, RQI): the well has no core porosity and no peer-well core to fit its own core model.",
-    "Auto lithology resolved via multi_mineral_solver (100% of 431 samples): matrix_type=limestone",
-    "No clean porous rock reads as water at the Rw in use: over its clean porous rock (VCL < 0.3, porosity > 0.05, 387 samples) even the 5th percentile of the apparent water resistivity Rwa = Rt x phi^m / a is 32.25 times it (median 101.14), so Archie gives Sw below 0.18 at 95% of those samples. Rwa equals Rw in water-bearing rock, so either that rock holds hydrocarbon throughout, or the formation water is fresher than this Rw implies, or a and m do not fit the rock; the logs alone do not tell these apart. Check rw (or salinity_ppm) against a water sample or the water leg.",
+    "Input PERM_CC is used as it stands by every step: the well has core porosity but no core permeability, so this run's core model corrects porosity only.",
+    "Input curves PHIE_CC were kept as PHIE_CC_INPUT: this run fits the well's core porosity to PHIE_CC_INPUT and writes the corrected porosity as PHIE_CC where the fit is accepted.",
+    "No clean porous rock reads as water at the Rw in use: over its clean porous rock (VCL < 0.3, porosity > 0.05, 418 samples) even the 5th percentile of the apparent water resistivity Rwa = Rt x phi^m / a is 6.16 times it (median 108.07), so Archie gives Sw below 0.40 at 95% of those samples. Rwa equals Rw in water-bearing rock, so either that rock holds hydrocarbon throughout, or the formation water is fresher than this Rw implies, or a and m do not fit the rock; the logs alone do not tell these apart. Check rw (or salinity_ppm) against a water sample or the water leg.",
     "Input saturation SW_INPUT is used as SW at 321 of 431 samples, as it stands; SW is computed at the other depths. rw, a, m and n do not act where the input curve is taken: use_input_saturation=False computes SW at every depth."
    ],
    "well": "HW-3"
@@ -294,12 +299,6 @@
      "valid_fraction": 0.826
     },
     {
-     "description": "Core corrected porosity input",
-     "mnemonic": "PHIE_CC",
-     "unit": "ft3/ft3",
-     "valid_fraction": 0.814
-    },
-    {
      "description": "RT",
      "mnemonic": "RDEP",
      "unit": "ohm.m",
@@ -316,6 +315,12 @@
      "mnemonic": "PERM_CC",
      "unit": "mD",
      "valid_fraction": 0.824
+    },
+    {
+     "description": "Core porosity (upstream CORE_POR / 100)",
+     "mnemonic": "CPOR",
+     "unit": "v/v",
+     "valid_fraction": 1.0
     },
     {
      "description": "Formation Temperature",
@@ -396,6 +401,24 @@
      "valid_fraction": 1.0
     },
     {
+     "description": "Core corrected porosity input",
+     "mnemonic": "PHIE_CC_INPUT",
+     "unit": "ft3/ft3",
+     "valid_fraction": 0.814
+    },
+    {
+     "description": "Core-corrected effective porosity",
+     "mnemonic": "PHIE_CC",
+     "unit": "v/v",
+     "valid_fraction": 0.814
+    },
+    {
+     "description": "Apparent water resistivity, Rt * phi^m / a",
+     "mnemonic": "RWA",
+     "unit": "ohm.m",
+     "valid_fraction": 0.972
+    },
+    {
      "description": "Formation Water Resistivity",
      "mnemonic": "RW",
      "unit": "ohm.m",
@@ -414,21 +437,9 @@
      "valid_fraction": 1.0
     },
     {
-     "description": "Reservoir Flag",
-     "mnemonic": "RESFLAG",
-     "unit": "",
-     "valid_fraction": 1.0
-    },
-    {
      "description": "Permeability (coates)",
      "mnemonic": "PERM",
      "unit": "mD",
-     "valid_fraction": 1.0
-    },
-    {
-     "description": "Apparent irreducible water saturation, Buckles: BVWirr / PHIE",
-     "mnemonic": "SWIRR_APP",
-     "unit": "v/v",
      "valid_fraction": 1.0
     },
     {
@@ -470,6 +481,12 @@
     {
      "description": "Net Pay Flag",
      "mnemonic": "NET_PAY",
+     "unit": "",
+     "valid_fraction": 1.0
+    },
+    {
+     "description": "Reservoir Flag",
+     "mnemonic": "RESFLAG",
      "unit": "",
      "valid_fraction": 1.0
     },
@@ -516,17 +533,26 @@
  "curves": {
   "BVW": {
    "finite": 431,
-   "max": 0.045000000000000005,
-   "mean": 0.023214102400930522,
+   "max": 0.08506863084073213,
+   "mean": 0.02617522324707834,
    "min": 0.0,
-   "p10": 0.0144,
-   "p50": 0.02263005125899552,
-   "p90": 0.033600000000000005
+   "p10": 0.015306722680358353,
+   "p50": 0.023788951302270163,
+   "p90": 0.037800030678736336
+  },
+  "CPOR": {
+   "finite": 431,
+   "max": 0.358,
+   "mean": 0.21533410672853828,
+   "min": 0.003,
+   "p10": 0.0053,
+   "p50": 0.2925,
+   "p90": 0.328
   },
   "CROSSOVER_FLAG": {
    "finite": 431,
    "max": 1.0,
-   "mean": 0.6612529002320185,
+   "mean": 0.7331786542923434,
    "min": 0.0,
    "p10": 0.0,
    "p50": 1.0,
@@ -543,12 +569,12 @@
   },
   "FZI": {
    "finite": 429,
-   "max": 3108.5999999999995,
-   "mean": 46.45606914636089,
+   "max": 187.82959082572378,
+   "mean": 2.724305078646811,
    "min": 0.04066542037709092,
-   "p10": 0.2897448816543913,
-   "p50": 0.54715830880753,
-   "p90": 12.981401679693201
+   "p10": 0.25412537642316135,
+   "p50": 0.46611493164651013,
+   "p90": 2.3414209081122173
   },
   "GR": {
    "finite": 431,
@@ -571,7 +597,7 @@
   "NET_PAY": {
    "finite": 431,
    "max": 1.0,
-   "mean": 0.9002320185614849,
+   "mean": 0.9466357308584686,
    "min": 0.0,
    "p10": 1.0,
    "p50": 1.0,
@@ -580,7 +606,7 @@
   "NET_RES": {
    "finite": 431,
    "max": 1.0,
-   "mean": 0.9048723897911833,
+   "mean": 0.9698375870069605,
    "min": 0.0,
    "p10": 1.0,
    "p50": 1.0,
@@ -606,12 +632,12 @@
   },
   "PERM": {
    "finite": 431,
-   "max": 10000.0,
-   "mean": 2687.5837933669654,
-   "min": 0.004451887611368779,
-   "p10": 18.85094768737229,
-   "p50": 2159.0527821003416,
-   "p90": 6303.500139934353
+   "max": 49.97093755976822,
+   "mean": 12.225103876378153,
+   "min": 0.005964981790579535,
+   "p10": 0.5901800209749557,
+   "p50": 11.8691854537072,
+   "p90": 23.73693963448075
   },
   "PERM_CC": {
    "finite": 355,
@@ -641,6 +667,15 @@
    "p90": 0.2573099415204678
   },
   "PHIE_CC": {
+   "finite": 351,
+   "max": 0.3414578022227749,
+   "mean": 0.26407371642247496,
+   "min": 0.0,
+   "p10": 0.08570151874526721,
+   "p50": 0.3061810734672566,
+   "p90": 0.32381943784501577
+  },
+  "PHIE_CC_INPUT": {
    "finite": 351,
    "max": 0.33,
    "mean": 0.24433048433048438,
@@ -678,12 +713,12 @@
   },
   "PHI_NORM": {
    "finite": 429,
-   "max": 0.4925373134328359,
-   "mean": 0.33224878846385686,
+   "max": 0.5185055769779007,
+   "mean": 0.3604010426882532,
    "min": 0.010101010101010102,
-   "p10": 0.07298101121024943,
-   "p50": 0.38888888888888895,
-   "p90": 0.44927536231884063
+   "p10": 0.1241122624602328,
+   "p50": 0.4232077474695987,
+   "p90": 0.4788949224050522
   },
   "PHI_SEC": {
    "finite": 356,
@@ -696,12 +731,12 @@
   },
   "PHI_Z": {
    "finite": 429,
-   "max": 0.4925373134328359,
-   "mean": 0.33224878846385686,
+   "max": 0.5185055769779007,
+   "mean": 0.3604010426882532,
    "min": 0.010101010101010102,
-   "p10": 0.07298101121024943,
-   "p50": 0.38888888888888895,
-   "p90": 0.44927536231884063
+   "p10": 0.1241122624602328,
+   "p50": 0.4232077474695987,
+   "p90": 0.4788949224050522
   },
   "RDEP": {
    "finite": 431,
@@ -715,7 +750,7 @@
   "RESFLAG": {
    "finite": 431,
    "max": 1.0,
-   "mean": 0.9048723897911833,
+   "mean": 0.9698375870069605,
    "min": 0.0,
    "p10": 1.0,
    "p50": 1.0,
@@ -732,12 +767,12 @@
   },
   "RQI": {
    "finite": 429,
-   "max": 31.4,
-   "mean": 1.3598214557412749,
+   "max": 1.8972685941992304,
+   "mean": 0.2595445046266128,
    "min": 0.008052690902377342,
-   "p10": 0.0628,
-   "p50": 0.18416575143060665,
-   "p90": 4.094134375903243
+   "p10": 0.05076371392823565,
+   "p50": 0.1721643839624958,
+   "p90": 0.5237849679413346
   },
   "RW": {
    "finite": 431,
@@ -747,6 +782,15 @@
    "p10": 0.020304365984458058,
    "p50": 0.02045884968551641,
    "p90": 0.020615702156134504
+  },
+  "RWA": {
+   "finite": 419,
+   "max": 10.971413284544035,
+   "mean": 2.6311537534006337,
+   "min": 0.012726519976438264,
+   "p10": 0.5470332796772219,
+   "p50": 2.209437355963849,
+   "p90": 4.7991852109777415
   },
   "SEALFLAG": {
    "finite": 431,
@@ -760,20 +804,11 @@
   "SW": {
    "finite": 431,
    "max": 1.0,
-   "mean": 0.17787729160338944,
+   "mean": 0.1603562271892339,
    "min": 0.04,
    "p10": 0.06,
    "p50": 0.09,
-   "p90": 0.43
-  },
-  "SWIRR_APP": {
-   "finite": 431,
-   "max": 0.6113510888043645,
-   "mean": 0.12410562862755341,
-   "min": 0.06390187423005197,
-   "p10": 0.0769727121407444,
-   "p50": 0.09153511714034467,
-   "p90": 0.19384153698447523
+   "p90": 0.39065827031827116
   },
   "SW_INPUT": {
    "finite": 321,
@@ -787,11 +822,11 @@
   "SXO": {
    "finite": 431,
    "max": 1.0,
-   "mean": 0.6525409893693035,
+   "mean": 0.6480838229974129,
    "min": 0.5253055608807534,
    "p10": 0.5696790520283511,
    "p50": 0.6178008505674119,
-   "p90": 0.8446828782648351
+   "p90": 0.8286276187904689
   },
   "TEMP": {
    "finite": 431,
@@ -860,8 +895,8 @@
  "lithology_domain": "carbonate",
  "net_thickness": {
   "depth_unit": "ft",
-  "net_pay": 194.0,
-  "net_res": 195.0,
+  "net_pay": 204.0,
+  "net_res": 209.0,
   "net_rock": 215.5
  },
  "resolved": {
@@ -870,7 +905,6 @@
  },
  "skipped_steps": [
   "bad_hole",
-  "core_correction",
   "elemental_spectroscopy",
   "hc_correction",
   "invasion",
@@ -918,6 +952,11 @@
   [
    "lithology",
    "multi_mineral_solver",
+   true
+  ],
+  [
+   "core_correction",
+   "same_well_core_correction",
    true
   ],
   [

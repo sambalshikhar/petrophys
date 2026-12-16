@@ -136,6 +136,18 @@ Release notes for Petrophys: what each version of the library does.
 - Lithology tables: `Extrusive`, `Intrusive`, `Plutonic rock` and `Cinerite` are read as
   igneous rock, and an interval whose name records no lithology (`NO_LITHOLOGY_DATA`,
   `N/A`, `none`) is a gap of the table, not an unmapped rock name.
+- An interpretation writes `RWA`, the apparent water resistivity Rt x phi^m / a (phi the
+  effective porosity, PHIE_CC else PHIE; Asquith and Krygowski, 2004), whether or not the
+  well has an Rw.
+- Coates-Denoo permeability in a carbonate domain or on a limestone, calcite or dolomite
+  matrix takes the constant 15 (`CARBONATE_COATES_COEFFICIENT`) in place of 10000: the
+  COSTA core asks for about 3 at Swirr 0.05 and about 70 at Swirr 0.20, and 15 stays within
+  a factor of about 5 of the core at either. An `a` set in `perm_coefficients` is used as
+  given.
+- A well with core porosity but no core permeability and an input `PHIE_CC` keeps that
+  curve as `PHIE_CC_INPUT`, fits it to the core porosity and writes the corrected curve as
+  `PHIE_CC`; its input `PERM_CC` is used as it stands. A context lists `PHIE_CC_INPUT` with
+  the input logs, not the derived ones.
 
 ### Plots
 
@@ -170,9 +182,11 @@ Release notes for Petrophys: what each version of the library does.
 
 - The `costa` context profile is `costa_v2`: the 17 COSTA wells interpreted by the regular
   carbonate workflow, as `pp.export_context(folder, out, layout="package",
-  lithology_domain="carbonate", formations=tops, split_by_lithology=True)`. Rw with its
-  temperature, the bottom-hole temperature and the Archie exponents are read from each LAS
-  header, the files' `PHIE_CC` and `PERM_CC` are the core-corrected curves, `SW_INPUT` is
+  lithology_domain="carbonate", matrix_type="limestone", swirr=0.05, formations=tops,
+  split_by_lithology=True)`. Rw with its temperature, the bottom-hole temperature and the
+  Archie exponents are read from each LAS header, the files' `PHIE_CC` is corrected to
+  their core porosity (`CPOR`) and their `PERM_CC` used as it stands, Swirr is 0.05 (the
+  COSTA mercury-injection plugs 300 to 400 ft above the free-water level), `SW_INPUT` is
   SW where it holds a value, and each well is one formation (`KHARAIB-2 FM. TOP`) split into
   lithology groups thicker than 2 ft (32 groups, six files each); a run of samples without
   a mineral solution is a `NO_LITHOLOGY_DATA_GROUP_n`.
@@ -185,6 +199,7 @@ Release notes for Petrophys: what each version of the library does.
 - Formation tops for five more sample wells: GeoLink 15/9-14, 16/7-1, 25/5-1 and 25/5-3
   (`pp.sample("formations_15_9-14")` and so on; Norwegian Offshore Directorate) and EDE-01
   (`pp.sample("formations_ede-01")`; NLOG.NL). Each row has a top, a base and a rank.
+- The 17 COSTA wells carry the upstream core porosity `CORE_POR` as `CPOR`, in v/v.
 
 ### Documentation
 

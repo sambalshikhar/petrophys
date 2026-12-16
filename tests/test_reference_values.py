@@ -67,7 +67,8 @@ class ReferenceValueTests(unittest.TestCase):
 
 
 class CostaProfileTests(unittest.TestCase):
-    """The "costa" context profile is the regular carbonate package export, split by lithology."""
+    """The "costa" context profile is the regular carbonate package export with the profile's
+    settings, split by lithology."""
 
     WELLS = ("HW-3", "HW-10")
 
@@ -91,7 +92,7 @@ class CostaProfileTests(unittest.TestCase):
             pp.export_context(None, root / "profile", layout="package", context_profile="costa",
                               well_names=list(self.WELLS))
             pp.export_context(wells, root / "regular", layout="package", lithology_domain="carbonate",
-                              formations=tops, split_by_lithology=True)
+                              matrix_type="limestone", swirr=0.05, formations=tops, split_by_lithology=True)
             profile = {path.relative_to(root / "profile").as_posix(): path.read_bytes()
                        for path in (root / "profile").rglob("*.json")}
             regular = {path.relative_to(root / "regular").as_posix(): path.read_bytes()
@@ -116,6 +117,11 @@ class CostaProfileTests(unittest.TestCase):
             self.assertTrue(any(note.startswith("Mineral volumes (VCALC, VDOLO): calcite and dolomite solved with")
                                 for note in notes))
             self.assertFalse(any("costa_params" in note for note in notes))
+            # The carbonate Coates-Denoo constant with Swirr 0.05, and the file's PHIE_CC corrected to CPOR.
+            self.assertIn("PERM: Coates-Denoo k=15*PHIE^4*((1-SWIRR)/SWIRR)^2; SWIRR=0.05; clipped <= 10000 mD.", notes)
+            self.assertTrue(any(note.startswith("PHIE_CC: the input PHIE_CC, kept as PHIE_CC_INPUT, corrected")
+                                for note in notes))
+            self.assertNotIn("PHIE_CC_INPUT", analysis["derived_logs_computed"])
             # SW is the file's input saturation where it has values, as the regular workflow keeps it.
             self.assertIn("SW_INPUT", analysis["input_logs_present"])
             self.assertTrue(any(note.startswith("SW: input curve SW_INPUT as given at 209/279 samples; computed elsewhere")

@@ -38,6 +38,13 @@ if TYPE_CHECKING:
 
 PERMEABILITY_MAX_MD = DEFAULT_MAX_PERM_MD
 
+#: Coates-Denoo constant ``a`` of a carbonate run, k = a * PHIE^4 *
+#: ((1 - SWIRR) / SWIRR)^2, in place of the sandstone 10000. Carbonate core
+#: (the 17 COSTA wells) asks for a median a of 3.2 at Swirr 0.05 and of 71.5
+#: at Swirr 0.20; 15 is their geometric mean, within a factor of about 5 of
+#: the core at either Swirr.
+CARBONATE_COATES_COEFFICIENT = 15.0
+
 #: Fewest core-log porosity pairs a gated core porosity correction may rest on
 #: (see ``PermeabilityModule(min_porosity_r_squared=...)``). With 8 pairs an r^2
 #: of 0.5 is the 5% significance level of the correlation: t = r sqrt(n - 2) /
@@ -1132,6 +1139,7 @@ class PermeabilityModule:
         coefficients: Optional[Dict[str, float]] = None,
         bound_core_rock: bool = True,
         core_vcl_max: Optional[Union[float, np.ndarray]] = None,
+        coates_coefficient: Optional[float] = None,
     ):
         self.method = _normalize_perm_method(method)
         #: Keep the core permeability to rock like its plugs: a sample a
@@ -1156,6 +1164,15 @@ class PermeabilityModule:
         self.lithology_curve = lithology_curve
         #: ``a``, ``b`` and ``c`` of the empirical equation, over its own.
         self.coefficients = dict(coefficients or {})
+        #: Coates-Denoo ``a`` in place of 10000 (e.g.
+        #: ``CARBONATE_COATES_COEFFICIENT``); an ``a`` of ``coefficients`` wins.
+        self.coates_coefficient = None if coates_coefficient is None else float(coates_coefficient)
+
+    def _coates_coefficients(self) -> Dict[str, float]:
+        """``a``, ``b`` and ``c`` given to the Coates-Denoo equation."""
+        if self.coates_coefficient is None:
+            return dict(self.coefficients)
+        return {"a": self.coates_coefficient, **self.coefficients}
 
     def _core_options(self, porosity_curve: Optional[str] = None) -> Dict[str, Any]:
         """Core-model fitting options shared by every core calibration route.
@@ -1224,7 +1241,7 @@ class PermeabilityModule:
         elif empirical_method == "coates":
             if swi is None:
                 swi, swi_source, bvw_irr, swi_metadata = _resolve_swirr_details(well, phi=phi)
-            perm = coates_denoo(phi, swi, **self.coefficients)
+            perm = coates_denoo(phi, swi, **self._coates_coefficients())
         elif empirical_method == "wyllie_rose":
             if swi is None:
                 swi, swi_source, bvw_irr, swi_metadata = _resolve_swirr_details(well, phi=phi)
@@ -1261,11 +1278,14 @@ class PermeabilityModule:
                 lith_metadata["lithology_curve"],
             ]
         elif empirical_method == "coates":
+            coates_a = 10000.0 if self.coates_coefficient is None else self.coates_coefficient
             method_metadata = {
-                "equation": "10000 * PHIE^4 * ((1 - SWIRR) / SWIRR)^2",
-                "coefficient": 10000.0,
+                "equation": f"{coates_a:g} * PHIE^4 * ((1 - SWIRR) / SWIRR)^2",
+                "coefficient": coates_a,
                 "porosity_exponent": 4.0,
             }
+            if self.coates_coefficient is not None:
+                method_metadata["carbonate_coefficient"] = True
         elif swi_source != "user":
             input_curves.extend(
                 swi_metadata.get("input_curves")
@@ -1283,7 +1303,8 @@ class PermeabilityModule:
             }
 
         if self.coefficients and empirical_method in {"timur", "coates", "wyllie_rose"}:
-            defaults = {"timur": (0.136, 4.4, 2.0), "coates": (10000.0, 4.0, 2.0),
+            coates_a = 10000.0 if self.coates_coefficient is None else self.coates_coefficient
+            defaults = {"timur": (0.136, 4.4, 2.0), "coates": (coates_a, 4.0, 2.0),
                         "wyllie_rose": WYLLIE_ROSE_PRESETS["morris_biggs_oil"]}[empirical_method]
             a, b, c = (float(self.coefficients.get(key, value)) for key, value in zip("abc", defaults))
             method_metadata = {

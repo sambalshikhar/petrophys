@@ -6,20 +6,40 @@ package. The profile's call is::
 
     petrophys.export_context(
         folder, out, layout="package",
-        lithology_domain="carbonate",          # the only interpretation setting
+        lithology_domain="carbonate",
+        matrix_type="limestone",               # the Kharaib limestone
+        swirr=0.05,                            # irreducible Sw of the permeability equation
         formations=tops,                       # one formation per well
         split_by_lithology=True,               # one group per lithology run
     )
 
-Nothing comes from a table of per-well parameters:
+``matrix_type="limestone"`` is the matrix of the density and neutron
+porosity: the Kharaib-2 reservoir is limestone, and its density porosity on a
+limestone matrix agrees with the core porosity (CPOR) of the wells. A matrix
+picked from core grain density would put HW-29 and HW-3 on dolomite: HW-29's
+grain density from RHOB and CPOR sits near the limestone-dolomite midpoint
+once the fluid density is corrected for oil, and HW-3's density disagrees with
+its neutron and core porosity.
+
+``swirr=0.05`` is the irreducible water saturation of the oil column: the
+110 COSTA mercury-injection plugs (``petrophys.sample("costa_core_pc")``),
+converted to reservoir conditions with Craig Phillips's brine and oil
+densities, have a median saturation of 0.060 at 300 ft and 0.049 at 400 ft
+above the free-water level, and the 5th percentile of the dataset's own SW in
+the oil zone is 0.05.
+
+Nothing else comes from a table of per-well parameters:
 
 - Rw with its temperature, the bottom-hole temperature and the Archie
   exponents are read from each LAS header, as for any LAS.
 - Clay volume, porosity, saturation, permeability, the mineral solve (calcite
   and dolomite, as in any carbonate run) and the flags are the workflow's own,
   with its defaults.
-- The files' ``PHIE_CC`` and ``PERM_CC`` curves are the run's core-corrected
-  porosity and permeability, as for any file that carries them.
+- The files carry core porosity (``CPOR``) but no core permeability, so the
+  run corrects the files' ``PHIE_CC`` (kept as ``PHIE_CC_INPUT``) to ``CPOR``
+  and writes it as ``PHIE_CC``, and uses the files' ``PERM_CC`` as it stands.
+- ``PERM`` is Coates-Denoo with the carbonate constant
+  (``CARBONATE_COATES_COEFFICIENT``) and ``swirr``.
 - ``SW_INPUT``, the dataset's own saturation, is the run's ``SW`` wherever it
   holds a value, as for any file that carries an input saturation curve;
   Archie computes ``SW`` at the other depths.
@@ -52,7 +72,7 @@ COSTA_WELLS = (
 FORMATION_NAME = "KHARAIB-2 FM. TOP"
 
 #: The interpretation settings of the profile, as keywords of ``petrophys.export_context``.
-COSTA_V2_SETTINGS = {"lithology_domain": "carbonate"}
+COSTA_V2_SETTINGS = {"lithology_domain": "carbonate", "matrix_type": "limestone", "swirr": 0.05}
 #: Each well's formation is split into one context group per lithology run.
 COSTA_V2_SPLIT_BY_LITHOLOGY = True
 _TOPS_NAME = "costa_formation_tops_whole_well.xlsx"
@@ -92,9 +112,14 @@ def _export_costa_v2(
     **options: Any,
 ):
     """Interpret the COSTA LAS as a regular package export does, with the profile's settings."""
+    from petrophys.reporting.context import _settings_into_config
     from petrophys.reporting.reference_export import (
         export_reference_json_work_package_by_category_formation_lithology as exporter,
     )
+
+    # Settings the exporter takes no keyword for go into its workflow_config,
+    # as export_context puts them.
+    options = _settings_into_config({**COSTA_V2_SETTINGS, **options}, exporter)
 
     def run(tops: str | Path):
         return exporter(
@@ -104,7 +129,6 @@ def _export_costa_v2(
             pattern=pattern,
             well_names=well_names,
             split_by_lithology=COSTA_V2_SPLIT_BY_LITHOLOGY,
-            **COSTA_V2_SETTINGS,
             **options,
         )
 

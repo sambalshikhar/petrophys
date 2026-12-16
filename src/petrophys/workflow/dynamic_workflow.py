@@ -42,6 +42,7 @@ from petrophys.model.data_types import DataType
 from petrophys.model.units import UnitConverter, temperature_to_fahrenheit, temperature_unit
 from petrophys._internal.analysis_helpers import (
     curve_source_mnemonic,
+    format_curve_source,
     get_curve,
     get_curve_data_depthwise,
     interval_strings,
@@ -1445,7 +1446,8 @@ class DynamicWorkflowConfig:
     #: coefficient), ``b`` (the porosity exponent) and ``c`` (the Swirr
     #: exponent): Timur k = a (100 PHIE)^b / (100 Swirr)^c (defaults 0.136,
     #: 4.4, 2), Coates-Denoo k = a PHIE^b ((1 - Swirr) / Swirr)^c (10000, 4,
-    #: 2), Wyllie-Rose k = a PHIE^b / Swirr^c (62500, 6, 2). They apply to
+    #: 2; a is 15 in a carbonate domain or matrix), Wyllie-Rose k = a PHIE^b /
+    #: Swirr^c (62500, 6, 2). They apply to
     #: the equation the run uses (``perm_method``, or ``perm_fallback_method``
     #: where no core model is fitted); ``lith_vcl`` takes none. Not available
     #: under the "geolink" profile.
@@ -2286,6 +2288,17 @@ _CORE_POROSITY_MIN_R_SQUARED = 0.5
 #: those core_data reads core porosity from. The "geolink" profile
 #: ran the step on PHIC and CPOR only.
 _CORE_POROSITY_CURVES = ("PHIC", "CPOR", "CPOR-AMB", "CPOR_AMB")
+def _corrected_porosity_name(input_curve: str) -> str:
+    """The curve a core porosity correction of ``input_curve`` writes: PHIT_CC for PHIT,
+    PHIE_CC for an input PHIE_CC kept as PHIE_CC_INPUT."""
+    return input_curve[: -len("_INPUT")] if input_curve.endswith("_INPUT") else f"{input_curve}_CC"
+
+
+#: Core permeability mnemonics a same-well core model fits its transform to.
+_CORE_PERMEABILITY_CURVES = (
+    "KH_CORE", "CPERM", "K_CORE", "PERM_CORE", "CPERM-AMB-KL", "CPERM_AMB_KL",
+    "CPERM-AMB-AIR", "CPERM_AMB_AIR", "CPERM-AB-AIR",
+)
 
 #: Why the current profile writes no SXO or MHI for oil-based mud.
 _OBM_FLUSHED_ZONE_NOTE = (
@@ -4424,6 +4437,25 @@ class DynamicWorkflow:
         names = ["PERM"] if self._benchmark else ["PERM_CC", "PERM"]
         return [*names, *extra]
 
+    def _carbonate_coates_coefficient(self) -> Optional[float]:
+        """Coates-Denoo ``a`` of a carbonate run, None elsewhere.
+
+        A carbonate lithology domain or a limestone, calcite or dolomite matrix
+        takes ``CARBONATE_COATES_COEFFICIENT``; an ``a`` set in
+        ``perm_coefficients`` is used as given.
+        """
+        from petrophys.evaluation.net_pay.cutoffs import cutoff_family
+        from petrophys.interpretation.permeability.perm_module import CARBONATE_COATES_COEFFICIENT
+
+        if self._historical or self._reproducing_benchmark or "a" in (self.config.perm_coefficients or {}):
+            return None
+        matrix = str(self.config.matrix_type or "").strip().lower()
+        matrix = {"lime": "limestone", "ls": "limestone", "dolo": "dolomite"}.get(matrix, matrix)
+        carbonate_matrix = matrix in {"limestone", "calcite", "calcium_carbonate", "dolomite"}
+        if cutoff_family(str(self.config.lithology_domain)) == "carbonate" or carbonate_matrix:
+            return CARBONATE_COATES_COEFFICIENT
+        return None
+
     def _core_calibration_options(self, well: "Well") -> Dict[str, Any]:
         """PermeabilityModule options for the same-well core porosity correction.
 
@@ -4482,7 +4514,7 @@ class DynamicWorkflow:
             bound = np.clip(phit - phie, 0.0, None)
             return np.clip(phit_cc - bound, 0.0, phit_cc)
 
-    def _keep_input_core_curves(self, well: "Well", names: List[str]) -> str:
+    def _keep_input_core_curves(self, well: "Well", names: List[str], fitted_input: bool = False) -> str:
         """Keep input PHIE_CC/PERM_CC as PHIE_CC_INPUT/PERM_CC_INPUT (``"current"``).
 
         The run fits its own core model, so the input curves are set aside
@@ -4498,11 +4530,17 @@ class DynamicWorkflow:
             well.remove_curve(f"{name}_INPUT")
             well.rename_curve(name, f"{name}_INPUT")
             kept.append(f"{name}_INPUT")
-        message = (
-            f"Input curves {', '.join(names)} were kept as {', '.join(kept)} and not used: this run "
-            "fits its own core model, and PHIE_CC/PERM_CC are written only where that model's fit "
-            "is accepted."
-        )
+        if fitted_input:
+            message = (
+                f"Input curves {', '.join(names)} were kept as {', '.join(kept)}: this run fits the well's core "
+                "porosity to PHIE_CC_INPUT and writes the corrected porosity as PHIE_CC where the fit is accepted."
+            )
+        else:
+            message = (
+                f"Input curves {', '.join(names)} were kept as {', '.join(kept)} and not used: this run "
+                "fits its own core model, and PHIE_CC/PERM_CC are written only where that model's fit "
+                "is accepted."
+            )
         self._warn_assumed(message)
         return message
 
@@ -4537,6 +4575,18 @@ class DynamicWorkflow:
         skipped = WorkflowStep.CORE_CORRECTION.value in self.config.skip_steps
         has_core = self._has_curve(well, *self._core_porosity_names()) or self._peer_core_available()
         if has_core and not skipped:
+            if (
+                "PERM_CC" in present
+                and not self._peer_core_available()
+                and not self._has_curve(well, *_CORE_PERMEABILITY_CURVES)
+            ):
+                # Core porosity without core permeability: the run's core model
+                # corrects porosity only, and the input PERM_CC stays the run's.
+                self._warn_assumed(
+                    "Input PERM_CC is used as it stands by every step: the well has core porosity but no "
+                    "core permeability, so this run's core model corrects porosity only."
+                )
+                return ("PERM_CC",)
             return ()
         reason = (
             "core_correction is in skip_steps"
@@ -4634,7 +4684,7 @@ class DynamicWorkflow:
             sign = "-" if fit["B"] < 0 else "+"
             decisions.append(
                 f"Core porosity correction ({fit.get('source_formation') or 'all depths'}): "
-                f"{fit['input_curve']}_CC = {fit['A']:.3f} * {fit['input_curve']} {sign} "
+                f"{_corrected_porosity_name(fit['input_curve'])} = {fit['A']:.3f} * {fit['input_curve']} {sign} "
                 f"{abs(fit['B']):.3f} (n={fit['n_points']}, r^2={fit['r_squared']:.2f})"
             )
         if phie_cc_written and fits and all(fit["input_curve"] == "PHIT" for fit in fits):
@@ -7976,6 +8026,46 @@ class DynamicWorkflow:
         return reference_temp, at_reference, correct_rw_temperature(at_reference, reference_temp, temp_profile, "F")
 
     def _step_rw(self, well: "Well") -> StepResult:
+        """Rw by its priority chain, with the apparent water resistivity RWA written first.
+
+        RWA needs only deep resistivity, porosity and the Archie a and m, so
+        it is written whether or not an Rw is found (outside the benchmark
+        profiles, whose packages carry no RWA).
+        """
+        rwa_decision = None if (self._historical or self._reproducing_benchmark) else self._write_rwa(well)
+        trace = self._step_rw_chain(well)
+        if rwa_decision is not None:
+            trace.output_curves = [*trace.output_curves, "RWA"]
+            trace.decisions = [*trace.decisions, rwa_decision]
+        return trace
+
+    def _write_rwa(self, well: "Well") -> Optional[str]:
+        """Write ``RWA = Rt * phi^m / a`` (the Rwa method; Asquith and Krygowski, 2004).
+
+        ``phi`` is the effective porosity SW reads (PHIE_CC, else PHIE, depth
+        by depth) and ``a`` and ``m`` are each sample's Archie coefficients.
+        RWA equals Rw in clean water-bearing rock and exceeds it where
+        hydrocarbon is present. Returns the trace line, or None without deep
+        resistivity or porosity.
+        """
+        rt_curve = get_curve(well, ["RDEP", "RT"])
+        phi, phi_source, _ = get_curve_data_depthwise(well, self._phie_names(include_phit=False))
+        if rt_curve is None or phi is None:
+            return None
+        rt = np.asarray(rt_curve.data, dtype=float)
+        phi = np.asarray(phi, dtype=float)
+        archie_a, archie_m, _, _ = self._archie_coefficients_for_lithology(
+            self._build_lithology_log(well), well.n_samples)
+        with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+            valid = np.isfinite(rt) & np.isfinite(phi) & (rt > 0.0) & (phi > 0.0)
+            rwa = np.where(valid, rt * np.power(np.where(valid, phi, 1.0), archie_m) / archie_a, np.nan)
+        well.add_curve("RWA", rwa, "ohm.m", "Apparent water resistivity, Rt * phi^m / a")
+        return (
+            f"RWA = {rt_curve.mnemonic} * phi^m / a, phi the effective porosity ({format_curve_source(phi_source)}) "
+            f"and a and m each sample's Archie coefficients, at {_samples(int(np.count_nonzero(valid)))}"
+        )
+
+    def _step_rw_chain(self, well: "Well") -> StepResult:
         from petrophys.interpretation.electrical.rw.rw_module import RwModule
         from petrophys.interpretation.electrical.rw.salinity_rw import rw_from_salinity, salinity_from_rw
         from petrophys.interpretation.electrical.rw.sp_rw import sp_lines, rw_from_sp
@@ -9588,7 +9678,13 @@ class DynamicWorkflow:
         decisions: list[str] = []
         outputs: list[str] = []
 
-        stale_core_curves = [name for name in ("PHIE_CC", "PERM_CC") if well.get(name) is not None]
+        stale_core_curves = [
+            name for name in ("PHIE_CC", "PERM_CC")
+            if well.get(name) is not None and name not in self._input_core_basis
+        ]
+        # An input PHIE_CC is the well's delivered effective porosity: the core
+        # porosity is fitted to it, and the corrected curve is PHIE_CC again.
+        input_porosity_basis = not self._historical and "PHIE_CC" in stale_core_curves
         if stale_core_curves and self._historical:
             for curve_name in stale_core_curves:
                 well.remove_curve(curve_name)
@@ -9596,7 +9692,7 @@ class DynamicWorkflow:
                 "PHIE_CC and PERM_CC of the input replaced by this run's core correction"
             )
         elif stale_core_curves:
-            decisions.append(self._keep_input_core_curves(well, stale_core_curves))
+            decisions.append(self._keep_input_core_curves(well, stale_core_curves, input_porosity_basis))
 
         perm_module = PermeabilityModule(
             method=self.config.perm_method,
@@ -9604,7 +9700,11 @@ class DynamicWorkflow:
             use_peer_core=self.config.use_peer_core,
             porosity_curves=["PHIE"] if self._benchmark else None,
             coefficients=self.config.perm_coefficients,
-            **self._core_calibration_options(well),
+            coates_coefficient=self._carbonate_coates_coefficient(),
+            **{
+                **self._core_calibration_options(well),
+                **({"core_porosity_curve": "PHIE_CC_INPUT"} if input_porosity_basis else {}),
+            },
         )
         result = perm_module.calculate_core_correction(
             well,
@@ -9616,7 +9716,7 @@ class DynamicWorkflow:
         perm_core = result.metadata.get("perm_core")
         if self._dataset == "geolink_train":
             phi_corecal = self._train_core_porosity(phi_corecal, perm_core)
-        if phi_corecal is not None and not self._reproducing_benchmark:
+        if phi_corecal is not None and not self._reproducing_benchmark and not input_porosity_basis:
             phi_corecal = self._effective_core_porosity(well, phi_corecal)
         if phi_corecal is not None:
             well.add_curve(
@@ -9660,10 +9760,16 @@ class DynamicWorkflow:
                 f"({_CORE_SOURCE_TEXT.get(model.get('source_type'), model.get('source_type'))}): "
                 f"{model.get('core_porosity_curve') or 'core porosity'} and "
                 f"{model.get('core_permeability_curve') or 'core permeability'}"
+                if model.get("core_permeability_curve") or self._reproducing_benchmark
+                else f"{model.get('core_porosity_curve') or 'core porosity'} only, no core permeability"
             )
         if not self._reproducing_benchmark:
-            # Core porosity is fitted to PHIT, and PHIT - PHIE is taken off again.
-            trace.input_curves = [name for name in ("PHIT", "PHIE") if get_curve(well, [name]) is not None]
+            # Core porosity is fitted to PHIT, and PHIT - PHIE is taken off again;
+            # an input PHIE_CC is fitted as it is, being effective porosity already.
+            trace.input_curves = (
+                ["PHIE_CC_INPUT"] if input_porosity_basis
+                else [name for name in ("PHIT", "PHIE") if get_curve(well, [name]) is not None]
+            )
             cutoff = self._net_rock_vcl_cutoff(well)
             cutoff_text = (
                 f"{float(cutoff[0]):.2f}" if np.ptp(cutoff) == 0
@@ -10206,6 +10312,7 @@ class DynamicWorkflow:
             porosity_curves=["PHIE"] if self._benchmark else None,
             lithology_curve=code_curve or "LITHOLOGY_GEOLINK",
             coefficients=self.config.perm_coefficients,
+            coates_coefficient=self._carbonate_coates_coefficient(),
             **self._core_calibration_options(well),
         )
         lithology = None
@@ -10405,8 +10512,11 @@ class DynamicWorkflow:
             groups = method_metadata.get("lithology_parameter_groups") or []
             if groups:
                 decisions.append("lith_vcl parameter groups used: " + ", ".join(groups))
-        elif method_metadata.get("coefficients_set") and empirical_method in {"coates", "timur", "wyllie_rose"}:
-            # The equation with the coefficients set.
+        elif (
+            method_metadata.get("coefficients_set") or method_metadata.get("carbonate_coefficient")
+        ) and empirical_method in {"coates", "timur", "wyllie_rose"}:
+            # The equation with the coefficients set, or with the carbonate
+            # Coates-Denoo constant.
             name = {"coates": "Coates-Denoo", "timur": "Timur", "wyllie_rose": "Wyllie-Rose"}[empirical_method]
             decisions.append(f"{name} empirical permeability: k = {method_metadata['equation']}")
         elif empirical_method == "coates":

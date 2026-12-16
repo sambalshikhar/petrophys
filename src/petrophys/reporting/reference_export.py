@@ -1616,6 +1616,10 @@ def _derived_logs_computed(
             _canonical_delivery_curve_name(curve)
             for curve in (set(well.curves) - set(original_curves) - standardized)
         )
+        # An input curve the run keeps as <name>_INPUT before writing its own
+        # <name> (PHIE_CC_INPUT, PERM_CC_INPUT) is the input as read, not a derived log.
+        read = {_canonical_delivery_curve_name(curve) for curve in original_curves}
+        derived = {curve for curve in derived if not (curve.endswith("_INPUT") and curve[: -len("_INPUT")] in read)}
 
     # Keep the reference-style list on canonical mnemonics rather than
     # method-specific aliases that are internal compatibility artifacts.
@@ -4218,8 +4222,11 @@ def _sw_route_reason_text(model: str, params: dict[str, Any]) -> str:
 def _permeability_equation_text(method: str, params: dict[str, Any]) -> str:
     method_norm = str(method or "").strip().lower()
     metadata = params.get("empirical_method_metadata") or {}
-    if metadata.get("coefficients_set") and method_norm in {"timur", "coates", "coates_denoo", "wyllie_rose"}:
-        # The equation with the coefficients the run was given.
+    if (metadata.get("coefficients_set") or metadata.get("carbonate_coefficient")) and method_norm in {
+        "timur", "coates", "coates_denoo", "wyllie_rose"
+    }:
+        # The equation with the coefficients the run was given, or with the
+        # carbonate Coates-Denoo constant.
         name = {"timur": "Timur", "wyllie_rose": "Wyllie-Rose"}.get(method_norm, "Coates-Denoo")
         return f"{name} k={str(metadata['equation']).replace(' ', '')}"
     if method_norm == "timur":
@@ -4811,10 +4818,13 @@ def _compact_curve_note(
             return f"RW: skipped because {reason}."
         return _rw_curve_note(step, well)
     if curve == "RWA":
+        if status == "missing":
+            return f"RWA: skipped because {reason}."
+        if benchmark:
+            return "RWA: RDEP*PHIE^m/a using Archie m and a; finite only where RDEP>0 and PHIE>0."
         return (
-            f"RWA: skipped because {reason}."
-            if status == "missing"
-            else "RWA: RDEP*PHIE^m/a using Archie m and a; finite only where RDEP>0 and PHIE>0."
+            "RWA: RDEP*PHI^m/a, PHI the effective porosity (PHIE_CC, else PHIE) and a and m the "
+            "Archie coefficients; finite only where RDEP>0 and PHI>0."
         )
     if curve == "SAL":
         return (
@@ -4994,6 +5004,14 @@ def _compact_curve_note(
         return f"PERM_CC: skipped because {reason}."
     if curve == "PHIE_CC":
         if status == "computed" and step is not None:
+            fits = params.get("core_porosity_fits") or []
+            if fits and all(fit.get("input_curve") == "PHIE_CC_INPUT" for fit in fits):
+                return (
+                    "PHIE_CC: the input PHIE_CC, kept as PHIE_CC_INPUT, corrected to the well's core porosity; "
+                    "PHIE_CC=A*PHIE_CC_INPUT+B where PHIE_CC_INPUT>0.01 (at or below 0.01 the input value), "
+                    "clipped 0-0.5."
+                    + _core_model_text(params)
+                )
             if _core_porosity_fitted_to_phit(params):
                 return (
                     "PHIE_CC: same-well core porosity correction fitted to PHIT; "
@@ -6267,6 +6285,7 @@ def _build_delivery_computation_notes(
                 str(step.parameters.get("empirical_method")).strip().lower(): (step.parameters.get("empirical_method_metadata") or {})
                 for step in permeability_steps
                 if (step.parameters.get("empirical_method_metadata") or {}).get("coefficients_set")
+                or (step.parameters.get("empirical_method_metadata") or {}).get("carbonate_coefficient")
             }
             for method_name, metadata in set_equations.items():
                 label = {"timur": "Timur", "coates": "Coates-Denoo", "wyllie_rose": "Wyllie-Rose"}.get(method_name, method_name)
