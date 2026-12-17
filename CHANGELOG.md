@@ -4,6 +4,23 @@ Release notes for Petrophys: what each version of the library does.
 
 ## Unreleased
 
+### Benchmark context packages
+
+- The `costa` context profile is `costa_v1`, the published COSTA package: the 17 COSTA wells
+  interpreted with the package's per-well parameter table and reference carbonate volumes
+  (`costa_interpretation_parameters.csv` and `costa_reference_carbonate_volumes.csv` in
+  `petrophys/_internal/data`), SW from the source saturation where there is one, SO = 1 - SW,
+  and the package's per-curve method notes. 4.0.0 had removed it and given the name `costa` to
+  `costa_v2`. The package's LAS files hold no core porosity curve, so the profile reads the
+  bundled files without `CPOR`, which leaves the package's files byte for byte
+  (`petrophys.reporting._costa_context.package_input_files`). Of the package's 271 files the
+  profile computes 226 byte for byte; the 45 `numerical` files differ from the published ones
+  in the ELECTROFACIES statistics alone, which the package clustered without a seed.
+- `costa_v2`, the regular carbonate interpretation of the same wells, is selected by its own
+  name (`context_profile="costa_v2"`, `--profile costa_v2`,
+  `generate_benchmark_context.py --dataset costa_v2`), and computes the same 193 files as
+  under 4.0.0.
+
 ### Interpretation
 
 - Core curves are standard curves of the one alias table, found as the logs are. `PHIC`

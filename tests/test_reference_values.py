@@ -67,16 +67,50 @@ class ReferenceValueTests(unittest.TestCase):
 
 
 class CostaProfileTests(unittest.TestCase):
-    """The "costa" context profile is the regular carbonate package export with the profile's
-    settings, split by lithology."""
-
-    WELLS = ("HW-3", "HW-10")
+    """The "costa" context profile is costa_v1, the COSTA package computed with its parameter tables."""
 
     def test_names(self):
         from petrophys.reporting import get_context_profile, identify_context_profile
 
-        self.assertEqual(get_context_profile("costa").name, "costa_v2")
-        self.assertEqual(identify_context_profile(pp.sample("HW-3")).name, "costa_v2")
+        self.assertEqual(get_context_profile("costa").name, "costa_v1")
+        self.assertEqual(get_context_profile("costa-v1").name, "costa_v1")
+        self.assertEqual(get_context_profile("costa-v2").name, "costa_v2")
+        self.assertEqual(identify_context_profile(pp.sample("HW-3")).name, "costa_v1")
+
+    def test_the_profile_reads_the_files_of_its_package(self):
+        """The package's files hold no core porosity curve: the profile reads the bundled files without CPOR."""
+        from petrophys.reporting._costa_context import package_input_files
+
+        with tempfile.TemporaryDirectory() as folder:
+            staged = package_input_files(Path(pp.sample("HW-3")).parent, Path(folder) / "input", "HW-3.las")
+            bundled = Path(pp.sample("HW-3")).read_bytes().decode("latin-1").splitlines()
+            read = (staged / "HW-3.las").read_bytes().decode("latin-1").splitlines()
+            self.assertEqual(len(read), len(bundled) - 1)                       # the CPOR curve line
+            self.assertTrue(any(line.startswith("CPOR") for line in bundled))
+            self.assertFalse(any(line.startswith("CPOR") for line in read))
+            start = bundled.index(next(line for line in bundled if line.startswith("~A")))
+            # Every data row is the bundled row without its last column, the kept columns as they are.
+            for kept, row in zip(read[start:], bundled[start + 1:]):
+                self.assertTrue(row.startswith(kept) and len(row[len(kept):].split()) == 1, row)
+            self.assertNotIn("CPOR", pp.read(staged / "HW-3.las").curves)
+            # A file of the package, without the curve, is copied as it is.
+            again = package_input_files(staged, Path(folder) / "again")
+            self.assertEqual((again / "HW-3.las").read_bytes(), (staged / "HW-3.las").read_bytes())
+
+    def test_the_context_leaves_core_porosity_out(self):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            result = pp.interpret(pp.sample("HW-3"), context_profile="costa")
+        self.assertEqual(result.context_profile, "costa_v1")
+        self.assertIsNone(result.well.get("CPOR"))
+        self.assertIsNone(result.well.get("PHIC"))
+
+
+class CostaV2ProfileTests(unittest.TestCase):
+    """The "costa_v2" context profile is the regular carbonate package export with the profile's
+    settings, split by lithology."""
+
+    WELLS = ("HW-3", "HW-10")
 
     def test_package_equals_the_regular_carbonate_export(self):
         from petrophys.reporting._costa_v2_context import write_costa_formation_tops
@@ -89,7 +123,7 @@ class CostaProfileTests(unittest.TestCase):
             for name in self.WELLS:
                 shutil.copy(pp.sample(name), wells / f"{name}.las")
             tops = write_costa_formation_tops(wells, root / "tops.xlsx")
-            pp.export_context(None, root / "profile", layout="package", context_profile="costa",
+            pp.export_context(None, root / "profile", layout="package", context_profile="costa_v2",
                               well_names=list(self.WELLS))
             pp.export_context(wells, root / "regular", layout="package", lithology_domain="carbonate",
                               matrix_type="limestone", swirr=0.05, formations=tops, split_by_lithology=True)
@@ -145,7 +179,7 @@ class CostaProfileTests(unittest.TestCase):
             packaged = json.loads(profile[f"lithology/{stem}_lithology.json"])
             info = packaged["analysis_results"]["lithology_group_info"]
             records = context_group_record(
-                pp.interpret(pp.sample("HW-3"), context_profile="costa"), info["start_depth"], info["end_depth"],
+                pp.interpret(pp.sample("HW-3"), context_profile="costa_v2"), info["start_depth"], info["end_depth"],
                 formation_name="KHARAIB-2 FM. TOP", group_name="LIMESTONE_GROUP_2", lithology="LIMESTONE",
                 formation_info=packaged["formation_info"])
             for category, record in records.items():
@@ -196,7 +230,8 @@ class ProfileCalculationTests(unittest.TestCase):
         with profile_calculations(None):
             self.assertFalse(reproducing_context_package())
         for name, benchmark, dataset in (("geolink", True, None), ("geolink_train", True, "geolink_train"),
-                                         ("danish", True, "danish"), ("costa", False, None)):
+                                         ("danish", True, "danish"), ("costa", True, "costa"),
+                                         ("costa_v2", False, None)):
             with self.subTest(profile=name), profile_calculations(name):
                 self.assertTrue(reproducing_context_package())
                 self.assertIs(reproducing_benchmark(), benchmark)
@@ -207,7 +242,7 @@ class ProfileCalculationTests(unittest.TestCase):
             pass
 
     def test_an_analysis_of_a_costa_well_reads_the_costa_package_limits(self):
-        """The carbonate check under the costa profile's calculations keeps the PEF and RHOB limits of its package."""
+        """The carbonate check under the costa_v2 profile's calculations keeps the PEF and RHOB limits of its package."""
         import numpy as np
 
         from petrophys.evaluation.diagnostics.lithology_analysis import LithologyAnalysis
@@ -220,7 +255,7 @@ class ProfileCalculationTests(unittest.TestCase):
         well.add_curve("GR", np.full(6, 20.0), "gAPI")
         well.add_curve("PEF", np.array([5.0, 5.0, 5.0, 3.0, 3.0, 1.5]), "b/e")
         regular = LithologyAnalysis().analyze(well, add_curves=False).sections["carbonate_analysis"].intervals
-        with profile_calculations("costa"):
+        with profile_calculations("costa_v2"):
             costa = LithologyAnalysis().analyze(well, add_curves=False).sections["carbonate_analysis"].intervals
         self.assertEqual(regular["CARBONATE_UNDETERMINED"], ["1000.0-1002.5 ft"])
         self.assertEqual(costa["CARBONATE_LOG_MISMATCH"], ["1000.0-1002.0 ft"])

@@ -68,11 +68,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--dataset",
-        choices=("auto", "geolink", "geolink_train", "costa", "danish"),
+        choices=("auto", "geolink", "geolink_train", "costa", "costa_v2", "danish"),
         default="auto",
         help=(
-            "Eval collection (default: detect from the well names). costa is the regular carbonate "
-            "interpretation (costa_v2)."
+            "Eval collection (default: detect from the well names). costa is the COSTA package of the "
+            "per-well parameter tables (costa_v1); costa_v2 is the regular carbonate interpretation."
         ),
     )
     parser.add_argument(
@@ -193,8 +193,8 @@ def _detect_dataset(
         recursive=args.recursive,
     )
     if profile is not None:
-        # The COSTA wells are identified as costa_v2, which "costa" names.
-        return "costa" if profile.name == "costa_v2" else profile.name.removesuffix("_v1")
+        # The COSTA wells are identified as costa_v1, which "costa" names.
+        return profile.name.removesuffix("_v1")
     parser.error(
         "could not identify the eval collection. Use a recognized GeoLink, GeoLink training, COSTA, "
         "or Danish LAS file, or set --dataset explicitly."
@@ -279,7 +279,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     dataset = _detect_dataset(parser, args, input_path, input_dir, well_names)
 
-    if dataset in {"costa", "danish", "geolink_train"}:
+    if dataset in {"costa", "costa_v2", "danish", "geolink_train"}:
         return _export_profile(parser, args, dataset, input_dir, well_names)
     from_raw = args.from_raw or (
         single_file and not _looks_like_processed_geolink(input_path)

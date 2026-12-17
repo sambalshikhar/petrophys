@@ -59,47 +59,21 @@ logs have no mineral solution and so no lithology (``LITHO`` 0,
 from __future__ import annotations
 
 import tempfile
-from importlib import resources
 from pathlib import Path
 from typing import Any, Optional, Sequence
 
-#: Wells of the COSTA package, by file stem.
-COSTA_WELLS = (
-    "HW-10", "HW-24", "HW-25", "HW-26", "HW-27", "HW-28", "HW-29", "HW-3", "HW-30",
-    "HW-31", "HW-32", "HW-4", "HW-5", "HW-6", "HW-7", "HW-8", "HW-9",
+from petrophys.reporting._costa_context import (  # noqa: F401  (the wells and formation of both COSTA profiles)
+    COSTA_WELLS,
+    FORMATION_NAME,
+    _costa_source,
+    write_costa_formation_tops,
 )
-#: The one formation of each COSTA file, from its first logged sample.
-FORMATION_NAME = "KHARAIB-2 FM. TOP"
 
 #: The interpretation settings of the profile, as keywords of ``petrophys.export_context``.
 COSTA_V2_SETTINGS = {"lithology_domain": "carbonate", "matrix_type": "limestone", "swirr": 0.05}
 #: Each well's formation is split into one context group per lithology run.
 COSTA_V2_SPLIT_BY_LITHOLOGY = True
 _TOPS_NAME = "costa_formation_tops_whole_well.xlsx"
-
-
-def _costa_source(input_dir: Optional[str | Path]) -> Path:
-    """The COSTA LAS folder: ``input_dir``, or the copies bundled with petrophys."""
-    if input_dir is None:
-        return Path(str(resources.files("petrophys").joinpath("datasets/costa")))
-    return Path(input_dir)
-
-
-def write_costa_formation_tops(processed_dir: str | Path, tops_file: str | Path) -> Path:
-    """One formation, KHARAIB-2 FM. TOP, from the first sample of each LAS in ``processed_dir``."""
-    import pandas as pd
-
-    from petrophys.io import read_las
-
-    rows = []
-    for file_path in sorted(Path(processed_dir).glob("*.las")):
-        well = read_las(file_path)
-        if well.top is not None:
-            rows.append({"well": file_path.stem, "formation": FORMATION_NAME, "md_top": float(well.top)})
-    output = Path(tops_file)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame(rows).to_excel(output, index=False)
-    return output
 
 
 def _export_costa_v2(

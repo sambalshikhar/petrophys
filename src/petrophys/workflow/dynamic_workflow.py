@@ -2202,7 +2202,8 @@ _RERUN_CALCULATIONS_REQUESTED: ContextVar[bool] = ContextVar(
 )
 #: The published context packages besides GeoLink's eval package whose
 #: calculations the "geolink" profile keeps. All were interpreted with the
-#: calculations of the GeoLink re-run. The GeoLink
+#: calculations of the GeoLink re-run; the COSTA package also with the two
+#: saturation rules of :meth:`DynamicWorkflow._costa_saturation`. The GeoLink
 #: training package ("geolink_train") also corrected Rw estimates for
 #: temperature with Arps (:meth:`DynamicWorkflow._train_rw_curve`), calibrated
 #: core porosity only together with core permeability
@@ -2211,7 +2212,7 @@ _RERUN_CALCULATIONS_REQUESTED: ContextVar[bool] = ContextVar(
 #: grouped a well without lithology codes by the LITHO of its lithology step
 #: (:meth:`DynamicWorkflow._train_lithology_codes`), and flagged bad hole
 #: from |DRHO| alone where the well records no bit size.
-_DATASET_CALCULATIONS = ("danish", "geolink_train")
+_DATASET_CALCULATIONS = ("danish", "costa", "geolink_train")
 #: The dataset inside :func:`_dataset_calculations`, else None.
 _DATASET_CALCULATIONS_REQUESTED: ContextVar[Optional[str]] = ContextVar(
     "petrophys_dataset_calculations_requested", default=None
@@ -2705,7 +2706,7 @@ def _rerun_calculations(enabled: bool = True) -> Iterator[None]:
 def _dataset_calculations(dataset: str) -> Iterator[None]:
     """Give every "geolink" run inside the block the calculations of ``dataset``'s package.
 
-    ``dataset`` is ``"danish"`` or ``"geolink_train"``
+    ``dataset`` is ``"danish"``, ``"costa"`` or ``"geolink_train"``
     (:data:`_DATASET_CALCULATIONS`). These packages were interpreted with the
     calculations of the GeoLink re-run, so every run inside the block also
     gets those.
@@ -7760,6 +7761,38 @@ class DynamicWorkflow:
         trace.decisions = decisions
         return trace
 
+    def _costa_saturation(
+        self, well: "Well", computed_sw: np.ndarray, model: str
+    ) -> Tuple[List[str], Optional[str], Dict[str, Any], np.ndarray, np.ndarray, np.ndarray]:
+        """Write SW and SO as the COSTA package's interpretation did.
+
+        SW takes the source saturation (SW_INPUT, SW_RAW or SW_SOURCE) where it
+        is finite and within 0-1, and the computed SW elsewhere; SO = 1 - SW
+        wherever SW is finite.
+
+        Returns
+        -------
+        tuple
+            The output curves, the source curve's name and metadata, the
+            samples it gave, the samples SO covers, and the SW written.
+        """
+        source_sw, source_sw_source, source_sw_meta = get_curve_data_depthwise(
+            well, ["SW_INPUT", "SW_RAW", "SW_SOURCE"]
+        )
+        if source_sw is None:
+            source_sw_mask = np.zeros(well.n_samples, dtype=bool)
+        else:
+            source_sw_mask = np.isfinite(source_sw) & (source_sw >= 0.0) & (source_sw <= 1.0)
+        final_sw = computed_sw.copy()
+        if source_sw is not None:
+            final_sw[source_sw_mask] = source_sw[source_sw_mask]
+        well.add_curve("SW", final_sw, "v/v", f"Water Saturation ({model}; source input priority)")
+        so = np.full(final_sw.shape, np.nan, dtype=float)
+        so_valid = np.isfinite(final_sw)
+        so[so_valid] = 1.0 - final_sw[so_valid]
+        well.add_curve("SO", so, "v/v", "Oil Saturation")
+        return ["SW", "SO"], source_sw_source, dict(source_sw_meta or {}), source_sw_mask, so_valid, final_sw
+
     def _keep_delivered_sw(self, well: "Well") -> bool:
         """Keep an SW curve the well was read with as SW_INPUT, before the run writes SW.
 
@@ -9985,22 +10018,27 @@ class DynamicWorkflow:
         source_sw_mask = np.zeros(well.n_samples, dtype=bool)
         so_valid = None
         written_sw = computed_sw
-        description = f"Water Saturation ({result.model})"
-        if not self._historical and self.config.use_input_saturation:
-            written_sw, source_sw_source, source_sw_meta, source_sw_mask = self._input_saturation(
-                well, computed_sw)
-            if np.any(source_sw_mask):
-                description = f"Water Saturation ({source_sw_source} where given; {result.model} elsewhere)"
-                if result.sxo is not None:
-                    # The quick-look SXO follows the SW that is written.
-                    sxo = np.asarray(result.sxo, dtype=float)
-                    with np.errstate(invalid="ignore"):
-                        quicklook = source_sw_mask & np.isclose(sxo, np.power(computed_sw, 0.2), equal_nan=False)
-                    result.sxo = np.where(quicklook, np.power(written_sw, 0.2), sxo)
-        written = well.add_curve("SW", written_sw, "v/v", description)
-        if not self._historical:
-            written.metadata.custom[_COMPUTED_BY] = "petrophys"
-        outputs = ["SW"]
+        if self._dataset == "costa":
+            outputs, source_sw_source, source_sw_meta, source_sw_mask, so_valid, written_sw = (
+                self._costa_saturation(well, computed_sw, result.model)
+            )
+        else:
+            description = f"Water Saturation ({result.model})"
+            if not self._historical and self.config.use_input_saturation:
+                written_sw, source_sw_source, source_sw_meta, source_sw_mask = self._input_saturation(
+                    well, computed_sw)
+                if np.any(source_sw_mask):
+                    description = f"Water Saturation ({source_sw_source} where given; {result.model} elsewhere)"
+                    if result.sxo is not None:
+                        # The quick-look SXO follows the SW that is written.
+                        sxo = np.asarray(result.sxo, dtype=float)
+                        with np.errstate(invalid="ignore"):
+                            quicklook = source_sw_mask & np.isclose(sxo, np.power(computed_sw, 0.2), equal_nan=False)
+                        result.sxo = np.where(quicklook, np.power(written_sw, 0.2), sxo)
+            written = well.add_curve("SW", written_sw, "v/v", description)
+            if not self._historical:
+                written.metadata.custom[_COMPUTED_BY] = "petrophys"
+            outputs = ["SW"]
         sxo_method, sxo_reason = result.sxo_method, result.sxo_reason
         sxo_method_counts = result.sxo_method_counts or {}
         if not flushed_zone:
@@ -10165,7 +10203,7 @@ class DynamicWorkflow:
             "Archie coefficients from lithology"
             + (f" ({_lithology_source_text(self._lithology_source)})" if self._lithology_source else "")
         )
-        if np.any(source_sw_mask):
+        if np.any(source_sw_mask) and self._dataset != "costa":
             trace.decisions.append(
                 f"SW is the input saturation {source_sw_source}"
                 + (", the SW curve the well was read with," if self._delivered_sw_kept else "")

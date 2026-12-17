@@ -1,8 +1,8 @@
 """Whether the code runs to reproduce a benchmark context package.
 
-The GeoLink, GeoLink training and Danish context profiles apply
+The GeoLink, GeoLink training, COSTA and Danish context profiles apply
 dataset-specific calculation rules within :func:`historical_benchmark`. The
-COSTA profile (``costa_v2``) runs the regular calculations within
+``costa_v2`` profile runs the regular calculations within
 :func:`regular_package`, which keeps the calculations its package was
 computed with. Outside both, the library uses its default calculation rules.
 

@@ -299,7 +299,7 @@ class CrossoverWithoutBadHole(unittest.TestCase):
 
 
 class CarbonateCoreRwaAndCoates(unittest.TestCase):
-    """HW-3 as the costa profile runs it: core porosity (CPOR) and no core
+    """HW-3 as the costa_v2 profile runs it: core porosity (CPOR) and no core
     permeability, a limestone carbonate run with Swirr 0.05."""
 
     @classmethod
