@@ -682,5 +682,109 @@ class SampleStatistics(unittest.TestCase):
         self.assertEqual(floor.count, 0)
 
 
+class CoreCurveNames(unittest.TestCase):
+    """Core curves are found by the alias table and the user's mapping, as logs are."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.text = Path(pp.sample("HW-6")).read_text()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def renamed(self, name, **read_options):
+        """COSTA HW-6 with its core porosity curve CPOR under another name."""
+        import re
+
+        path = Path(self.folder.name) / f"HW-6_{name}.las"
+        path.write_text(re.sub(r"^CPOR(\s*\.)", lambda m: name.ljust(4) + m.group(1), self.text, flags=re.M))
+        return pp.read(path, **read_options)
+
+    @staticmethod
+    def fits_core_porosity(well):
+        """True when the run fitted its core model: the input PHIE_CC is set aside."""
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            return "PHIE_CC_INPUT" in pp.interpret(well).well.curves
+
+    def test_each_alias_names_one_standard_curve(self):
+        from petrophys.preprocessing.standardization.alias_map import ALIAS_MAP
+
+        owners = {}
+        for standard, names in ALIAS_MAP.items():
+            for name in {standard, *names}:
+                owners.setdefault(name.upper(), set()).add(standard)
+        # SGR, CGR and HSGR are spectral curves that also stand in for GR.
+        shared = {name: sorted(found) for name, found in owners.items()
+                  if len(found) > 1 and name not in {"SGR", "CGR", "HSGR"}}
+        self.assertEqual(shared, {})
+
+    def test_core_porosity_names(self):
+        for name in ("CPOR", "PHIC", "CORE_POR", "PHI_CORE", "CORE_POROSITY", "CPOR_AMB"):
+            with self.subTest(name=name):
+                self.assertTrue(self.fits_core_porosity(self.renamed(name)))
+        # A porosity that does not say core is a log-derived curve.
+        for name in ("POROSITY", "PHI"):
+            with self.subTest(name=name):
+                self.assertFalse(self.fits_core_porosity(self.renamed(name)))
+
+    def test_user_mapping_places_a_core_curve(self):
+        self.assertFalse(self.fits_core_porosity(self.renamed("LABPOR")))
+        self.assertTrue(self.fits_core_porosity(self.renamed("LABPOR", curve_aliases={"LABPOR": "PHIC"})))
+        # An alias stands for its standard name in a mapping, as RT does for RDEP.
+        self.assertTrue(self.fits_core_porosity(self.renamed("LABPOR", curve_aliases={"LABPOR": "CPOR"})))
+
+    def test_core_permeability_names(self):
+        def fits_core_permeability(name):
+            well = pp.read(pp.sample("HW-6"))
+            well.add_curve(name, np.asarray(well["PERM_CC"].data, dtype=float), unit="mD")
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                return "PERM_CC_INPUT" in pp.interpret(well).well.curves
+
+        for name in ("KH_CORE", "CORE_PERM", "KAIR", "KLINK"):
+            with self.subTest(name=name):
+                self.assertTrue(fits_core_permeability(name))
+        # KH may be a log-derived curve or a permeability-thickness, and a
+        # vertical permeability is never read as the horizontal one.
+        for name in ("KH", "KV_CORE", "CKV"):
+            with self.subTest(name=name):
+                self.assertFalse(fits_core_permeability(name))
+
+    def test_core_data_reads_the_alias_table(self):
+        from petrophys.interpretation.core_analysis import core_data
+
+        reference = core_data(pp.read(pp.sample("HW-6")))
+        well = self.renamed("CORE_POR")
+        np.testing.assert_array_equal(core_data(well).porosity, reference.porosity)
+        mapped = self.renamed("LABPOR", curve_aliases={"LABPOR": "PHIC"})
+        np.testing.assert_array_equal(core_data(mapped).porosity, reference.porosity)
+        # Named curves are read as given: the well has no curve PHIC.
+        with self.assertRaises(ValueError):
+            core_data(well, porosity_curves=["PHIC"])
+
+    def test_context_profiles_keep_their_core_names(self):
+        from petrophys._internal.benchmark import historical_benchmark, regular_package
+        from petrophys.preprocessing.standardization.alias_map import (
+            get_aliases, get_standard_mnemonic, standard_names,
+        )
+
+        self.assertEqual(get_standard_mnemonic("CORE_POR"), "PHIC")
+        self.assertEqual(get_standard_mnemonic("CSW"), "SWC")
+        self.assertIn("PHIC", standard_names())
+        for gate in (historical_benchmark, regular_package):
+            with self.subTest(gate=gate.__name__), gate():
+                for name in ("CORE_POR", "CPOR", "KAIR", "CGD", "CSW", "PHIC:1"):
+                    self.assertEqual(get_standard_mnemonic(name), name)
+                self.assertEqual(get_aliases("PHIC"), [])
+                self.assertEqual(get_aliases("SWC"), ["SW_CORE", "CORE_SW"])
+                self.assertFalse({"PHIC", "KH_CORE", "KV_CORE", "GDEN"} & set(standard_names()))
+        with regular_package():
+            self.assertFalse(self.fits_core_porosity(self.renamed("CORE_POR")))
+            self.assertTrue(self.fits_core_porosity(self.renamed("CPOR")))
+
+
 if __name__ == "__main__":
     unittest.main()

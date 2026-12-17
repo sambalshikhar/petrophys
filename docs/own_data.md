@@ -142,6 +142,11 @@ curves alongside its canonical working curves by default:
 | Medium resistivity | `RMED` | `RM`, `ILM`, `IMPH`, `AT30` |
 | Shallow resistivity | `RSHA` | `RS`, `LLS`, `SFLU`, `AT10` |
 | Photoelectric factor | `PEF` | `PE`, `PEFZ`, `PEFL` |
+| Core porosity | `PHIC` | `CPOR`, `CORE_POR`, `CORE_PHI`, `POR_CORE`, `CPOR_AMB` |
+| Core permeability, horizontal | `KH_CORE` | `CPERM`, `CORE_PERM`, `PERM_CORE`, `CKH`, `KLINK`, `KAIR` |
+| Core permeability, vertical | `KV_CORE` | `CORE_KV`, `CKV` |
+| Core grain density | `GDEN` | `CGD`, `GRAIN_DENSITY`, `GRAIN_DEN` |
+| Core water, oil and gas saturation | `SWC`, `SOC`, `SGC` | `SW_CORE`, `CSW`, `SO_CORE`, `CSO`, `SG_CORE` |
 
 Definitions can be checked against the service-company-supplied
 [Energistics PWLS catalogue](https://curves.energistics.org/catalog/SLB/curves/)
@@ -152,6 +157,18 @@ caliper selection therefore requires a recognized length unit for `CALA`;
 a voltage or missing unit leaves it under its original name. Check the header
 before correcting a missing unit. Differential `DCAL` remains subject to the
 existing differential-caliper check.
+
+Core plug curves are found as the logs are: by the standard name, by an alias,
+or by your mapping (`curve_aliases={"LAB_POR": "PHIC"}`). A core alias says
+core (`CORE_POR`, `CPOR`, `CKH`) or names a laboratory measurement (`KAIR`,
+`KLINK`, grain density). `POROSITY`, `PHI`, `PERM` and `KH` on a log file are
+usually log-derived results, so they are not core aliases: a core curve under
+such a name needs a mapping. When a well holds several core permeability
+curves, the first with values in the alias order is read: `KH_CORE` and the
+plain core names, then a Klinkenberg-corrected permeability, then an air
+permeability. A vertical permeability is never read as the horizontal one. A
+core porosity or saturation in percent is converted to a fraction, also under
+a fraction label, with a warning.
 
 Orthogonal calipers remain separate source curves; selecting a working `CALI`
 does not average them. Stoneley `DTST` is not shear `DTS`, and acquisition

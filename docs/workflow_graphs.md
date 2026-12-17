@@ -313,7 +313,7 @@ cutoffs at each depth.
 
 ```{mermaid}
 flowchart TB
-    core(["Core porosity PHIC, CPOR<br/>(peer wells with use_peer_core)"]):::inp
+    core(["Core porosity PHIC<br/>or an alias (CPOR, CORE_POR)<br/>(peer wells with use_peer_core)"]):::inp
     core --> fit["fit core porosity =<br/>A x PHIT + B: by formation,<br/>then peer wells, then whole well"]:::calc
     fit --> gate{"8 or more pairs, A above 0,<br/>r squared 0.5 or more?"}:::dec
     gate -.->|"no"| rej["model rejected:<br/>no PHIE_CC there"]:::skip

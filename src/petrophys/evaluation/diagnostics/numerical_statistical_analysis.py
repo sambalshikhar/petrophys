@@ -456,7 +456,18 @@ class NumericalStatisticalAnalysis:
             # The lithology code curve holds categories, not measurements.
             interpreted_lithology_code_curve(well),
         }
-        return [name for name in well.curves if name.upper() not in excluded]
+        names = [name for name in well.curves if name.upper() not in excluded]
+        from petrophys._internal.benchmark import reproducing_context_package
+
+        if not reproducing_context_package():
+            # Core plug curves under any of the alias table's names (CPOR, CORE_PERM, CGD, ...).
+            from petrophys.preprocessing.standardization.alias_map import (
+                CORE_STANDARD_CURVES,
+                get_standard_mnemonic,
+            )
+
+            names = [name for name in names if get_standard_mnemonic(name) not in CORE_STANDARD_CURVES]
+        return names
 
     @staticmethod
     def _metres_per_depth_unit(well: "Well") -> float:

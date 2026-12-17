@@ -18,7 +18,7 @@ from petrophys.preprocessing.standardization.alias_map import (
     get_standard_mnemonic,
     get_standard_unit,
     base_curve_mnemonic,
-    ALIAS_MAP,
+    standard_names,
     NEUTRON_MATRIX_REFERENCE,
 )
 from petrophys.preprocessing.standardization.unit_converter import (
@@ -166,7 +166,7 @@ def add_standard_curve_aliases(
     ``prefer_deepest_array``, RDEP takes an AT90/AO90 curve over the medium
     AT60/AO60 curve of the same tool whatever their sample counts.
     """
-    requested = [name.upper() for name in (standards or list(ALIAS_MAP))]
+    requested = [name.upper() for name in (standards or standard_names())]
     alias_map: Dict[str, str] = {}
     # The benchmark context profiles keep the sample-count choice between AT60 and AT90.
     prefer_deepest_array = prefer_deepest_array and not reproducing_benchmark()
@@ -1086,7 +1086,7 @@ class CurveStandardizer:
                 })
             else:
                 # Check if it's in any alias list
-                is_standard = standard in ALIAS_MAP
+                is_standard = standard in standard_names()
                 if not is_standard:
                     report["unrecognized"].append(mnemonic)
                 else:

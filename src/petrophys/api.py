@@ -970,7 +970,7 @@ def _warn_not_interpreted(result: Any, input_curves: Sequence[str]) -> None:
     import warnings
 
     from petrophys._internal.benchmark import reproducing_benchmark
-    from petrophys.preprocessing.standardization.alias_map import ALIAS_MAP, get_standard_mnemonic
+    from petrophys.preprocessing.standardization.alias_map import get_standard_mnemonic, standard_names
     from petrophys.preprocessing.standardization.user_aliases import curve_aliases_of
 
     if reproducing_benchmark():
@@ -989,7 +989,8 @@ def _warn_not_interpreted(result: Any, input_curves: Sequence[str]) -> None:
 
     present = {standard(name) for name in input_curves}
     missing = [label for label, names in _REQUIRED_LOGS if not present.intersection(names)]
-    unknown = [name for name in input_curves if standard(name) not in ALIAS_MAP]
+    known = set(standard_names())
+    unknown = [name for name in input_curves if standard(name) not in known]
     problems = list(result.errors) or [
         step.message or step.step for step in result.steps_executed if not step.success
     ]

@@ -152,6 +152,17 @@ Release notes for Petrophys: what each version of the library does.
   curve as `PHIE_CC_INPUT`, fits it to the core porosity and writes the corrected curve as
   `PHIE_CC`; its input `PERM_CC` is used as it stands. A context lists `PHIE_CC_INPUT` with
   the input logs, not the derived ones.
+- Core curves are standard curves of the one alias table, found as the logs are. `PHIC`
+  (core porosity), `KH_CORE` and `KV_CORE` (horizontal and vertical core permeability) and
+  `GDEN` (core grain density) join `SWC`, `SOC` and `SGC`, each with aliases that say core
+  or name a laboratory measurement (`CORE_POR`, `CPOR`, `CORE_PERM`, `CKH`, `KLINK`, `KAIR`,
+  `CGD`, `CSW`, ...). The core-correction step, `core_data`, the matrix-density estimate,
+  the mineral solve and the plots read that table, and a `curve_aliases` mapping places a
+  core curve under any other name (`{"LAB_POR": "PHIC"}`), where each kept a short name list
+  of its own and a mapping to `PHIC` had no effect. `POROSITY`, `PHI`, `PERM` and `KH` are
+  not core aliases, and a vertical permeability is not read as the horizontal one. `core_data`
+  reads named curves as given (`porosity_curves=`, ...). The context profiles read the core
+  names their packages were computed with.
 - A warning names the line of the caller's code that led to it (the notebook cell's
   `pp.interpret(well)`), not a line inside Petrophys, so a filter on the caller's module
   applies and the message shows where to look.

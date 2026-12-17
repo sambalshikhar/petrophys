@@ -100,9 +100,29 @@ class CostaProfileTests(unittest.TestCase):
             # Six category files per lithology group (four in HW-3, one in HW-10) and the curve-name mapping.
             self.assertEqual(len(profile), 6 * (4 + 1) + 1)
             self.assertEqual(sorted(profile), sorted(regular))
+            # The profile names the core porosity by the file's curve, as its package does; a
+            # regular export names the standard curve, as it names RT as RDEP.
+            noted = [name for name in profile if b"core_phi=CPOR" in profile[name]]
+            self.assertEqual(len(noted), len(profile) - 1)  # every file but the curve-name mapping
+            for name in noted:
+                self.assertIn(b"core_phi=PHIC", regular[name], name)
+                regular[name] = regular[name].replace(b"core_phi=PHIC", b"core_phi=CPOR")
+            # The profile counts CPOR among the logs of the completeness and deviation statistics,
+            # as its package does; a regular export leaves core curves out of them under any name.
+            numerical = [name for name in profile if name.startswith("numerical/")]
+            self.assertEqual(len(numerical), 5)
+            for name in numerical:
+                kept, regular_doc = json.loads(profile[name]), json.loads(regular[name])
+                self.assertNotEqual(kept["analysis_results"]["statistics"]["DATA_COMPLETENESS_overall"],
+                                    regular_doc["analysis_results"]["statistics"]["DATA_COMPLETENESS_overall"], name)
+                for document in (kept, regular_doc):
+                    document["analysis_results"]["statistics"].pop("DATA_COMPLETENESS_overall")
+                    document["analysis_results"]["analysis_summary"]["NUMERICAL_AND_STATISTICAL_ANALYSIS"].pop(
+                        "statistical_deviation_detection")
+                self.assertEqual(kept, regular_doc, name)
             # The profile keeps the carbonate check its package was computed with: the lithology
             # files differ from a regular export in that section and in the indicator notes alone.
-            differ = [name for name in profile if profile[name] != regular[name]]
+            differ = [name for name in profile if profile[name] != regular[name] and name not in numerical]
             self.assertTrue(differ and all(name.startswith("lithology/") for name in differ), differ)
             for name in differ:
                 kept, regular_doc = json.loads(profile[name]), json.loads(regular[name])

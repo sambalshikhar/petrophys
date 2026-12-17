@@ -8,14 +8,34 @@ to standard mnemonics used throughout the library.
 from typing import Dict, List, Optional
 
 from petrophys._internal.analysis_helpers import base_curve_mnemonic
-from petrophys._internal.benchmark import reproducing_benchmark
+from petrophys._internal.benchmark import reproducing_benchmark, reproducing_context_package
 
 # Standard mnemonic to aliases mapping
 ALIAS_MAP: Dict[str, List[str]] = {
-    # Core measurements are distinct from calculated fluid saturations.
-    "SWC": ["SW_CORE", "CORE_SW"],
-    "SOC": ["SO_CORE", "CORE_SO"],
-    "SGC": ["SG_CORE", "CORE_SG"],
+    # Core plug measurements, with values at the plug depths only. They are
+    # distinct from the calculated curves: an alias here says core (CORE_POR,
+    # CPOR, CKH) or names a laboratory measurement (KAIR, KLINK, grain
+    # density). POROSITY, PERM, KH or PHI on a log file are log-derived
+    # curves and are no aliases; a curve-name mapping places such a curve.
+    "SWC": ["SW_CORE", "CORE_SW", "CSW", "CSW-AMB", "CSW_AMB"],
+    "SOC": ["SO_CORE", "CORE_SO", "CSO", "CSO-AMB", "CSO_AMB"],
+    "SGC": ["SG_CORE", "CORE_SG", "CSG"],
+    # Core porosity (PHIC).
+    "PHIC": [
+        "PHIC", "CPOR", "CORE_POR", "CORE_PHI", "CORE_POROSITY", "POR_CORE", "PHI_CORE",
+        "COREPOR", "COREPHI", "CPORE", "CPOR-AMB", "CPOR_AMB",
+    ],
+    # Horizontal core permeability (KH_CORE): the Klinkenberg-corrected
+    # (liquid-equivalent) names rank above the air permeability ones.
+    "KH_CORE": [
+        "KH_CORE", "CPERM", "K_CORE", "PERM_CORE", "CORE_PERM", "CORE_K", "CORE_PERMEABILITY",
+        "KCORE", "COREPERM", "CKH", "CKHL", "CPERM-AMB-KL", "CPERM_AMB_KL", "KLINK",
+        "CKHG", "KAIR", "CPERM-AMB-AIR", "CPERM_AMB_AIR", "CPERM-AB-AIR",
+    ],
+    # Vertical core permeability (KV_CORE), never read as the horizontal one.
+    "KV_CORE": ["KV_CORE", "KVCORE", "CORE_KV", "CKV", "CKVL", "CKVG"],
+    # Core grain density (GDEN).
+    "GDEN": ["GDEN", "CGD", "GRAIN_DENSITY", "GRAIN_DEN", "CORE_GDEN"],
     # Deep Resistivity (RDEP): the 90 in array curve is the deepest reading,
     # so it ranks above the 60 in curve.
     "RDEP": [
@@ -237,6 +257,25 @@ NEUTRON_MATRIX_REFERENCE: Dict[str, str] = {
     "NPHI_SS": "sandstone",
 }
 
+#: Core curves that are standard curves of the alias table: saturations,
+#: porosity, horizontal and vertical permeability and grain density.
+CORE_STANDARD_CURVES = ("SWC", "SOC", "SGC", "PHIC", "KH_CORE", "KV_CORE", "GDEN")
+
+#: Core entries the context packages were computed without: the standard
+#: curves PHIC, KH_CORE, KV_CORE and GDEN, and the saturation aliases below.
+#: Within a context profile these names are no aliases, so each core step
+#: reads the curve names its package was computed with.
+_PACKAGE_MISSING_CORE_STANDARDS = ("PHIC", "KH_CORE", "KV_CORE", "GDEN")
+_PACKAGE_MISSING_CORE_ALIASES: Dict[str, tuple] = {
+    "SWC": ("CSW", "CSW-AMB", "CSW_AMB"),
+    "SOC": ("CSO", "CSO-AMB", "CSO_AMB"),
+    "SGC": ("CSG",),
+}
+_PACKAGE_MISSING_CORE_NAMES = frozenset(
+    [name.upper() for standard in _PACKAGE_MISSING_CORE_STANDARDS for name in (standard, *ALIAS_MAP[standard])]
+    + [name for names in _PACKAGE_MISSING_CORE_ALIASES.values() for name in names]
+)
+
 #: NPHI aliases the benchmark context packages did not have.
 _BENCHMARK_MISSING_NPHI_ALIASES = ("NPHI_LS", "NPSS", "CNSS", "NPHI_SS", "CNC")
 #: Deep-resistivity aliases the benchmark context packages did not have.
@@ -307,6 +346,10 @@ def get_standard_mnemonic(mnemonic: str) -> str:
     """
     normalized = str(mnemonic).strip().upper()
     base = base_curve_mnemonic(normalized)
+    if reproducing_context_package() and (
+        normalized in _PACKAGE_MISSING_CORE_NAMES or base in _PACKAGE_MISSING_CORE_NAMES
+    ):
+        return normalized
     if reproducing_benchmark():
         historical = _BENCHMARK_REVERSE_MAP.get(normalized, _BENCHMARK_REVERSE_MAP.get(base))
         if historical is not None:
@@ -329,9 +372,31 @@ def get_aliases(standard_mnemonic: str) -> List[str]:
         List of aliases in priority order for the active calculation profile
     """
     standard = standard_mnemonic.upper()
+    if reproducing_context_package():
+        if standard in _PACKAGE_MISSING_CORE_STANDARDS:
+            return []
+        if standard in _PACKAGE_MISSING_CORE_ALIASES:
+            return [name for name in ALIAS_MAP[standard] if name not in _PACKAGE_MISSING_CORE_ALIASES[standard]]
     if reproducing_benchmark() and standard in _BENCHMARK_ALIAS_MAP:
         return list(_BENCHMARK_ALIAS_MAP[standard])
     return ALIAS_MAP.get(standard, [])
+
+
+def standard_names() -> List[str]:
+    """The standard curve names of the alias table, in its order."""
+    if reproducing_context_package():
+        return [name for name in ALIAS_MAP if name not in _PACKAGE_MISSING_CORE_STANDARDS]
+    return list(ALIAS_MAP)
+
+
+def curve_names(standard_mnemonic: str) -> List[str]:
+    """A standard curve's name and its aliases, in priority order, without repeats.
+
+    >>> curve_names("GDEN")
+    ['GDEN', 'CGD', 'GRAIN_DENSITY', 'GRAIN_DEN', 'CORE_GDEN']
+    """
+    standard = standard_mnemonic.upper()
+    return list(dict.fromkeys([standard, *(name.upper() for name in get_aliases(standard))]))
 
 
 def find_curve_type(mnemonic: str) -> Optional[str]:
@@ -372,6 +437,13 @@ def find_curve_type(mnemonic: str) -> Optional[str]:
         "PHIT": "Total Porosity",
         "PHIE": "Effective Porosity",
         "VCL": "Clay Volume",
+        "SWC": "Core Water Saturation",
+        "SOC": "Core Oil Saturation",
+        "SGC": "Core Gas Saturation",
+        "PHIC": "Core Porosity",
+        "KH_CORE": "Horizontal Core Permeability",
+        "KV_CORE": "Vertical Core Permeability",
+        "GDEN": "Core Grain Density",
         "NMR_PHIT": "NMR Total Porosity",
         "NMR_FFI": "NMR Free Fluid",
         "NMR_BVI": "NMR Bound Fluid",

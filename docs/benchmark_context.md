@@ -60,7 +60,10 @@ print(describe_context_profile("danish"))
   HW-8 and HW-9). The package has 32 groups (192 files). The context notes are the ones the export builds
   from the run. The profile keeps the calculations the package was computed with
   where the regular export differs from them: its carbonate check compares PEF and
-  bulk RHOB with fixed limits, where a regular export reads the RHOmaa-Umaa matrix.
+  bulk RHOB with fixed limits, where a regular export reads the RHOmaa-Umaa matrix,
+  and it reads the core porosity as the file's curve `CPOR`, counted among the logs of
+  the data-completeness and deviation statistics, where a regular export names the
+  standard curve `PHIC` and leaves core curves out of those statistics.
 - `danish_v1` (alias `danish`) covers five Danish wells, from their raw LAS
   files, the Danish tops workbook and the GeoLink lithology codebook. It first
   writes the prepared LAS the package interpreted (depth in feet, standard
