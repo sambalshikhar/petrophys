@@ -1004,7 +1004,7 @@ The rest of the reference documents what these calls are built from.""",
                         "list_context_profiles describe_context_profile get_context_profile "
                         "identify_context_profile ContextProfile export_context_profile "
                         "interpret_with_context_profile interpretation_group_records "
-                        "context_group_record context_group_statistics",
+                        "context_group_record context_group_statistics profile_calculations",
                     ),
                     (
                         "Example-format exports",

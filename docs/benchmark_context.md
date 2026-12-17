@@ -258,6 +258,19 @@ stats = context_group_statistics(result, info["start_depth"], info["end_depth"])
 stats["saturation"]["SW_overall"]    # one dict per category file
 ```
 
+An analysis of your own on such a well, such as an analyzer's classes, gives
+the package's values under the calculations the package was computed with;
+`profile_calculations` runs a block under them (the regular ones for COSTA,
+the benchmark ones for the other profiles):
+
+```python
+from petrophys.evaluation.diagnostics.saturation_analysis import SaturationAnalysis
+from petrophys.reporting.context_profiles import profile_calculations
+
+with profile_calculations(result.context_profile):
+    classes = SaturationAnalysis().analyze(result.well, add_curves=False)
+```
+
 `context_group_record` returns a group's six context documents in full, as
 the package writes them: the per-group notes (saturation routing and its
 reasons, Archie coefficients per lithology, Rw at temperature, Rcl, the SXO

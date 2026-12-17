@@ -187,6 +187,46 @@ class CostaProfileTests(unittest.TestCase):
             self.assertTrue(any(note.endswith("no lithology where the mineral solve has no solution.") for note in notes))
 
 
+class ProfileCalculationTests(unittest.TestCase):
+    def test_each_profile_runs_under_its_packages_calculations(self):
+        from petrophys._internal.benchmark import reproducing_benchmark, reproducing_context_package
+        from petrophys.reporting.context_profiles import profile_calculations
+        from petrophys.workflow.dynamic_workflow import _DATASET_CALCULATIONS_REQUESTED
+
+        with profile_calculations(None):
+            self.assertFalse(reproducing_context_package())
+        for name, benchmark, dataset in (("geolink", True, None), ("geolink_train", True, "geolink_train"),
+                                         ("danish", True, "danish"), ("costa", False, None)):
+            with self.subTest(profile=name), profile_calculations(name):
+                self.assertTrue(reproducing_context_package())
+                self.assertIs(reproducing_benchmark(), benchmark)
+                self.assertEqual(_DATASET_CALCULATIONS_REQUESTED.get(), dataset)
+        self.assertFalse(reproducing_context_package())                # restored after the block
+        self.assertIsNone(_DATASET_CALCULATIONS_REQUESTED.get())
+        with self.assertRaises(ValueError), profile_calculations("no_such_profile"):
+            pass
+
+    def test_an_analysis_of_a_costa_well_reads_the_costa_package_limits(self):
+        """The carbonate check under the costa profile's calculations keeps the PEF and RHOB limits of its package."""
+        import numpy as np
+
+        from petrophys.evaluation.diagnostics.lithology_analysis import LithologyAnalysis
+        from petrophys.reporting.context_profiles import profile_calculations
+
+        well = pp.Well(name="litho")
+        well.depth = np.arange(1000.0, 1003.0, 0.5)
+        well.add_curve("LITHO", np.array([2, 2, 2, 3, 3, 0]), "")
+        well.add_curve("RHOB", np.full(6, 2.5), "g/cm3")
+        well.add_curve("GR", np.full(6, 20.0), "gAPI")
+        well.add_curve("PEF", np.array([5.0, 5.0, 5.0, 3.0, 3.0, 1.5]), "b/e")
+        regular = LithologyAnalysis().analyze(well, add_curves=False).sections["carbonate_analysis"].intervals
+        with profile_calculations("costa"):
+            costa = LithologyAnalysis().analyze(well, add_curves=False).sections["carbonate_analysis"].intervals
+        self.assertEqual(regular["CARBONATE_UNDETERMINED"], ["1000.0-1002.5 ft"])
+        self.assertEqual(costa["CARBONATE_LOG_MISMATCH"], ["1000.0-1002.0 ft"])
+        self.assertEqual(costa["NON_CARBONATE"], ["1002.5-1002.5 ft"])
+
+
 class SelectedCurveCountTests(unittest.TestCase):
     """The context counts the samples each curve supplies when the first finite one is taken."""
 

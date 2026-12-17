@@ -319,8 +319,8 @@ def linear_normalization(
         normalized[~np.isfinite(data)] = np.nan
         return normalized
 
-    normalized = log_min + (log_max - log_min) * (data - log_low) / (log_high - log_low)
-    return normalized
+    scaled: np.ndarray = log_min + (log_max - log_min) * (data - log_low) / (log_high - log_low)
+    return scaled
 
 
 def normalize_log(

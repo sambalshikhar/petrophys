@@ -46,6 +46,8 @@ from typing import Any, Optional, Tuple
 
 import numpy as np
 
+from petrophys._internal.advice import Advice
+
 #: psi per pressure unit.
 _PSI_PER = {"psi": 1.0, "bar": 14.503774, "kPa": 0.14503774, "MPa": 145.03774}
 
@@ -141,11 +143,12 @@ def bowers_effective_stress(
             raise ValueError("v_max_ft_s must exceed v0_ft_s")
         if unloading is None:
             if velocity.size > 1:
-                raise ValueError(
+                raise ValueError(Advice(
                     "The unloading curve holds inside the velocity reversal only (Bowers, 1995): pass unloading=, "
                     "True for the samples below the depth where the velocity reached v_max_ft_s (depth > 3200). "
-                    "Slower shale above that depth is less compacted, not unloaded."
-                )
+                    "Slower shale above that depth is less compacted, not unloaded.",
+                    ("unloading",),
+                ))
             unloaded = np.ones(velocity.shape, dtype=bool)
         else:
             unloaded = np.asarray(unloading, dtype=bool)

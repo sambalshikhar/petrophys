@@ -28,5 +28,14 @@ class CheckScriptTests(unittest.TestCase):
                 self.assertEqual(done.returncode, 0, f"{script} failed:\n" + "\n".join(output[-40:]))
 
 
+
+class AskedInputTests(unittest.TestCase):
+    def test_every_message_that_asks_for_an_input_names_it(self):
+        """A message that asks its caller for an input by name (``pass density_curve=``) is an Advice carrying that
+        input, so a caller never reads the name from the sentence (petrophys._internal.advice.unwrapped_asks)."""
+        from petrophys._internal.advice import unwrapped_asks
+
+        self.assertEqual(unwrapped_asks(), [])
+
 if __name__ == "__main__":
     unittest.main()

@@ -336,6 +336,13 @@ class CarbonateCoreRwaAndCoates(unittest.TestCase):
         # Archie a = 1 and m = 2.03 of the HW-3 header.
         np.testing.assert_allclose(rwa[valid], rt[valid] * phi[valid] ** 2.03)
 
+    def test_the_rwa_check_names_the_curve_it_reads(self):
+        rw = self.result.step("rw")
+        self.assertIn("RWA", rw.output_curves)
+        note = rw.parameter_notes["rwa_median_over_rw"]
+        self.assertIn("over Rw (the RWA curve of this step)", note)
+        self.assertNotIn("not written", note)
+
     def test_carbonate_coates_constant(self):
         from petrophys.interpretation.permeability.perm_module import (
             CARBONATE_COATES_COEFFICIENT,

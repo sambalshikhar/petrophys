@@ -4,6 +4,72 @@ Release notes for Petrophys: what each version of the library does.
 
 ## Unreleased
 
+### Interpretation
+
+- Core curves are standard curves of the one alias table, found as the logs are. `PHIC`
+  (core porosity), `KH_CORE` and `KV_CORE` (horizontal and vertical core permeability) and
+  `GDEN` (core grain density) join `SWC`, `SOC` and `SGC`, each with aliases that say core
+  or name a laboratory measurement (`CORE_POR`, `CPOR`, `CORE_PERM`, `CKH`, `KLINK`, `KAIR`,
+  `CGD`, `CSW`, ...). The core-correction step, `core_data`, the matrix-density estimate,
+  the mineral solve and the plots read that table, and a `curve_aliases` mapping places a
+  core curve under any other name (`{"LAB_POR": "PHIC"}`), where each kept a short name list
+  of its own and a mapping to `PHIC` had no effect. `POROSITY`, `PHI`, `PERM` and `KH` are
+  not core aliases, and a vertical permeability is not read as the horizontal one. `core_data`
+  reads named curves as given (`porosity_curves=`, ...). The context profiles read the core
+  names their packages were computed with. On the same input, outside the context profiles:
+  a result holds a `PHIC` working copy beside a file's `CPOR`, as it holds `RDEP` beside
+  `RT`, and plots and LAS exports show it; a context export names `core_phi=PHIC` and leaves
+  core curves out of the data-completeness and deviation statistics; `KHOR` is not drawn as
+  core permeability.
+
+## 4.0.0 (2026-12-17)
+
+### Upgrading from 3.0.0
+
+Removed or renamed, so code that uses them needs a change:
+
+- The analyzers' class-table sets are `"geolink"` and `"canonical"`. `"canonical"` is the
+  set 3.0.0 named `"current"` (the tables of `petrophys.model.class_tables.CLASS_TABLES`);
+  `class_tables="current"` raises `ValueError`. The analyzers and `comprehensive_analysis`
+  take `"geolink"` by default, where 3.0.0 took `"current"`: pass
+  `class_tables="canonical"` for the tables 3.0.0 used by default.
+- `petrophys.interpretation.lithology.carbonate_minerals` (`solve_carbonate_minerals`,
+  `solve_calcite_dolomite`), the COSTA carbonate calibration it read and the
+  `carbonate_calibration` setting of `DynamicWorkflowConfig` are removed. A carbonate run
+  (`lithology_domain="carbonate"`) solves calcite and dolomite with `MultiMineralSolver`.
+- `solve_two_mineral` and `solve_three_mineral` are removed from
+  `petrophys.interpretation.lithology`; `MultiMineralSolver(minerals=[...])` solves a chosen
+  set of minerals.
+- The `costa_v1` context profile is removed; `"costa"` names `costa_v2` (Benchmark context
+  packages, below).
+- `petrophys.visualization.specialist_panels` is split into `petrophys.visualization.nmr`
+  (`nmr_panel`, `has_nmr_curves`) and `petrophys.visualization.fmi` (`fmi_panel`); the
+  names of `petrophys.visualization` and `pp` are unchanged.
+
+Results that change on the same input (Interpretation and Benchmark context packages,
+below):
+
+- An input saturation curve is the run's SW where it holds a value
+  (`use_input_saturation=False` computes SW at every depth).
+- Net reservoir and net pay leave igneous rock out (`igneous_reservoir=True` keeps it).
+- `PERM` is 0 mD where `PHIE` is 0; the permeability equations read `PHIE_CC` first;
+  Coates-Denoo takes the constant 15 in a carbonate.
+- A sample without a mineral solution has `LITHO` 0 (`no_lithology`).
+- Rw from the SP is one salinity over the well, and that salinity chooses the shaly-sand
+  equation (Indonesia or Simandoux).
+- An interpretation writes `RWA`.
+- Outside the benchmark profiles, with core porosity, an input `PHIE_CC` is fitted to the
+  core porosity in place of the run's own total porosity (3.0.0 set the input aside and fitted `PHIT`); where the input
+  has values at fewer than two core samples, no core model is fitted and the run writes no
+  `PHIE_CC` or `PERM_CC`.
+- `RT_HRLT` and `RXO_HRLT` are read as the deep and flushed-zone resistivity, ahead of
+  `RLA5`.
+- Outside the context profiles, `CROSSOVER_FLAG` is computed in a well without a bad-hole
+  flag (no `CALI`, `BS` or `DRHO` to build one).
+- Outside the context profiles, the saturation analysis computes no MHI where SXO has no
+  invaded-zone support (the SW^(1/5) quick-look SXO) under either class-table set, as 3.0.0
+  did under `"current"` only; the carbonate check reads the RHOmaa-Umaa matrix.
+
 ### Source rock, geomechanics and seismic
 
 - Total organic carbon from logs (`petrophys.interpretation.geochemistry`):
@@ -148,21 +214,10 @@ Release notes for Petrophys: what each version of the library does.
   porosity of the run, the core-corrected `PHIE_CC` first, then `PHIE`, then `PHIT`, as the
   saturation and rock-quality steps do; a core porosity correction is fitted on log porosity.
   The context note of PERM names the porosity.
-- A well with core porosity but no core permeability and an input `PHIE_CC` keeps that
-  curve as `PHIE_CC_INPUT`, fits it to the core porosity and writes the corrected curve as
-  `PHIE_CC`; its input `PERM_CC` is used as it stands. A context lists `PHIE_CC_INPUT` with
-  the input logs, not the derived ones.
-- Core curves are standard curves of the one alias table, found as the logs are. `PHIC`
-  (core porosity), `KH_CORE` and `KV_CORE` (horizontal and vertical core permeability) and
-  `GDEN` (core grain density) join `SWC`, `SOC` and `SGC`, each with aliases that say core
-  or name a laboratory measurement (`CORE_POR`, `CPOR`, `CORE_PERM`, `CKH`, `KLINK`, `KAIR`,
-  `CGD`, `CSW`, ...). The core-correction step, `core_data`, the matrix-density estimate,
-  the mineral solve and the plots read that table, and a `curve_aliases` mapping places a
-  core curve under any other name (`{"LAB_POR": "PHIC"}`), where each kept a short name list
-  of its own and a mapping to `PHIC` had no effect. `POROSITY`, `PHI`, `PERM` and `KH` are
-  not core aliases, and a vertical permeability is not read as the horizontal one. `core_data`
-  reads named curves as given (`porosity_curves=`, ...). The context profiles read the core
-  names their packages were computed with.
+- Outside the benchmark profiles, a well with core porosity and an input `PHIE_CC` keeps
+  that curve as `PHIE_CC_INPUT`, fits it to the core porosity and writes the corrected curve
+  as `PHIE_CC`; with no core permeability, its input `PERM_CC` is used as it stands. A
+  context lists `PHIE_CC_INPUT` with the input logs, not the derived ones.
 - A warning names the line of the caller's code that led to it (the notebook cell's
   `pp.interpret(well)`), not a line inside Petrophys, so a filter on the caller's module
   applies and the message shows where to look.
@@ -260,6 +315,13 @@ Release notes for Petrophys: what each version of the library does.
   with limestone); the context profiles keep the grouping of their packages
   (`GROUND_TRUTH_GROUPS`). `ground_truth_groups=` sets a grouping.
 
+- `petrophys.reporting.context_profiles.profile_calculations(context_profile)` runs a block
+  with the calculations a profile's package was computed with (the regular ones for
+  `costa_v2`, the benchmark ones for the other profiles, with the dataset calculations of
+  `danish_v1` and `geolink_train_v1`), so an analysis of a profile-interpreted well, such
+  as an analyzer's classes, gives the package's values; `context_group_statistics` runs
+  under it.
+
 ### Sample data
 
 - Formation tops for five more sample wells: GeoLink 15/9-14, 16/7-1, 25/5-1 and 25/5-3
@@ -314,7 +376,7 @@ Release notes for Petrophys: what each version of the library does.
 - A function that needs Python code as an input (a function to sample, a
   Matplotlib axes) is named as such and not called.
 
-## 3.0.0 (unreleased)
+## 3.0.0 (2026-11-26)
 
 First public release. Petrophys reads well logs, runs a traceable
 petrophysical interpretation, evaluates net pay and reservoir quality, plots
