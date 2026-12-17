@@ -9,9 +9,10 @@ and examples.
 
 from __future__ import annotations
 
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional, Sequence
+from typing import Iterator, Optional, Sequence
 
 from petrophys.reporting._costa_v2_context import COSTA_WELLS
 from petrophys.reporting._danish_context import DANISH_WELLS
@@ -844,6 +845,50 @@ _PROFILE_DATASET = {"danish_v1": "danish", "geolink_train_v1": "geolink_train"}
 _REGULAR_PROFILES = frozenset({"costa_v2"})
 
 
+@contextmanager
+def profile_calculations(context_profile: Optional[str]) -> Iterator[None]:
+    """Run a block with the calculations a context profile's package was computed with.
+
+    An analysis of a well interpreted with ``petrophys.interpret(...,
+    context_profile=...)``, such as an analyzer's classes or a group's
+    statistics, gives the package's values only under the package's own
+    calculations: the regular ones for ``costa_v2``, the benchmark ones for
+    the other profiles, with the dataset calculations of ``danish_v1`` and
+    ``geolink_train_v1``. :func:`context_group_statistics` runs under them.
+
+    Parameters
+    ----------
+    context_profile : str or None
+        A profile name or alias (``"geolink"``, ``"costa"``, ...), e.g. the
+        ``context_profile`` of an interpretation result. None runs the block
+        unchanged, with the library's regular calculations.
+
+    Raises
+    ------
+    ValueError
+        For a name that is no context profile.
+
+    Examples
+    --------
+    >>> import petrophys as pp
+    >>> from petrophys.evaluation.diagnostics.saturation_analysis import SaturationAnalysis
+    >>> result = pp.interpret(pp.sample("HW-3"), context_profile="costa")  # doctest: +SKIP
+    >>> with profile_calculations(result.context_profile):  # doctest: +SKIP
+    ...     classes = SaturationAnalysis().analyze(result.well, add_curves=False)
+    """
+    if not context_profile:
+        yield
+        return
+    from petrophys._internal.benchmark import historical_benchmark, regular_package
+    from petrophys.workflow.dynamic_workflow import _dataset_calculations
+
+    name = get_context_profile(context_profile).name
+    dataset = _PROFILE_DATASET.get(name)
+    gate = regular_package() if name in _REGULAR_PROFILES else historical_benchmark()
+    with gate, (_dataset_calculations(dataset) if dataset else nullcontext()):
+        yield
+
+
 def context_group_statistics(result, top: float, bottom: float, *, tolerance: float = 5e-5) -> dict:
     """Statistics of one context group, from a context-profile interpretation.
 
@@ -872,13 +917,9 @@ def context_group_statistics(result, top: float, bottom: float, *, tolerance: fl
     dict
         ``{category: statistics}`` for the six categories.
     """
-    from contextlib import nullcontext
-
     import numpy as np
 
-    from petrophys._internal.benchmark import historical_benchmark, regular_package
     from petrophys.reporting.reference_export import _well_mask_slice, context_group_statistics_for_well
-    from petrophys.workflow.dynamic_workflow import _dataset_calculations
 
     run = getattr(result, "_context_run", None)
     if run is None or getattr(result, "context_profile", None) is None:
@@ -888,9 +929,7 @@ def context_group_statistics(result, top: float, bottom: float, *, tolerance: fl
     mask = (depth >= float(top) - tolerance) & (depth <= float(bottom) + tolerance)
     if not mask.any():
         raise ValueError(f"No samples of {result.well.name} between {top} and {bottom}")
-    dataset = _PROFILE_DATASET.get(result.context_profile)
-    gate = regular_package() if result.context_profile in _REGULAR_PROFILES else historical_benchmark()
-    with gate, (_dataset_calculations(dataset) if dataset else nullcontext()):
+    with profile_calculations(result.context_profile):
         statistics = context_group_statistics_for_well(_well_mask_slice(run.well, mask), run)
     return statistics
 
@@ -901,6 +940,7 @@ __all__ = [
     "export_context_profile",
     "context_group_record",
     "context_group_statistics",
+    "profile_calculations",
     "interpret_with_context_profile",
     "interpretation_group_records",
     "get_context_profile",

@@ -286,6 +286,13 @@ below):
   with limestone); the context profiles keep the grouping of their packages
   (`GROUND_TRUTH_GROUPS`). `ground_truth_groups=` sets a grouping.
 
+- `petrophys.reporting.context_profiles.profile_calculations(context_profile)` runs a block
+  with the calculations a profile's package was computed with (the regular ones for
+  `costa_v2`, the benchmark ones for the other profiles, with the dataset calculations of
+  `danish_v1` and `geolink_train_v1`), so an analysis of a profile-interpreted well, such
+  as an analyzer's classes, gives the package's values; `context_group_statistics` runs
+  under it.
+
 ### Sample data
 
 - Formation tops for five more sample wells: GeoLink 15/9-14, 16/7-1, 25/5-1 and 25/5-3
