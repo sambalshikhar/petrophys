@@ -2,7 +2,44 @@
 
 Release notes for Petrophys: what each version of the library does.
 
-## Unreleased
+## 4.0.0 (2026-12-17)
+
+### Upgrading from 3.0.0
+
+Removed or renamed, so code that uses them needs a change:
+
+- The analyzers' class-table sets are `"geolink"` and `"canonical"`. `"canonical"` is the
+  set 3.0.0 named `"current"` (the tables of `petrophys.model.class_tables.CLASS_TABLES`);
+  `class_tables="current"` raises `ValueError`. The analyzers and `comprehensive_analysis`
+  take `"geolink"` by default, where 3.0.0 took `"current"`: pass
+  `class_tables="canonical"` for the tables 3.0.0 used by default.
+- `petrophys.interpretation.lithology.carbonate_minerals` (`solve_carbonate_minerals`,
+  `solve_calcite_dolomite`), the COSTA carbonate calibration it read and the
+  `carbonate_calibration` setting of `DynamicWorkflowConfig` are removed. A carbonate run
+  (`lithology_domain="carbonate"`) solves calcite and dolomite with `MultiMineralSolver`.
+- `solve_two_mineral` and `solve_three_mineral` are removed from
+  `petrophys.interpretation.lithology`; `MultiMineralSolver(minerals=[...])` solves a chosen
+  set of minerals.
+- The `costa_v1` context profile is removed; `"costa"` names `costa_v2` (Benchmark context
+  packages, below).
+- `petrophys.visualization.specialist_panels` is split into `petrophys.visualization.nmr`
+  (`nmr_panel`, `has_nmr_curves`) and `petrophys.visualization.fmi` (`fmi_panel`); the
+  names of `petrophys.visualization` and `pp` are unchanged.
+
+Results that change on the same input (Interpretation and Benchmark context packages,
+below):
+
+- An input saturation curve is the run's SW where it holds a value
+  (`use_input_saturation=False` computes SW at every depth).
+- Net reservoir and net pay leave igneous rock out (`igneous_reservoir=True` keeps it).
+- `PERM` is 0 mD where `PHIE` is 0; the permeability equations read `PHIE_CC` first;
+  Coates-Denoo takes the constant 15 in a carbonate.
+- A sample without a mineral solution has `LITHO` 0 (`no_lithology`).
+- Rw from the SP is one salinity over the well.
+- An interpretation writes `RWA`.
+- Outside the context profiles, the saturation analysis computes no MHI where SXO has no
+  invaded-zone support (the SW^(1/5) quick-look SXO) under either class-table set, as 3.0.0
+  did under `"current"` only; the carbonate check reads the RHOmaa-Umaa matrix.
 
 ### Source rock, geomechanics and seismic
 
@@ -303,7 +340,7 @@ Release notes for Petrophys: what each version of the library does.
 - A function that needs Python code as an input (a function to sample, a
   Matplotlib axes) is named as such and not called.
 
-## 3.0.0 (unreleased)
+## 3.0.0 (2026-11-26)
 
 First public release. Petrophys reads well logs, runs a traceable
 petrophysical interpretation, evaluates net pay and reservoir quality, plots
