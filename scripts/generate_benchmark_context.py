@@ -68,11 +68,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--dataset",
-        choices=("auto", "geolink", "geolink_train", "costa", "costa_v2", "danish"),
+        choices=("auto", "geolink", "geolink_train", "costa", "danish"),
         default="auto",
         help=(
             "Eval collection (default: detect from the well names). costa is the COSTA package of the "
-            "per-well parameter tables (costa_v1); costa_v2 is the regular carbonate interpretation."
+            "per-well parameter tables (costa_v1)."
         ),
     )
     parser.add_argument(
@@ -279,7 +279,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     dataset = _detect_dataset(parser, args, input_path, input_dir, well_names)
 
-    if dataset in {"costa", "costa_v2", "danish", "geolink_train"}:
+    if dataset in {"costa", "danish", "geolink_train"}:
         return _export_profile(parser, args, dataset, input_dir, well_names)
     from_raw = args.from_raw or (
         single_file and not _looks_like_processed_geolink(input_path)

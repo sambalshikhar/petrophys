@@ -186,10 +186,10 @@ def _vcl_from_gamma_ray(gr: np.ndarray, method: str) -> tuple[np.ndarray, str]:
 def _solve_calcite_dolomite(phie: float, rhob: float, vcl: float) -> tuple[float, float, float]:
     """Quartz (0), calcite and dolomite filling 1 - VCL - PHIE that best match RHOB.
 
-    The COSTA package's own solve, kept for its byte-identical rebuild: the
-    physics is that of :func:`~petrophys.interpretation.lithology.carbonate_minerals.solve_calcite_dolomite`
-    (VCL at 2.52 g/cm3, 2.847 dolomite, the package's fluid), but the
-    optimizer's stopping points are part of the published numbers.
+    The COSTA package's own solve, kept for its byte-identical rebuild: a
+    bounded least-squares match of the bulk density (VCL at 2.52 g/cm3,
+    2.847 dolomite, the package's fluid), whose optimizer stopping points
+    are part of the published numbers.
     """
     from scipy import optimize
 

@@ -8,7 +8,7 @@ to standard mnemonics used throughout the library.
 from typing import Dict, List, Optional
 
 from petrophys._internal.analysis_helpers import base_curve_mnemonic
-from petrophys._internal.benchmark import reproducing_benchmark, reproducing_context_package
+from petrophys._internal.benchmark import reproducing_benchmark
 
 # Standard mnemonic to aliases mapping
 ALIAS_MAP: Dict[str, List[str]] = {
@@ -346,11 +346,9 @@ def get_standard_mnemonic(mnemonic: str) -> str:
     """
     normalized = str(mnemonic).strip().upper()
     base = base_curve_mnemonic(normalized)
-    if reproducing_context_package() and (
-        normalized in _PACKAGE_MISSING_CORE_NAMES or base in _PACKAGE_MISSING_CORE_NAMES
-    ):
-        return normalized
     if reproducing_benchmark():
+        if normalized in _PACKAGE_MISSING_CORE_NAMES or base in _PACKAGE_MISSING_CORE_NAMES:
+            return normalized
         historical = _BENCHMARK_REVERSE_MAP.get(normalized, _BENCHMARK_REVERSE_MAP.get(base))
         if historical is not None:
             return historical
@@ -372,7 +370,7 @@ def get_aliases(standard_mnemonic: str) -> List[str]:
         List of aliases in priority order for the active calculation profile
     """
     standard = standard_mnemonic.upper()
-    if reproducing_context_package():
+    if reproducing_benchmark():
         if standard in _PACKAGE_MISSING_CORE_STANDARDS:
             return []
         if standard in _PACKAGE_MISSING_CORE_ALIASES:
@@ -384,7 +382,7 @@ def get_aliases(standard_mnemonic: str) -> List[str]:
 
 def standard_names() -> List[str]:
     """The standard curve names of the alias table, in its order."""
-    if reproducing_context_package():
+    if reproducing_benchmark():
         return [name for name in ALIAS_MAP if name not in _PACKAGE_MISSING_CORE_STANDARDS]
     return list(ALIAS_MAP)
 

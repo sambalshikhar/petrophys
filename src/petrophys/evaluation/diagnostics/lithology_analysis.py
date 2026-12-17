@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from petrophys._internal.benchmark import reproducing_benchmark, reproducing_context_package
+from petrophys._internal.benchmark import reproducing_benchmark
 from petrophys._internal.analysis_helpers import (
     CategoryAnalysisResult,
     DerivedCurve,
@@ -248,7 +248,7 @@ class LithologyAnalysis:
         if self._ground_truth_groups is not None:
             groups: dict = self._ground_truth_groups
             return groups
-        return GROUND_TRUTH_GROUPS if reproducing_context_package() else CURRENT_GROUND_TRUTH_GROUPS
+        return GROUND_TRUTH_GROUPS if reproducing_benchmark() else CURRENT_GROUND_TRUTH_GROUPS
 
     def __init__(self, ground_truth_groups=None, class_tables: str = "geolink", lithology_family=None):
         self._ground_truth_groups = ground_truth_groups
@@ -321,7 +321,7 @@ class LithologyAnalysis:
         dolomite_indicator = np.full(n_samples, np.nan, dtype=float)
         carbonate_indicator = np.full(n_samples, np.nan, dtype=float)
         # The context profiles keep the PEF and bulk RHOB limits their packages were computed with.
-        matrix_check = not reproducing_context_package()
+        matrix_check = not reproducing_benchmark()
         if matrix_check:
             if pef is not None and rhob is not None and nphi is not None:
                 fractions = _qcd_matrix_fractions(rhob, nphi, pef)
@@ -565,8 +565,6 @@ class LithologyAnalysis:
                         "LIMESTONE_INDICATOR: PEF > 4.5 and RHOB > 2.7; "
                         "DOLOMITE_INDICATOR: PEF 2.8-3.2 and RHOB 2.8-2.9; "
                         "CARBONATE_INDICATOR: PEF > 2.8 and RHOB > 2.6."
-                        + ("" if reproducing_benchmark() else
-                           " CARBONATE_UNDETERMINED where PEF or RHOB is missing.")
                         if not matrix_check else
                         "LIMESTONE_INDICATOR: calcite fraction >= 0.5; DOLOMITE_INDICATOR: dolomite "
                         "fraction >= 0.5; CARBONATE_INDICATOR: calcite plus dolomite >= 0.5. "

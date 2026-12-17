@@ -32,7 +32,7 @@ from petrophys._internal.analysis_helpers import as_well as _as_well
 from petrophys.model.core import CoreData
 from petrophys.model.units import core_saturation_to_fraction
 from petrophys._internal.analysis_helpers import curve_source_mnemonic, get_curve
-from petrophys._internal.benchmark import reproducing_benchmark, reproducing_context_package
+from petrophys._internal.benchmark import reproducing_benchmark
 from petrophys._internal.stack import external_stacklevel
 
 
@@ -226,7 +226,7 @@ def find_core_curve(well, standard: str, names: Optional[Iterable[str]] = None):
     sample is passed over. With ``names``, the first of those curves that
     has a finite sample is returned and the alias table is not read.
     """
-    if names is None and reproducing_context_package():
+    if names is None and reproducing_benchmark():
         names = _PACKAGE_CORE_CURVES.get(standard.upper(), (standard.upper(),))
     if names is not None:
         return get_curve(well, list(names))
@@ -294,7 +294,7 @@ def core_data(
         if curve is None:
             return None, None
         name = curve.mnemonic
-        if not reproducing_context_package():
+        if not reproducing_benchmark():
             # A standard-name working copy is reported under the file's own curve name.
             name = curve_source_mnemonic(curve) or name
         return np.asarray(curve.data, dtype=float), name

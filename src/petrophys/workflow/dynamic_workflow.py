@@ -35,7 +35,7 @@ import numpy as np
 from pathlib import Path
 import re
 import warnings
-from petrophys._internal.benchmark import reproducing_benchmark, reproducing_context_package
+from petrophys._internal.benchmark import reproducing_benchmark
 from petrophys.model.well import Well
 from petrophys.model.class_tables import Bands
 from petrophys.model.data_types import DataType
@@ -2286,11 +2286,6 @@ _FINITE_FIELDS = (
 #: the 5% significance level of the correlation.
 _CORE_POROSITY_MIN_R_SQUARED = 0.5
 
-#: Core porosity mnemonics that let the core-correction step of the COSTA
-#: context profile run. The "geolink" profile ran the step on PHIC and CPOR
-#: only; outside the context profiles the step runs on the alias table's
-#: PHIC names (:meth:`DynamicWorkflow._core_porosity_names`).
-_CORE_POROSITY_CURVES = ("PHIC", "CPOR", "CPOR-AMB", "CPOR_AMB")
 def _corrected_porosity_name(input_curve: str) -> str:
     """The curve a core porosity correction of ``input_curve`` writes: PHIT_CC for PHIT,
     PHIE_CC for an input PHIE_CC kept as PHIE_CC_INPUT."""
@@ -4551,21 +4546,20 @@ class DynamicWorkflow:
     def _core_porosity_names(self) -> Tuple[str, ...]:
         """Core porosity mnemonics that let the core-correction step run.
 
-        Outside the context profiles, PHIC and its aliases in the alias table;
-        the normalization step has put a curve the user's mapping names PHIC
-        under that name.
+        PHIC and its aliases in the alias table; the normalization step has
+        put a curve the user's mapping names PHIC under that name. The
+        "geolink" profile and the context profiles ran the step on PHIC and
+        CPOR only.
         """
         if self._historical:
             return ("PHIC", "CPOR")
-        if reproducing_context_package():
-            return _CORE_POROSITY_CURVES
         from petrophys.preprocessing.standardization.alias_map import curve_names
 
         return tuple(curve_names("PHIC"))
 
     def _core_permeability_names(self) -> Tuple[str, ...]:
         """Core permeability mnemonics a same-well core model fits its transform to."""
-        if reproducing_context_package():
+        if reproducing_benchmark():
             return _CORE_PERMEABILITY_CURVES
         from petrophys.preprocessing.standardization.alias_map import curve_names
 

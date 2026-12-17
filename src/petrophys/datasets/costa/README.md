@@ -37,12 +37,6 @@ and porosity methods used, and, by depth for 15 wells, calcite (`vlim`) and
 dolomite (`vdol`) volumes from an earlier interpretation of these logs, which
 the package took where available.
 
-`context_profile="costa_v2"` computes a context of the same wells with the
-regular carbonate interpretation: Rw with its temperature, the bottom-hole
-temperature and the Archie exponents come from each LAS header, SW is
-`SW_INPUT` where it holds a value, and each well is one formation, split into
-lithology groups thicker than 2 ft.
-
 For the carbonate interpretation, pass `lithology_domain="carbonate"` in
 `DynamicWorkflowConfig`; the matrix is then resolved within the carbonate domain. Automatic mineral selection can
 also use interpreted lithology or core-constrained matrix density. Sparse or

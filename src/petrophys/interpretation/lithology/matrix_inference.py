@@ -116,9 +116,9 @@ def _core_porosity_curve_names(well, *before: str) -> list:
     curve, the standard name, its aliases), then ``CPOR_CC``. A context
     profile reads the names its package was computed with.
     """
-    from petrophys._internal.benchmark import reproducing_context_package
+    from petrophys._internal.benchmark import reproducing_benchmark
 
-    if reproducing_context_package():
+    if reproducing_benchmark():
         return list(dict.fromkeys([*before, "CPOR", "CPOR_CC", "PHIC"]))
     from petrophys._internal.curve_lookup import well_curve_names
 
@@ -127,9 +127,9 @@ def _core_porosity_curve_names(well, *before: str) -> list:
 
 def _core_grain_density_curve_names(well) -> list:
     """Curve names the core grain density is read from, in reading order."""
-    from petrophys._internal.benchmark import reproducing_context_package
+    from petrophys._internal.benchmark import reproducing_benchmark
 
-    if reproducing_context_package():
+    if reproducing_benchmark():
         return list(_CORE_GRAIN_DENSITY_CURVES)
     from petrophys._internal.curve_lookup import well_curve_names
 
@@ -448,7 +448,7 @@ def resolve_from_core_matrix(
     context profiles use an ungated vote, count PHIE_CC as core porosity
     and do not read grain density.
     """
-    from petrophys._internal.benchmark import reproducing_benchmark, reproducing_context_package
+    from petrophys._internal.benchmark import reproducing_benchmark
 
     historical = reproducing_benchmark()
     if not historical:
@@ -479,8 +479,6 @@ def resolve_from_core_matrix(
 
     if historical:
         porosity_curves = _BENCHMARK_CORE_POROSITY_CURVES
-    elif reproducing_context_package():
-        porosity_curves = _CORE_POROSITY_CURVES
     else:
         porosity_curves = tuple(_core_porosity_curve_names(well, "PHIT_CC"))
     rhob_c, _, _ = get_curve_data_depthwise(well, ["RHOB"])

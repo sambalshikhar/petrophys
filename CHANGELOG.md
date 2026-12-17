@@ -16,10 +16,11 @@ Release notes for Petrophys: what each version of the library does.
   (`petrophys.reporting._costa_context.package_input_files`). Of the package's 271 files the
   profile computes 226 byte for byte; the 45 `numerical` files differ from the published ones
   in the ELECTROFACIES statistics alone, which the package clustered without a seed.
-- `costa_v2`, the regular carbonate interpretation of the same wells, is selected by its own
-  name (`context_profile="costa_v2"`, `--profile costa_v2`,
-  `generate_benchmark_context.py --dataset costa_v2`), and computes the same 193 files as
-  under 4.0.0.
+- The `costa_v2` context profile of 4.0.0 is removed, so the COSTA wells have one profile, the
+  published package. `context_profile="costa_v2"`, `--profile costa_v2` and
+  `generate_benchmark_context.py --dataset costa_v2` are rejected as unknown names. A context
+  of these wells by the regular carbonate interpretation is an export of your own:
+  `pp.export_context(folder, out, layout="package", lithology_domain="carbonate")`.
 
 ### Interpretation
 

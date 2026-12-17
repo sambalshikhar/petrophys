@@ -457,9 +457,9 @@ class NumericalStatisticalAnalysis:
             interpreted_lithology_code_curve(well),
         }
         names = [name for name in well.curves if name.upper() not in excluded]
-        from petrophys._internal.benchmark import reproducing_context_package
+        from petrophys._internal.benchmark import reproducing_benchmark
 
-        if not reproducing_context_package():
+        if not reproducing_benchmark():
             # Core plug curves under any of the alias table's names (CPOR, CORE_PERM, CGD, ...).
             from petrophys.preprocessing.standardization.alias_map import (
                 CORE_STANDARD_CURVES,

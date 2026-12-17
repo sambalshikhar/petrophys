@@ -299,8 +299,8 @@ class CrossoverWithoutBadHole(unittest.TestCase):
 
 
 class CarbonateCoreRwaAndCoates(unittest.TestCase):
-    """HW-3 as the costa_v2 profile runs it: core porosity (CPOR) and no core
-    permeability, a limestone carbonate run with Swirr 0.05."""
+    """HW-3 as a limestone carbonate run with Swirr 0.05: core porosity (CPOR)
+    and no core permeability."""
 
     @classmethod
     def setUpClass(cls):
@@ -773,7 +773,7 @@ class CoreCurveNames(unittest.TestCase):
             core_data(well, porosity_curves=["PHIC"])
 
     def test_context_profiles_keep_their_core_names(self):
-        from petrophys._internal.benchmark import historical_benchmark, regular_package
+        from petrophys._internal.benchmark import historical_benchmark
         from petrophys.preprocessing.standardization.alias_map import (
             get_aliases, get_standard_mnemonic, standard_names,
         )
@@ -781,16 +781,12 @@ class CoreCurveNames(unittest.TestCase):
         self.assertEqual(get_standard_mnemonic("CORE_POR"), "PHIC")
         self.assertEqual(get_standard_mnemonic("CSW"), "SWC")
         self.assertIn("PHIC", standard_names())
-        for gate in (historical_benchmark, regular_package):
-            with self.subTest(gate=gate.__name__), gate():
-                for name in ("CORE_POR", "CPOR", "KAIR", "CGD", "CSW", "PHIC:1"):
-                    self.assertEqual(get_standard_mnemonic(name), name)
-                self.assertEqual(get_aliases("PHIC"), [])
-                self.assertEqual(get_aliases("SWC"), ["SW_CORE", "CORE_SW"])
-                self.assertFalse({"PHIC", "KH_CORE", "KV_CORE", "GDEN"} & set(standard_names()))
-        with regular_package():
-            self.assertFalse(self.fits_core_porosity(self.renamed("CORE_POR")))
-            self.assertTrue(self.fits_core_porosity(self.renamed("CPOR")))
+        with historical_benchmark():
+            for name in ("CORE_POR", "CPOR", "KAIR", "CGD", "CSW", "PHIC:1"):
+                self.assertEqual(get_standard_mnemonic(name), name)
+            self.assertEqual(get_aliases("PHIC"), [])
+            self.assertEqual(get_aliases("SWC"), ["SW_CORE", "CORE_SW"])
+            self.assertFalse({"PHIC", "KH_CORE", "KV_CORE", "GDEN"} & set(standard_names()))
 
 
 if __name__ == "__main__":

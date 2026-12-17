@@ -32,15 +32,10 @@ def _hw3_costa_v1():
     return pp.interpret(S("HW-3"), context_profile="costa_v1")
 
 
-def _hw3_costa_v2():
-    return pp.interpret(S("HW-3"), context_profile="costa_v2")
-
-
 SCENARIOS = {
     "30_6-5": _30_6_5,
     "30_6-5_geolink_profile": _30_6_5_geolink,
     "HW-3_costa_v1_profile": _hw3_costa_v1,
-    "HW-3_costa_v2_profile": _hw3_costa_v2,
     "25_5-1": lambda: pp.interpret(S("25_5-1")),
     "16_7-1": lambda: pp.interpret(S("16_7-1")),
     "15_9-14": lambda: pp.interpret(S("15_9-14")),
@@ -50,7 +45,7 @@ SCENARIOS = {
 }
 
 # Scenarios whose exported context is held fixed too (the benchmark profiles).
-CONTEXT_SCENARIOS = {"30_6-5_geolink_profile", "HW-3_costa_v1_profile", "HW-3_costa_v2_profile"}
+CONTEXT_SCENARIOS = {"30_6-5_geolink_profile", "HW-3_costa_v1_profile"}
 
 
 def _stats(values):
