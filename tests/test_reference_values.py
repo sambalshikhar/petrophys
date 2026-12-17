@@ -117,6 +117,19 @@ class CostaProfileTests(unittest.TestCase):
             groups = sorted(name.rsplit("/", 1)[1] for name in profile if name.startswith("lithology/HW-3/"))
             self.assertEqual(groups, [f"KHARAIB-2 FM. TOP_{group}_lithology.json" for group in (
                 "DOLOMITE_GROUP_1", "LIMESTONE_GROUP_2", "LIMESTONE_GROUP_3", "LIMESTONE_GROUP_4")])
+
+            # One group's documents from a single interpretation equal the package's.
+            from petrophys.reporting.context_profiles import context_group_record
+
+            stem = "HW-3/KHARAIB-2 FM. TOP/KHARAIB-2 FM. TOP_LIMESTONE_GROUP_2"
+            packaged = json.loads(profile[f"lithology/{stem}_lithology.json"])
+            info = packaged["analysis_results"]["lithology_group_info"]
+            records = context_group_record(
+                pp.interpret(pp.sample("HW-3"), context_profile="costa"), info["start_depth"], info["end_depth"],
+                formation_name="KHARAIB-2 FM. TOP", group_name="LIMESTONE_GROUP_2", lithology="LIMESTONE",
+                formation_info=packaged["formation_info"])
+            for category, record in records.items():
+                self.assertEqual(record, json.loads(profile[f"{category}/{stem}_{category}.json"]), category)
             document = json.loads(
                 profile["saturation/HW-3/KHARAIB-2 FM. TOP/KHARAIB-2 FM. TOP_LIMESTONE_GROUP_4_saturation.json"])
             self.assertEqual(document["formation_info"]["name"], "KHARAIB-2 FM. TOP")

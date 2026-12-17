@@ -590,6 +590,7 @@ def context_group_record(
     import numpy as np
 
     from petrophys._internal.benchmark import historical_benchmark, regular_package
+    from petrophys.reporting._costa_v2_context import COSTA_V2_SPLIT_BY_LITHOLOGY
     from petrophys.reporting.reference_export import (
         _depth_summary,
         _json_safe,
@@ -625,7 +626,8 @@ def context_group_record(
             group_name=group_name,
             lithology_name=lithology,
             lithology_mapping=mapping,
-            split=not regular,
+            # costa_v2 splits each well by lithology, as the other profiles split formations.
+            split=COSTA_V2_SPLIT_BY_LITHOLOGY if regular else True,
         ):
             documents[category] = json.loads(json.dumps(_json_safe(payload)))
     return documents
