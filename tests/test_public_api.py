@@ -65,6 +65,7 @@ class WarningLocationTests(unittest.TestCase):
     """A library warning names the caller's line, not a line inside petrophys."""
 
     def test_warnings_name_the_caller(self):
+        import os
         import warnings
 
         import petrophys as pp
@@ -73,7 +74,9 @@ class WarningLocationTests(unittest.TestCase):
             warnings.simplefilter("always")
             pp.interpret(pp.read(pp.sample("25_5-3")))  # RMED ceiling, among others
         self.assertTrue(caught)
-        self.assertEqual({record.filename for record in caught}, {__file__})
+        # normcase: on Windows the drive letter of a cached module can differ in case
+        self.assertEqual({os.path.normcase(record.filename) for record in caught},
+                         {os.path.normcase(__file__)})
 
 
 if __name__ == "__main__":
