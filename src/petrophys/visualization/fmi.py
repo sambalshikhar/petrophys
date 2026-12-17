@@ -15,7 +15,6 @@ try:
 
     HAS_MATPLOTLIB = True
 except ImportError:  # pragma: no cover
-    plt = None
     HAS_MATPLOTLIB = False
 
 from petrophys.interpretation.borehole_imaging import BoreholeImageData, get_navigation, orient_to_azimuth, plot_fmi
