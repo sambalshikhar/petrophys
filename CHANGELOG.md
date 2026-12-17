@@ -35,8 +35,17 @@ below):
 - `PERM` is 0 mD where `PHIE` is 0; the permeability equations read `PHIE_CC` first;
   Coates-Denoo takes the constant 15 in a carbonate.
 - A sample without a mineral solution has `LITHO` 0 (`no_lithology`).
-- Rw from the SP is one salinity over the well.
+- Rw from the SP is one salinity over the well, and that salinity chooses the shaly-sand
+  equation (Indonesia or Simandoux).
 - An interpretation writes `RWA`.
+- Outside the benchmark profiles, with core porosity, an input `PHIE_CC` is fitted to the
+  core porosity in place of the run's own total porosity (3.0.0 set the input aside and fitted `PHIT`); where the input
+  has values at fewer than two core samples, no core model is fitted and the run writes no
+  `PHIE_CC` or `PERM_CC`.
+- `RT_HRLT` and `RXO_HRLT` are read as the deep and flushed-zone resistivity, ahead of
+  `RLA5`.
+- Outside the context profiles, `CROSSOVER_FLAG` is computed in a well without a bad-hole
+  flag (no `CALI`, `BS` or `DRHO` to build one).
 - Outside the context profiles, the saturation analysis computes no MHI where SXO has no
   invaded-zone support (the SW^(1/5) quick-look SXO) under either class-table set, as 3.0.0
   did under `"current"` only; the carbonate check reads the RHOmaa-Umaa matrix.
@@ -185,10 +194,10 @@ below):
   porosity of the run, the core-corrected `PHIE_CC` first, then `PHIE`, then `PHIT`, as the
   saturation and rock-quality steps do; a core porosity correction is fitted on log porosity.
   The context note of PERM names the porosity.
-- A well with core porosity but no core permeability and an input `PHIE_CC` keeps that
-  curve as `PHIE_CC_INPUT`, fits it to the core porosity and writes the corrected curve as
-  `PHIE_CC`; its input `PERM_CC` is used as it stands. A context lists `PHIE_CC_INPUT` with
-  the input logs, not the derived ones.
+- Outside the benchmark profiles, a well with core porosity and an input `PHIE_CC` keeps
+  that curve as `PHIE_CC_INPUT`, fits it to the core porosity and writes the corrected curve
+  as `PHIE_CC`; with no core permeability, its input `PERM_CC` is used as it stands. A
+  context lists `PHIE_CC_INPUT` with the input logs, not the derived ones.
 - A warning names the line of the caller's code that led to it (the notebook cell's
   `pp.interpret(well)`), not a line inside Petrophys, so a filter on the caller's module
   applies and the message shows where to look.
