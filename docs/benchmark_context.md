@@ -58,7 +58,9 @@ print(describe_context_profile("danish"))
   `DOLOMITE_GROUP_n`; samples without logs have no mineral solution and no
   lithology, and a run of them is a `NO_LITHOLOGY_DATA_GROUP_n` (one each in
   HW-8 and HW-9). The package has 32 groups (192 files). The context notes are the ones the export builds
-  from the run.
+  from the run. The profile keeps the calculations the package was computed with
+  where the regular export differs from them: its carbonate check compares PEF and
+  bulk RHOB with fixed limits, where a regular export reads the RHOmaa-Umaa matrix.
 - `danish_v1` (alias `danish`) covers five Danish wells, from their raw LAS
   files, the Danish tops workbook and the GeoLink lithology codebook. It first
   writes the prepared LAS the package interpreted (depth in feet, standard

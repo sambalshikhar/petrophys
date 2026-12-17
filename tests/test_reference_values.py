@@ -100,11 +100,36 @@ class CostaProfileTests(unittest.TestCase):
             # Six category files per lithology group (four in HW-3, one in HW-10) and the curve-name mapping.
             self.assertEqual(len(profile), 6 * (4 + 1) + 1)
             self.assertEqual(sorted(profile), sorted(regular))
-            self.assertEqual([name for name in profile if profile[name] != regular[name]], [])
+            # The profile keeps the carbonate check its package was computed with: the lithology
+            # files differ from a regular export in that section and in the indicator notes alone.
+            differ = [name for name in profile if profile[name] != regular[name]]
+            self.assertTrue(differ and all(name.startswith("lithology/") for name in differ), differ)
+            for name in differ:
+                kept, regular_doc = json.loads(profile[name]), json.loads(regular[name])
+                for document in (kept, regular_doc):
+                    document["analysis_results"]["analysis_summary"]["COMPREHENSIVE_LITHOLOGY_ANALYSIS"].pop(
+                        "carbonate_analysis")
+                    notes = document["analysis_results"]["data_completeness"]["derived_log_computation_notes"]
+                    notes[:] = [note for note in notes if "_INDICATOR" not in note or "CLAY" in note]
+                self.assertEqual(kept, regular_doc, name)
+                self.assertIn("PEF > 2.8 and RHOB > 2.6", profile[name].decode("utf-8"))
 
             groups = sorted(name.rsplit("/", 1)[1] for name in profile if name.startswith("lithology/HW-3/"))
             self.assertEqual(groups, [f"KHARAIB-2 FM. TOP_{group}_lithology.json" for group in (
                 "DOLOMITE_GROUP_1", "LIMESTONE_GROUP_2", "LIMESTONE_GROUP_3", "LIMESTONE_GROUP_4")])
+
+            # One group's documents from a single interpretation equal the package's.
+            from petrophys.reporting.context_profiles import context_group_record
+
+            stem = "HW-3/KHARAIB-2 FM. TOP/KHARAIB-2 FM. TOP_LIMESTONE_GROUP_2"
+            packaged = json.loads(profile[f"lithology/{stem}_lithology.json"])
+            info = packaged["analysis_results"]["lithology_group_info"]
+            records = context_group_record(
+                pp.interpret(pp.sample("HW-3"), context_profile="costa"), info["start_depth"], info["end_depth"],
+                formation_name="KHARAIB-2 FM. TOP", group_name="LIMESTONE_GROUP_2", lithology="LIMESTONE",
+                formation_info=packaged["formation_info"])
+            for category, record in records.items():
+                self.assertEqual(record, json.loads(profile[f"{category}/{stem}_{category}.json"]), category)
             document = json.loads(
                 profile["saturation/HW-3/KHARAIB-2 FM. TOP/KHARAIB-2 FM. TOP_LIMESTONE_GROUP_4_saturation.json"])
             self.assertEqual(document["formation_info"]["name"], "KHARAIB-2 FM. TOP")
@@ -160,7 +185,7 @@ class SelectedCurveCountTests(unittest.TestCase):
 
 
 class LithologyAnalysisSourceTests(unittest.TestCase):
-    """Without an input lithology curve the distribution reads the computed LITHO; without PEF the carbonate check is undetermined."""
+    """Without an input lithology curve the distribution reads the computed LITHO; the carbonate check reads the RHOmaa-Umaa matrix and is undetermined without RHOB, NPHI and PEF."""
 
     def test_computed_litho_and_missing_pef(self):
         import numpy as np
@@ -183,8 +208,50 @@ class LithologyAnalysisSourceTests(unittest.TestCase):
 
         well.add_curve("PEF", np.array([5.0, 5.0, 5.0, 3.0, 3.0, 1.5]), "b/e")
         carbonate = LithologyAnalysis().analyze(well, add_curves=False).sections["carbonate_analysis"].intervals
-        self.assertEqual(carbonate["CARBONATE_LOG_MISMATCH"], ["1000.0-1002.0 ft"])
-        self.assertEqual(carbonate["NON_CARBONATE"], ["1002.5-1002.5 ft"])
+        self.assertEqual(carbonate["CARBONATE_UNDETERMINED"], ["1000.0-1002.5 ft"])
+
+        # The COSTA package keeps the PEF and bulk RHOB limits it was computed with.
+        from petrophys._internal.benchmark import regular_package
+
+        with regular_package():
+            section = LithologyAnalysis().analyze(well, add_curves=False).sections["carbonate_analysis"]
+        self.assertEqual(section.intervals["CARBONATE_LOG_MISMATCH"], ["1000.0-1002.0 ft"])
+        self.assertEqual(section.intervals["NON_CARBONATE"], ["1002.5-1002.5 ft"])
+        self.assertTrue(section.calculation_thresholds.endswith("CARBONATE_UNDETERMINED where PEF or RHOB is missing."))
+
+    def test_carbonate_check_reads_the_matrix(self):
+        """Water-filled calcite, dolomite and quartz at 10-20% porosity are read by their matrix, not their bulk density."""
+        import numpy as np
+
+        from petrophys.evaluation.diagnostics.lithology_analysis import LithologyAnalysis
+
+        def rock(rho_ma, u_ma, phi, nphi):
+            rhob = (1 - phi) * rho_ma + phi * 1.0
+            pef = ((1 - phi) * u_ma + phi * 0.398) / ((rhob + 0.1883) / 1.0704)
+            return rhob, nphi, pef
+
+        calcite, dolomite, quartz = rock(2.71, 13.8, 0.20, 0.20), rock(2.87, 9.0, 0.10, 0.13), rock(2.65, 4.8, 0.20, 0.16)
+        barite = (calcite[0], calcite[1], 8.0)
+        samples = [  # LITHO code, logs, VSH
+            (2, calcite, 0.05), (3, dolomite, 0.05), (2, quartz, 0.05), (1, calcite, 0.05),
+            (1, quartz, 0.05), (2, calcite, 0.50), (2, barite, 0.05),
+        ]
+        well = pp.Well(name="matrix")
+        well.depth = 1000.0 + 0.5 * np.arange(len(samples))
+        well.add_curve("LITHO", np.array([s[0] for s in samples], dtype=float), "")
+        for i, name in enumerate(("RHOB", "NPHI", "PEF")):
+            well.add_curve(name, np.array([s[1][i] for s in samples]), "")
+        well.add_curve("VSH", np.array([s[2] for s in samples]), "v/v")
+        self.assertLess(calcite[0], 2.6)  # the bulk density of a porous limestone is below any matrix limit
+
+        result = LithologyAnalysis(class_tables="canonical").analyze(well, add_curves=True)
+        labels = list(result.sections["carbonate_analysis"].raw_labels)
+        self.assertEqual(labels, [
+            "LIMESTONE_CONFIRMED", "DOLOMITE_CONFIRMED", "CARBONATE_LOG_MISMATCH",
+            "NON_CARBONATE_CARBONATE_SIGNATURE", "NON_CARBONATE",
+            "CARBONATE_UNDETERMINED", "CARBONATE_UNDETERMINED",
+        ])
+        np.testing.assert_array_equal(well["CARBONATE_INDICATOR"].data, [1, 1, 0, 1, 0, np.nan, np.nan])
 
 
 if __name__ == "__main__":

@@ -132,11 +132,14 @@ def _export_costa_v2(
             **options,
         )
 
-    if tops_file is not None:
-        results = run(tops_file)
-    else:
-        with tempfile.TemporaryDirectory(prefix="petrophys-costa-tops-") as folder:
-            results = run(write_costa_formation_tops(source, Path(folder) / _TOPS_NAME))
+    from petrophys._internal.benchmark import regular_package
+
+    with regular_package():
+        if tops_file is not None:
+            results = run(tops_file)
+        else:
+            with tempfile.TemporaryDirectory(prefix="petrophys-costa-tops-") as folder:
+                results = run(write_costa_formation_tops(source, Path(folder) / _TOPS_NAME))
     if not results:
         raise FileNotFoundError(f"No COSTA LAS files matching {pattern!r} in {source}")
     failed = [item for item in results if not item.success]

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from petrophys._internal.benchmark import reproducing_benchmark
+from petrophys._internal.benchmark import reproducing_benchmark, reproducing_context_package
 from petrophys._internal.analysis_helpers import (
     CategoryAnalysisResult,
     DerivedCurve,
@@ -15,6 +15,12 @@ from petrophys._internal.analysis_helpers import (
     format_curve_source,
     get_curve_data,
 )
+from petrophys.interpretation.lithology.apparent_matrix import (
+    apparent_matrix_density,
+    apparent_matrix_volumetric_pe,
+    apparent_total_porosity,
+)
+from petrophys.interpretation.lithology.lithology_module import LithologyModule
 from petrophys.interpretation.lithology.matrix_inference import interpreted_lithology_code_curve
 from petrophys.evaluation.diagnostics._tables import (
     class_table_set,
@@ -160,6 +166,38 @@ COMPUTED_LITHO_GROUPS = {
 
 
 
+# Outside the context profiles the carbonate check reads the matrix from the
+# RHOmaa-Umaa crossplot of the lithology module's cross-check: its quartz,
+# calcite and dolomite points, its clay-volume cut and its triangle tolerance.
+_QCD_POINTS = LithologyModule._QCD_ENDPOINTS
+_CLAY_CUT = LithologyModule.SHALE_CLAY_CUT
+_QCD_TOLERANCE = 0.15
+
+
+def _qcd_matrix_fractions(rhob, nphi, pef) -> np.ndarray:
+    """Quartz, calcite and dolomite fractions (rows) of each sample's RHOmaa-Umaa point.
+
+    RHOmaa and Umaa are read at the neutron-density apparent total porosity
+    (limestone units, water filled). A point within the triangle tolerance is
+    clipped to the triangle and the fractions sum to one; samples with a
+    missing log or off the triangle are NaN.
+    """
+    phi = apparent_total_porosity(rhob, nphi)
+    rhomaa = np.asarray(apparent_matrix_density(rhob, phi), dtype=float)
+    umaa = np.asarray(apparent_matrix_volumetric_pe(pef, rhob, phi), dtype=float)
+    points = [_QCD_POINTS[name] for name in ("sandstone", "limestone", "dolomite")]
+    system = np.array([[p[0] for p in points], [p[1] for p in points], [1.0, 1.0, 1.0]])
+    fractions = np.linalg.solve(system, np.vstack([rhomaa, umaa, np.ones_like(rhomaa)]))
+    with np.errstate(invalid="ignore"):
+        inside = np.isfinite(fractions).all(axis=0) & (
+            (fractions >= -_QCD_TOLERANCE) & (fractions <= 1.0 + _QCD_TOLERANCE)
+        ).all(axis=0)
+    clipped = np.clip(np.where(inside, fractions, 0.0), 0.0, None)
+    total = clipped.sum(axis=0)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return np.where(inside & (total > 0), clipped / total, np.nan)
+
+
 def _whole_codes(values) -> np.ndarray:
     """Codes rounded to integers; missing samples (NaN) become -1, which no group uses."""
     values = np.asarray(values, dtype=float)
@@ -268,7 +306,18 @@ class LithologyAnalysis:
         limestone_indicator = np.full(n_samples, np.nan, dtype=float)
         dolomite_indicator = np.full(n_samples, np.nan, dtype=float)
         carbonate_indicator = np.full(n_samples, np.nan, dtype=float)
-        if pef is not None and rhob is not None:
+        # The context profiles keep the PEF and bulk RHOB limits their packages were computed with.
+        matrix_check = not reproducing_context_package()
+        if matrix_check:
+            if pef is not None and rhob is not None and nphi is not None:
+                fractions = _qcd_matrix_fractions(rhob, nphi, pef)
+                clean = np.ones(n_samples, dtype=bool) if vsh is None else ~(vsh >= _CLAY_CUT)
+                valid = np.isfinite(fractions).all(axis=0) & clean
+                _, calcite, dolomite = fractions[:, valid]
+                limestone_indicator[valid] = (calcite >= 0.5).astype(float)
+                dolomite_indicator[valid] = (dolomite >= 0.5).astype(float)
+                carbonate_indicator[valid] = (calcite + dolomite >= 0.5).astype(float)
+        elif pef is not None and rhob is not None:
             valid = np.isfinite(pef) & np.isfinite(rhob)
             limestone_indicator[valid] = ((pef[valid] > 4.5) & (rhob[valid] > 2.7)).astype(float)
             dolomite_indicator[valid] = (
@@ -301,7 +350,8 @@ class LithologyAnalysis:
         carbonate_labels[mismatch] = "CARBONATE_LOG_MISMATCH"
         carbonate_labels[(~gt_carbonate) & valid_carbonate & (carbonate_indicator > 0.5)] = "NON_CARBONATE_CARBONATE_SIGNATURE"
         if not reproducing_benchmark():
-            # Without PEF and RHOB the carbonate indicators cannot be read.
+            # Without the logs (and, for the matrix check, in shale or off the
+            # quartz-calcite-dolomite triangle) the indicators cannot be read.
             carbonate_labels[~valid_carbonate] = "CARBONATE_UNDETERMINED"
 
         gr_clay = np.full(n_samples, np.nan, dtype=float)
@@ -487,13 +537,28 @@ class LithologyAnalysis:
                     well,
                     carbonate_labels,
                     description="Carbonate confirmation and mismatch analysis.",
-                    methodology="Cross-checks PEF and RHOB carbonate indicators against lithology groups.",
+                    methodology=(
+                        "Cross-checks PEF and RHOB carbonate indicators against lithology groups."
+                        if not matrix_check else
+                        "Cross-checks the matrix that RHOB, NPHI and PEF read against lithology groups: "
+                        "apparent matrix density RHOmaa and apparent matrix volumetric photoelectric "
+                        "factor Umaa at the neutron-density apparent total porosity (limestone "
+                        "units, water filled), resolved into quartz (2.65 g/cc, 4.8 b/cc), calcite "
+                        "(2.71, 13.8) and dolomite (2.87, 9.0) fractions of the RHOmaa-Umaa "
+                        "crossplot (Clavier and Rust, 1976; Schlumberger chartbook)."
+                    ),
                     calculation_thresholds=(
                         "LIMESTONE_INDICATOR: PEF > 4.5 and RHOB > 2.7; "
                         "DOLOMITE_INDICATOR: PEF 2.8-3.2 and RHOB 2.8-2.9; "
                         "CARBONATE_INDICATOR: PEF > 2.8 and RHOB > 2.6."
                         + ("" if reproducing_benchmark() else
                            " CARBONATE_UNDETERMINED where PEF or RHOB is missing.")
+                        if not matrix_check else
+                        "LIMESTONE_INDICATOR: calcite fraction >= 0.5; DOLOMITE_INDICATOR: dolomite "
+                        "fraction >= 0.5; CARBONATE_INDICATOR: calcite plus dolomite >= 0.5. "
+                        f"CARBONATE_UNDETERMINED where RHOB, NPHI or PEF is missing, shale volume "
+                        f"is {_CLAY_CUT:.2f} or more, or a fraction falls outside "
+                        f"{-_QCD_TOLERANCE:.2f} to {1 + _QCD_TOLERANCE:.2f} (off the triangle)."
                     ),
                 ),
                 "clay_content_indicators": build_section(

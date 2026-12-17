@@ -42,7 +42,7 @@ from petrophys.preprocessing.quality.value_ranges import (
 )
 from petrophys.preprocessing.standardization import standardize_curves
 from petrophys._internal.analysis_helpers import CategoryAnalysisResult, build_section, get_curve, get_curve_data_depthwise
-from petrophys._internal.benchmark import reproducing_benchmark
+from petrophys._internal.benchmark import reproducing_benchmark, reproducing_context_package
 if TYPE_CHECKING:
     from petrophys.model.well import Well
     from petrophys.workflow.dynamic_workflow import DynamicWorkflowConfig
@@ -2119,10 +2119,16 @@ def _missing_curve_reason(
         return reason or "lithology category analysis did not write grouped lithology output"
 
     if curve in {"LIMESTONE_INDICATOR", "DOLOMITE_INDICATOR", "CARBONATE_INDICATOR"}:
-        reason = missing_required({
+        required = {
             "PEF": _has_finite_curve(well, "PEF"),
             "RHOB": _has_finite_curve(well, "RHOB"),
-        })
+        }
+        if not reproducing_context_package():
+            required["NPHI"] = _has_finite_any_curve(well, ("NPHI", "PHIN"))
+        reason = missing_required(required)
+        if not reason and not reproducing_context_package():
+            return (f"lithology category analysis did not write {curve}: no sample below 0.40 shale "
+                    "volume on the RHOmaa-Umaa quartz-calcite-dolomite triangle")
         return reason or f"lithology category analysis did not write {curve}"
 
     if curve == "GR_CLAY_INDICATOR":
@@ -2283,6 +2289,10 @@ def _computed_curve_detail(curve: str, step_results: dict[str, Any], well: Optio
         "LIMESTONE_INDICATOR": "computed by lithology category analysis from PEF and RHOB",
         "DOLOMITE_INDICATOR": "computed by lithology category analysis from PEF and RHOB",
         "CARBONATE_INDICATOR": "computed by lithology category analysis from PEF and RHOB",
+        **({} if reproducing_context_package() else {
+            curve: "computed by lithology category analysis from RHOB, NPHI and PEF (RHOmaa-Umaa)"
+            for curve in ("LIMESTONE_INDICATOR", "DOLOMITE_INDICATOR", "CARBONATE_INDICATOR")
+        }),
         "GR_CLAY_INDICATOR": "computed by lithology category analysis from GR",
         "NPHI_CLAY_INDICATOR": "computed by lithology category analysis from NPHI",
         "PEF_CLAY_INDICATOR": "computed by lithology category analysis from PEF",
@@ -5190,6 +5200,12 @@ def _compact_curve_note(
             "dolomite=2, anhydrite=3, coal=4, calcareous_shale=5, halite=6, sandstone=7, shale=8, silt=9, "
             "clastic_coarse=10, evaporite=11, igneous=12, chert=13, special_lithology=14."
         )
+    if not reproducing_context_package():
+        triangle = (" fraction of the RHOmaa-Umaa quartz-calcite-dolomite triangle (neutron-density apparent "
+                    "porosity) is 0.5 or more; else 0; no value in shale (VSH 0.40 or more) or off the triangle.")
+        category_simple["LIMESTONE_INDICATOR"] = "LIMESTONE_INDICATOR: 1 where the calcite" + triangle
+        category_simple["DOLOMITE_INDICATOR"] = "DOLOMITE_INDICATOR: 1 where the dolomite" + triangle
+        category_simple["CARBONATE_INDICATOR"] = "CARBONATE_INDICATOR: 1 where the calcite plus dolomite" + triangle
     if curve in category_simple and status != "missing":
         return category_simple[curve]
     if curve.endswith("_GRAD") and status != "missing":

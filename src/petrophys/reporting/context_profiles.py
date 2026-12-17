@@ -313,9 +313,8 @@ def interpret_with_context_profile(
         ``result.post_workflow_steps`` keep the package's own trace entries.
     """
     import tempfile
-    from contextlib import nullcontext
 
-    from petrophys._internal.benchmark import historical_benchmark
+    from petrophys._internal.benchmark import historical_benchmark, regular_package
 
     profile = get_context_profile(context_profile)
     path = Path(file_path)
@@ -352,7 +351,7 @@ def interpret_with_context_profile(
         on_interpreted=keep,
     )
     # costa_v2 is the regular interpretation; the other profiles keep their package's calculations.
-    gate = nullcontext() if profile.name in _REGULAR_PROFILES else historical_benchmark()
+    gate = regular_package() if profile.name in _REGULAR_PROFILES else historical_benchmark()
     with gate, tempfile.TemporaryDirectory(prefix="petrophys-profile-") as unused_output:
         if profile.name == "costa_v2":
             from petrophys.reporting._costa_v2_context import _export_costa_v2
@@ -590,7 +589,8 @@ def context_group_record(
 
     import numpy as np
 
-    from petrophys._internal.benchmark import historical_benchmark
+    from petrophys._internal.benchmark import historical_benchmark, regular_package
+    from petrophys.reporting._costa_v2_context import COSTA_V2_SPLIT_BY_LITHOLOGY
     from petrophys.reporting.reference_export import (
         _depth_summary,
         _json_safe,
@@ -612,7 +612,7 @@ def context_group_record(
     dataset = _PROFILE_DATASET.get(result.context_profile)
     documents = {}
     regular = result.context_profile in _REGULAR_PROFILES
-    with (nullcontext() if regular else historical_benchmark()), (
+    with (regular_package() if regular else historical_benchmark()), (
         _dataset_calculations(dataset) if dataset else nullcontext()
     ):
         group_well = _well_mask_slice(run.well, mask)
@@ -626,7 +626,8 @@ def context_group_record(
             group_name=group_name,
             lithology_name=lithology,
             lithology_mapping=mapping,
-            split=not regular,
+            # costa_v2 splits each well by lithology, as the other profiles split formations.
+            split=COSTA_V2_SPLIT_BY_LITHOLOGY if regular else True,
         ):
             documents[category] = json.loads(json.dumps(_json_safe(payload)))
     return documents
@@ -682,7 +683,7 @@ def interpretation_group_records(
 
     import numpy as np
 
-    from petrophys._internal.benchmark import historical_benchmark
+    from petrophys._internal.benchmark import historical_benchmark, regular_package
     from petrophys.reporting.reference_export import (
         _formation_segments_for_well,
         _json_safe,
@@ -724,7 +725,7 @@ def interpretation_group_records(
             segments = _formation_segments_for_well(source, run.well, _load_excel_formation_segments(tops_file))
         dataset = _PROFILE_DATASET.get(profile)
         if profile in _REGULAR_PROFILES:
-            environment = nullcontext
+            environment = regular_package
         else:
             environment = lambda: _profile_environment(historical_benchmark, _dataset_calculations, dataset)  # noqa: E731
     else:
@@ -875,7 +876,7 @@ def context_group_statistics(result, top: float, bottom: float, *, tolerance: fl
 
     import numpy as np
 
-    from petrophys._internal.benchmark import historical_benchmark
+    from petrophys._internal.benchmark import historical_benchmark, regular_package
     from petrophys.reporting.reference_export import _well_mask_slice, context_group_statistics_for_well
     from petrophys.workflow.dynamic_workflow import _dataset_calculations
 
@@ -888,7 +889,7 @@ def context_group_statistics(result, top: float, bottom: float, *, tolerance: fl
     if not mask.any():
         raise ValueError(f"No samples of {result.well.name} between {top} and {bottom}")
     dataset = _PROFILE_DATASET.get(result.context_profile)
-    gate = nullcontext() if result.context_profile in _REGULAR_PROFILES else historical_benchmark()
+    gate = regular_package() if result.context_profile in _REGULAR_PROFILES else historical_benchmark()
     with gate, (_dataset_calculations(dataset) if dataset else nullcontext()):
         statistics = context_group_statistics_for_well(_well_mask_slice(run.well, mask), run)
     return statistics
