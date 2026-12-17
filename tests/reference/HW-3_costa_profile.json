@@ -230,7 +230,7 @@
     "net_res": 209.0,
     "net_rock": 215.5
    },
-   "petrophys_version": "3.0.0",
+   "petrophys_version": "4.0.0",
    "resolved": {
     "lithology_domain": "carbonate",
     "matrix_type": "limestone"
@@ -269,7 +269,7 @@
    ],
    "well": "HW-3"
   },
-  "petrophys_version": "3.0.0",
+  "petrophys_version": "4.0.0",
   "schema_version": "1.0",
   "well": {
    "bottom": 8020.0,
