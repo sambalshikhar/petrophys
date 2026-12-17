@@ -3,9 +3,8 @@
 The published context packages of the GeoLink, GeoLink training, COSTA and
 Danish collections are computed by dataset context profiles. Each profile
 computes the JSON from the input LAS with the collection's interpretation
-parameters, calibration and grouping rules. The COSTA profile runs the
-regular carbonate interpretation. For context from your own wells, follow the
-{doc}`context` guide.
+parameters, calibration and grouping rules. For context from your own
+wells, follow the {doc}`context` guide.
 
 ## Choose the inputs
 
@@ -13,7 +12,7 @@ regular carbonate interpretation. For context from your own wells, follow the
 |---|---|---|
 | GeoLink | `geolink` (`geolink_v1`) | Raw eval LAS, `NPD stratigraphic picks north sea.xlsx`, and `Litho_Nomenclature_Kingdom.xlsx` |
 | GeoLink training | `geolink_train` (`geolink_train_v1`) | Raw `LAS_with_petrophys_params` LAS, `NPD stratigraphic picks north sea.xlsx`, and `Litho_Nomenclature_Kingdom.xlsx` |
-| COSTA | `costa` (`costa_v2`) | COSTA LAS (bundled); Rw, temperature and Archie exponents are read from each LAS header |
+| COSTA | `costa` (`costa_v1`) | COSTA LAS (bundled); bundled well parameters and reference carbonate volumes are used automatically |
 | Danish | `danish` (`danish_v1`) | Raw Danish LAS, `Danish_formation_tops_for_context.xlsx`, and `Litho_Nomenclature_Kingdom.xlsx` |
 
 The profiles cover 32 GeoLink wells, 191 GeoLink training wells, 17 COSTA
@@ -38,29 +37,20 @@ print(describe_context_profile("danish"))
   wells, from their raw LAS with header interpretation parameters (the
   `LAS_with_petrophys_params` folder), the NPD formation tops workbook and the
   GeoLink lithology codebook.
-- `costa_v2` (alias `costa`) covers the 17 COSTA wells with the regular
-  carbonate interpretation. Its LAS files ship with petrophys
-  (`petrophys/datasets/costa`), and it is the package export
-  `pp.export_context(folder, out, layout="package", lithology_domain="carbonate",
-  formations=tops, split_by_lithology=True)`: `lithology_domain="carbonate"`
-  is the only interpretation setting. Rw with its temperature, the bottom-hole
-  temperature and the Archie exponents are read from each LAS header; clay
-  volume, porosity, saturation, permeability, the mineral solve (calcite and
-  dolomite, as in any carbonate run) and the flags are the workflow's own. The files' `PHIE_CC` and `PERM_CC` are the
-  run's core-corrected porosity and permeability, and `SW_INPUT`, the
-  dataset's own saturation, is the run's SW wherever it holds a value (about
-  half of the samples), with Archie at the other depths, as the workflow
-  keeps any input saturation curve of that name. Each well is one formation, `KHARAIB-2 FM. TOP`, from its
-  first logged sample, split into lithology groups: each run of one computed
-  lithology thicker than 2 ft (the export's `minimum_group_thickness` of 2.0,
-  in the wells' depth unit) is a group with six files. The mineral solve finds limestone almost
-  throughout, so most groups are `LIMESTONE_GROUP_n`, with two
-  `DOLOMITE_GROUP_n`; samples without logs have no mineral solution and no
-  lithology, and a run of them is a `NO_LITHOLOGY_DATA_GROUP_n` (one each in
-  HW-8 and HW-9). The package has 32 groups (192 files). The context notes are the ones the export builds
-  from the run. The profile keeps the calculations the package was computed with
-  where the regular export differs from them: its carbonate check compares PEF and
-  bulk RHOB with fixed limits, where a regular export reads the RHOmaa-Umaa matrix.
+- `costa_v1` (alias `costa`) covers the 17 COSTA wells, whose LAS files ship
+  with petrophys (`petrophys/datasets/costa`), with per-well tables that ship
+  with it too: interpretation parameters and reference calcite and dolomite
+  volumes (`costa_interpretation_parameters.csv` and
+  `costa_reference_carbonate_volumes.csv` in `petrophys/_internal/data`).
+  Before the workflow it computes VCL by each well's gamma-ray method, the
+  calcite and dolomite volumes and a limestone/dolomite code; the workflow
+  takes SW from the source saturation where there is one, and SO = 1 - SW; the
+  context notes are the package's per-curve method notes. Each well is one
+  formation, `KHARAIB-2 FM. TOP`, split into lithology groups thicker than
+  2 m; the package has 45 groups (270 files). The package's LAS files hold no
+  core porosity curve, so the profile reads the bundled files without their
+  `CPOR` curve (the upstream core porosity), which leaves the package's files
+  byte for byte; `work_dir/input_las` holds the files it read.
 - `danish_v1` (alias `danish`) covers five Danish wells, from their raw LAS
   files, the Danish tops workbook and the GeoLink lithology codebook. It first
   writes the prepared LAS the package interpreted (depth in feet, standard
@@ -73,7 +63,8 @@ Each well is interpreted once from its raw LAS. A preparatory step, recorded
 in the trace, computes the curves the package's settings take from a first
 run: for GeoLink and Danish the reservoir flag that selects the SWIRR_APP
 samples and the bad-hole flag BADHOLEFLAG, for the GeoLink training package
-that reservoir flag. `costa_v2` has no preparatory step.
+that reservoir flag, for `costa_v1` its precomputed curves (PERM, VCL, carbonate
+volumes and lithology).
 
 A profile fixes its package's settings: it takes `well_names`, `pattern` (LAS
 only), `formations` and `lithology_codes`, and rejects `workflow_config` and
@@ -106,9 +97,9 @@ python scripts/generate_benchmark_context.py --dataset costa --input-dir "src/pe
 ```
 
 You can replace the input directory with another copy of the COSTA delivery.
-The profile interprets each well with the regular carbonate workflow, reading
-Rw, temperature and the Archie exponents from its LAS header, and writes one
-context group per lithology run thicker than 2 ft.
+The profile computes VCL by each well's method, takes the carbonate volumes
+from the bundled reference calcite/dolomite data where that table has the
+depth, and applies the collection's settings.
 
 ### Danish: raw LAS and the Danish tops workbook
 
@@ -257,8 +248,7 @@ stats["saturation"]["SW_overall"]    # one dict per category file
 
 An analysis of your own on such a well, such as an analyzer's classes, gives
 the package's values under the calculations the package was computed with;
-`profile_calculations` runs a block under them (the regular ones for COSTA,
-the benchmark ones for the other profiles):
+`profile_calculations` runs a block under them:
 
 ```python
 from petrophys.evaluation.diagnostics.saturation_analysis import SaturationAnalysis

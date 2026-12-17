@@ -86,7 +86,7 @@ def unwrapped_asks(root=None) -> list:
     for path in sorted(root.rglob("*.py")):
         if path.name == "advice.py" or "reporting" in path.parts:
             continue
-        tree = ast.parse(path.read_text())
+        tree = ast.parse(path.read_text(encoding="utf-8"))
         parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
         for node in ast.walk(tree):
             if not isinstance(node, (ast.Constant, ast.JoinedStr, ast.BinOp)) \

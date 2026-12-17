@@ -28,7 +28,7 @@ import numpy as np
 
 from petrophys._internal.statistics import finite_min_max
 from petrophys.io.lithology_reader import read_lithology_intervals
-from petrophys.preprocessing.standardization.alias_map import get_standard_mnemonic
+from petrophys.preprocessing.standardization.alias_map import ALIAS_MAP, get_standard_mnemonic
 from petrophys.preprocessing.standardization.unit_converter import (
     CORE_SATURATION_CURVES,
     standardize_core_saturation,
@@ -66,6 +66,11 @@ BUILTIN_LOG_VIEWER_TEMPLATE_FILES: Dict[str, str] = {
 
 
 ADAPTIVE_LOG_VIEWER_TEMPLATE_NAMES = {"auto", "adaptive"}
+
+
+def _table_names(standard: str) -> List[str]:
+    """A standard curve's name and its aliases in the alias table, for a track's candidates."""
+    return list(dict.fromkeys([standard, *(name.upper() for name in ALIAS_MAP[standard])]))
 
 
 CURVE_ALIAS_CANDIDATES: Dict[str, List[str]] = {
@@ -123,8 +128,9 @@ CURVE_ALIAS_CANDIDATES: Dict[str, List[str]] = {
     "PHIT_AVG": ["PHIT_AVG", "PHIT"],
     "PHIT_GAS_CORR": ["PHIT_GAS_CORR"],
     "PHI_SEC": ["PHI_SEC", "PHIS", "PHID"],
-    "PHIC": ["PHIC", "CPOR", "POR_CORE", "CORE_PHI", "CORE_POR", "CPOR_AMB"],
-    "GDEN": ["GDEN", "GRAIN_DEN", "GRAIN_DENSITY"],
+    # Core plug curves: the alias table's names.
+    "PHIC": _table_names("PHIC"),
+    "GDEN": _table_names("GDEN"),
     "SW": ["SW", "SWA", "SWT", "SW_ARCHIE", "SW_INDONESIAN", "SW_SIMANDOUX", "SWE", "SW_E", "SWEFF", "SWU", "SUWI", "SW_AR"],
     "SW_ARCHIE": ["SW_ARCHIE"],
     "SW_INDONESIAN": ["SW_INDONESIAN", "SW_INDONESIA"],
@@ -142,8 +148,8 @@ CURVE_ALIAS_CANDIDATES: Dict[str, List[str]] = {
     "PERM_MORRIS_BIGGS_MODIFIED": ["PERM_MORRIS_BIGGS_MODIFIED"],
     "PERM_TIXIER": ["PERM_TIXIER"],
     "PERM_WYK_EXP": ["PERM_WYK_EXP"],
-    "KH_CORE": ["KH_CORE", "K_CORE", "CPERM", "PERM_CORE", "CORE_PERM", "KAIR", "KHOR"],
-    "KV_CORE": ["KV_CORE"],
+    "KH_CORE": _table_names("KH_CORE"),
+    "KV_CORE": _table_names("KV_CORE"),
     "RQI": ["RQI"],
     "FZI": ["FZI"],
     "PHI_Z": ["PHI_Z", "PHIZ"],
@@ -173,8 +179,8 @@ CURVE_ALIAS_CANDIDATES: Dict[str, List[str]] = {
     "SAL": ["SAL", "SALINITY"],
     "SALAPP": ["SALAPP", "SAL_APP"],
     "SALMUDAPP": ["SALMUDAPP", "SAL_MUD_APP"],
-    "SWC": ["SWC", "SW_CORE", "CORE_SW"],
-    "SOC": ["SOC", "SO_CORE", "CORE_SO"],
+    "SWC": _table_names("SWC"),
+    "SOC": _table_names("SOC"),
     "VP": ["VP"],
     "VS": ["VS"],
     "VP_VS_RATIO": ["VP_VS_RATIO", "VPVS"],

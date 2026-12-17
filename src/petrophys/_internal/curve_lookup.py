@@ -51,6 +51,28 @@ def find_well_curve(well: Any, name: str) -> Optional[str]:
     return None if direct is None else str(getattr(direct, "mnemonic", wanted))
 
 
+def well_curve_names(well: Any, standard: str) -> List[str]:
+    """The names a well's curve for ``standard`` is read under, in reading order.
+
+    The curves the user's curve-name mapping gives that name come first, then
+    the standard name and its aliases in the alias table's order. An alias
+    the user maps to another standard name is left out. A step that fills a
+    curve depth by depth from several names (``PHIC``, then ``CPOR``) reads
+    this list; :func:`find_well_curve` gives the single curve.
+    """
+    from petrophys.preprocessing.standardization.alias_map import curve_names
+    from petrophys.preprocessing.standardization.user_aliases import curve_aliases_of
+
+    wanted = str(standard).strip().upper()
+    mapping = curve_aliases_of(well)
+    mapped = [
+        str(mnemonic) for mnemonic in getattr(well, "curves", [])
+        if mapping.get(str(mnemonic).upper()) == wanted and str(mnemonic).upper() != wanted
+    ]
+    listed = [name for name in curve_names(wanted) if mapping.get(name) in (None, wanted)]
+    return list(dict.fromkeys([*mapped, *listed]))
+
+
 def standard_curve_values(well: Any, mnemonic: str, standard: str) -> np.ndarray:
     """Values of the well's curve ``mnemonic`` in the unit of the standard curve ``standard``.
 

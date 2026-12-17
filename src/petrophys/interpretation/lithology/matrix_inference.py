@@ -95,7 +95,10 @@ _LITHOLOGY_NAME_DENY = ("LITHOSTAT", "LITHOSTATIC", "FLAG", "PRESS")
 # core (lab) porosity curves — ground-truth porosity that pins apparent matrix
 # density. PHIE_CC is a core-corrected log porosity (COSTA's is the renamed
 # upstream PHIE), not a core measurement; the benchmark context profiles also
-# read it, as the packages did.
+# read it, as the packages did. These tuples are the names the context
+# packages were computed with; outside a context profile the core porosity
+# and grain density names are the alias table's (_core_porosity_curve_names,
+# _core_grain_density_curve_names).
 _CORE_POROSITY_CURVES = (
     "PHIT_CC", "CPOR", "CPOR_CC", "PHIC", "COREPHI", "CPORE",
 )
@@ -103,6 +106,34 @@ _BENCHMARK_CORE_POROSITY_CURVES = ("PHIE_CC", *_CORE_POROSITY_CURVES)
 
 # core (lab) grain density curves — the measured matrix density
 _CORE_GRAIN_DENSITY_CURVES = ("GDEN", "CGD", "GRAIN_DENSITY", "CORE_GDEN")
+
+
+def _core_porosity_curve_names(well, *before: str) -> list:
+    """Curve names a core or core-corrected porosity is read from, in reading order.
+
+    ``before`` (core-corrected porosities such as ``PHIE_CC``, ``PHIT_CC``)
+    come first, then the well's core porosity (``PHIC``: the user's mapped
+    curve, the standard name, its aliases), then ``CPOR_CC``. A context
+    profile reads the names its package was computed with.
+    """
+    from petrophys._internal.benchmark import reproducing_benchmark
+
+    if reproducing_benchmark():
+        return list(dict.fromkeys([*before, "CPOR", "CPOR_CC", "PHIC"]))
+    from petrophys._internal.curve_lookup import well_curve_names
+
+    return list(dict.fromkeys([*before, *well_curve_names(well, "PHIC"), "CPOR_CC"]))
+
+
+def _core_grain_density_curve_names(well) -> list:
+    """Curve names the core grain density is read from, in reading order."""
+    from petrophys._internal.benchmark import reproducing_benchmark
+
+    if reproducing_benchmark():
+        return list(_CORE_GRAIN_DENSITY_CURVES)
+    from petrophys._internal.curve_lookup import well_curve_names
+
+    return well_curve_names(well, "GDEN")
 
 # matrix grain densities for the apparent-matrix-density classification
 _MATRIX_DENSITY_REF = {"sandstone": 2.65, "limestone": 2.71, "dolomite": 2.87}
@@ -421,7 +452,7 @@ def resolve_from_core_matrix(
 
     historical = reproducing_benchmark()
     if not historical:
-        gden_c, _, _ = get_curve_data_depthwise(well, list(_CORE_GRAIN_DENSITY_CURVES))
+        gden_c, _, _ = get_curve_data_depthwise(well, _core_grain_density_curve_names(well))
         if gden_c is not None:
             gden = np.asarray(gden_c, dtype=float)
             gden = gden[np.isfinite(gden) & (gden > 2.0) & (gden < 3.2)]
@@ -446,7 +477,10 @@ def resolve_from_core_matrix(
                     lithology, matrix, "core_grain_density", int(gden.size), float(conf), votes,
                 )
 
-    porosity_curves = _BENCHMARK_CORE_POROSITY_CURVES if historical else _CORE_POROSITY_CURVES
+    if historical:
+        porosity_curves = _BENCHMARK_CORE_POROSITY_CURVES
+    else:
+        porosity_curves = tuple(_core_porosity_curve_names(well, "PHIT_CC"))
     rhob_c, _, _ = get_curve_data_depthwise(well, ["RHOB"])
     phi_c, _, _ = get_curve_data_depthwise(well, list(porosity_curves))
     if rhob_c is None or phi_c is None:

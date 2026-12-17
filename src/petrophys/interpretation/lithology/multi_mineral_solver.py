@@ -525,7 +525,9 @@ class MultiMineralSolver:
             pef = pick("PEF") if pef is None else pef
             dt = pick("DTC", "DT") if dt is None else dt
             if core_phi is None:
-                core_phi = pick("PHIE_CC", "PHIT_CC", "CPOR", "CPOR_CC", "PHIC")
+                from petrophys.interpretation.lithology.matrix_inference import _core_porosity_curve_names
+
+                core_phi = pick(*_core_porosity_curve_names(well, "PHIE_CC", "PHIT_CC"))
         if rhob is None or not np.isfinite(rhob):
             raise ValueError("explain_sample needs a finite rhob")
         rhob = float(rhob)

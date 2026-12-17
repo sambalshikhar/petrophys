@@ -459,7 +459,15 @@ def crossplot(
         if not isinstance(data, (Mapping, CoreData)):
             from petrophys.interpretation.core_analysis import core_data as _core_data
 
-            data = _core_data(data, porosity_curves=[str(x)], perm_curves=[str(y)])
+            source = getattr(data, "well", data)
+
+            def named(name, standard):
+                # A curve of the well under that name is read as given; a standard
+                # name or alias the well lacks is found as the alias table finds it.
+                held = getattr(source, "get", lambda _name: None)(str(name)) is not None
+                return [str(name)] if held or _standard(str(name)) != standard else None
+
+            data = _core_data(data, porosity_curves=named(x, "PHIC"), perm_curves=named(y, "KH_CORE"))
         return charts.poro_perm_plot(data, **({"transform": options.pop("transform")} if "transform" in options
                                               else {}), **common)
     if kind == "flow_units" and not hasattr(data, "curves"):

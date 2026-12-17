@@ -3,7 +3,8 @@
 Each context profile computes its collection's JSON from raw LAS using the
 configured preparation, interpretation, calibration and grouping rules.
 GeoLink, the GeoLink training package and Danish require their tops workbook
-and lithology codebook; COSTA uses the bundled LAS files. See docs/benchmark_context.md for required inputs
+and lithology codebook; COSTA uses the bundled LAS files (``costa_v1`` also
+bundled parameter tables). See docs/benchmark_context.md for required inputs
 and examples.
 """
 
@@ -14,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterator, Optional, Sequence
 
-from petrophys.reporting._costa_v2_context import COSTA_WELLS
+from petrophys.reporting._costa_context import COSTA_WELLS
 from petrophys.reporting._danish_context import DANISH_WELLS
 from petrophys.reporting._geolink_context import GEOLINK_WELLS
 from petrophys.reporting._geolink_train_context import GEOLINK_TRAIN_WELLS
@@ -55,14 +56,13 @@ _PROFILES = {
         well_names=GEOLINK_TRAIN_WELLS,
         required_inputs=("tops_file", "lithology_mapping_file"),
     ),
-    "costa_v2": ContextProfile(
-        name="costa_v2",
-        aliases=("costa", "costa-v2"),
+    "costa_v1": ContextProfile(
+        name="costa_v1",
+        aliases=("costa", "costa-v1"),
         description=(
-            "The COSTA six-category context package for the 17 COSTA wells, computed from the "
+            "The COSTA six-category context package for the 17 COSTA wells computed from the "
             "COSTA LAS files (by default the copies bundled in petrophys.datasets) with the "
-            "regular carbonate interpretation: Rw, temperature and Archie exponents from each "
-            "LAS header, one formation per well, split into lithology groups."
+            "bundled per-well COSTA interpretation parameters and reference carbonate volumes."
         ),
         well_names=COSTA_WELLS,
         required_inputs=(),
@@ -131,8 +131,7 @@ def identify_context_profile(
     """The context profile whose wells the input files (or ``well_names``) are, else None.
 
     ``input_path`` may be one LAS file or a directory; in a directory every
-    selected file must belong to the same profile. For the COSTA wells it is
-    ``costa_v2``, the profile ``"costa"`` names. None means the input is
+    selected file must belong to the same profile. None means the input is
     not one of the published deliveries.
     """
     source = Path(input_path)
@@ -151,10 +150,7 @@ def identify_context_profile(
         profile for profile in _PROFILES.values()
         if stems <= {_selector(name) for name in profile.well_names}
     ]
-    # The versions of one package share its wells; the first listed is the one its short name selects.
-    if matches and all(set(item.well_names) == set(matches[0].well_names) for item in matches):
-        return matches[0]
-    return None
+    return matches[0] if len(matches) == 1 else None
 
 
 def export_context_profile(
@@ -181,9 +177,9 @@ def export_context_profile(
     output_dir : str or Path
         Folder for the category context JSON.
     context_profile : str
-        ``"geolink_v1"``, ``"geolink_train_v1"``, ``"costa_v2"`` or
-        ``"danish_v1"`` (aliases ``"geolink"``,
-        ``"geolink_train"``, ``"costa"`` for ``"costa_v2"``, ``"danish"``).
+        ``"geolink_v1"``, ``"geolink_train_v1"``, ``"costa_v1"`` or
+        ``"danish_v1"`` (aliases ``"geolink"``, ``"geolink_train"``,
+        ``"costa"``, ``"danish"``).
     work_dir : str or Path
         Folder for ``processed_las``: the interpreted LAS the context is
         computed from, with workflow traces.
@@ -218,10 +214,10 @@ def export_context_profile(
         unknown = sorted(name for name in well_names if _selector(name) not in known)
         if unknown:
             raise ValueError(f"Wells not in context profile {profile.name}: {', '.join(unknown)}")
-    if profile.name == "costa_v2":
-        from petrophys.reporting._costa_v2_context import reproduce_costa_v2_context
+    if profile.name == "costa_v1":
+        from petrophys.reporting._costa_context import reproduce_costa_context
 
-        return reproduce_costa_v2_context(
+        return reproduce_costa_context(
             output_dir, work_dir=work_dir, input_dir=input_dir, well_names=well_names, pattern=pattern
         )
 
@@ -294,7 +290,7 @@ def interpret_with_context_profile(
         the bundled copy ``petrophys.sample("HW-10")``).
     context_profile : str
         ``"geolink"``, ``"geolink_train"``, ``"costa"`` or ``"danish"`` (or
-        their versioned names, such as ``"danish_v1"``). The well must belong
+        their versioned names, such as ``"costa_v1"``). The well must belong
         to the profile's package.
     tops_file : str or Path, optional
         Required by the Danish profile: its tops workbook, which supplies the
@@ -307,7 +303,9 @@ def interpret_with_context_profile(
         The interpreted well (``result.well``) after the context's value-range
         QC and dependent-curve recomputation. ``result.steps_executed`` holds
         every calculation: the profile's preparation (``preparation_*``
-        steps), the workflow's steps, then ``context_export_finalization``
+        steps; the clay volume, carbonate volumes and lithology, permeability
+        and any core curves ``costa_v1`` adds are under the workflow's step
+        names), the workflow's steps, then ``context_export_finalization``
         (where it changed curves), ``context_value_range_qc`` and
         ``context_dependent_curve_recompute``. ``result.context_profile``
         names the profile; ``result.preparatory_steps`` and
@@ -315,7 +313,7 @@ def interpret_with_context_profile(
     """
     import tempfile
 
-    from petrophys._internal.benchmark import historical_benchmark, regular_package
+    from petrophys._internal.benchmark import historical_benchmark
 
     profile = get_context_profile(context_profile)
     path = Path(file_path)
@@ -351,13 +349,22 @@ def interpret_with_context_profile(
         processed_las_only=True,
         on_interpreted=keep,
     )
-    # costa_v2 is the regular interpretation; the other profiles keep their package's calculations.
-    gate = regular_package() if profile.name in _REGULAR_PROFILES else historical_benchmark()
-    with gate, tempfile.TemporaryDirectory(prefix="petrophys-profile-") as unused_output:
-        if profile.name == "costa_v2":
-            from petrophys.reporting._costa_v2_context import _export_costa_v2
+    with historical_benchmark(), tempfile.TemporaryDirectory(prefix="petrophys-profile-") as unused_output:
+        if profile.name == "costa_v1":
+            from petrophys.reporting._costa_context import (
+                _export_costa,
+                load_costa_parameters,
+                load_costa_reference_volumes,
+                package_input_files,
+            )
 
-            _export_costa_v2(path.parent, unused_output, **options)
+            _export_costa(
+                package_input_files(path.parent, Path(unused_output) / "input_las", path.name),
+                unused_output,
+                parameters=load_costa_parameters(),
+                reference=load_costa_reference_volumes(),
+                **options,
+            )
         elif profile.name == "geolink_train_v1":
             from petrophys.reporting._geolink_train_context import _export_geolink_train
 
@@ -408,7 +415,13 @@ def interpret_with_context_profile(
 def _preparation_step_results(profile_name: str, path: Path, result, raw_curves) -> list:
     """The profile's preparatory calculations as workflow step records.
 
-    Every entry of the preparatory step (input standardization, the Danish input preparation,
+    The precomputed curves of ``costa_v1`` (core curve mapping, clay volume, carbonate
+    volumes and lithology, permeability, crossover flag) that the input LAS
+    lacks and no workflow step lists as an output are recorded under the
+    workflow's step names with the package's methods and parameters; the
+    crossover flag, which the net-pay step lists, stays a
+    ``preparation_crossover_flag`` step. Every other entry of the
+    preparatory step (input standardization, the Danish input preparation,
     the curves taken from the preparatory interpretation, such as RESFLAG
     and BADHOLEFLAG) becomes a
     ``preparation_*`` step; ``calculation_steps`` in its parameters lists the
@@ -418,8 +431,17 @@ def _preparation_step_results(profile_name: str, path: Path, result, raw_curves)
 
     records: list = []
     covered: set = set()
+    if profile_name == "costa_v1":
+        from petrophys.reporting._costa_context import load_costa_parameters, precomputed_step_results
+
+        recorded = [curve for step in result.steps_executed for curve in (step.output_curves or [])]
+        parameters = load_costa_parameters()[path.stem.upper()]
+        records = precomputed_step_results(result.well, parameters, raw_curves, recorded)
+        covered = {curve.upper() for step in records for curve in step.output_curves}
     for entry in result.preparatory_steps:
         name = str(entry.get("step", ""))
+        if name == "costa_precomputed_steps":
+            continue  # recorded above under the workflow's step names
         outputs = [curve for curve in entry.get("output_curves") or [] if curve.upper() not in covered]
         if entry.get("output_curves") and not outputs:
             continue
@@ -590,8 +612,7 @@ def context_group_record(
 
     import numpy as np
 
-    from petrophys._internal.benchmark import historical_benchmark, regular_package
-    from petrophys.reporting._costa_v2_context import COSTA_V2_SPLIT_BY_LITHOLOGY
+    from petrophys._internal.benchmark import historical_benchmark
     from petrophys.reporting.reference_export import (
         _depth_summary,
         _json_safe,
@@ -612,10 +633,7 @@ def context_group_record(
     mapping = _load_lithology_mapping_workbook(lithology_mapping_file) if lithology_mapping_file else None
     dataset = _PROFILE_DATASET.get(result.context_profile)
     documents = {}
-    regular = result.context_profile in _REGULAR_PROFILES
-    with (regular_package() if regular else historical_benchmark()), (
-        _dataset_calculations(dataset) if dataset else nullcontext()
-    ):
+    with historical_benchmark(), (_dataset_calculations(dataset) if dataset else nullcontext()):
         group_well = _well_mask_slice(run.well, mask)
         for category, payload in iter_context_group_payloads(
             group_well,
@@ -627,10 +645,14 @@ def context_group_record(
             group_name=group_name,
             lithology_name=lithology,
             lithology_mapping=mapping,
-            # costa_v2 splits each well by lithology, as the other profiles split formations.
-            split=COSTA_V2_SPLIT_BY_LITHOLOGY if regular else True,
         ):
             documents[category] = json.loads(json.dumps(_json_safe(payload)))
+    if result.context_profile == "costa_v1":
+        from petrophys.reporting._costa_context import load_costa_parameters, patch_costa_payload
+
+        parameters = load_costa_parameters()
+        for document in documents.values():
+            patch_costa_payload(document, parameters)
     return documents
 
 
@@ -665,7 +687,7 @@ def interpretation_group_records(
         the GeoLink, GeoLink training and Danish profiles).
     minimum_group_thickness : float, default 2.0
         Groups this thick or thinner are left out, as in the context
-        (``costa_v2`` uses the 2.0 of a regular export, 2 ft).
+        (``costa_v1`` uses 2 m in feet).
     documents : bool, default False
         Also return the six full context documents of each group.
 
@@ -684,7 +706,7 @@ def interpretation_group_records(
 
     import numpy as np
 
-    from petrophys._internal.benchmark import historical_benchmark, regular_package
+    from petrophys._internal.benchmark import historical_benchmark
     from petrophys.reporting.reference_export import (
         _formation_segments_for_well,
         _json_safe,
@@ -700,15 +722,14 @@ def interpretation_group_records(
     profile = getattr(result, "context_profile", None)
     layout = None
     segments: list = []
-    split_by_lithology = True
     if profile is not None:
         run = result._context_run
         source = Path(result._context_source)
         raw_curves = set(result._context_raw_curves)
-        if profile == "costa_v2":
-            from petrophys.reporting._costa_v2_context import COSTA_V2_SPLIT_BY_LITHOLOGY, write_costa_formation_tops
+        if profile == "costa_v1":
+            from petrophys.reporting._costa_context import _MIN_GROUP_THICKNESS_FT, write_costa_formation_tops
 
-            split_by_lithology = COSTA_V2_SPLIT_BY_LITHOLOGY
+            minimum_group_thickness = _MIN_GROUP_THICKNESS_FT
             with tempfile.TemporaryDirectory(prefix="petrophys-costa-tops-") as folder:
                 staged = Path(folder) / source.name
                 staged.write_bytes(source.read_bytes())
@@ -725,10 +746,7 @@ def interpretation_group_records(
                 raise ValueError(f"The {profile} profile's groups come from its tops workbook: pass formations (--formations)")
             segments = _formation_segments_for_well(source, run.well, _load_excel_formation_segments(tops_file))
         dataset = _PROFILE_DATASET.get(profile)
-        if profile in _REGULAR_PROFILES:
-            environment = regular_package
-        else:
-            environment = lambda: _profile_environment(historical_benchmark, _dataset_calculations, dataset)  # noqa: E731
+        environment = lambda: _profile_environment(historical_benchmark, _dataset_calculations, dataset)  # noqa: E731
     else:
         # The context interprets the well as pp.interpret does, then finalizes the
         # export curves; its groups are split from that well.
@@ -765,7 +783,7 @@ def interpretation_group_records(
             minimum_group_thickness=minimum_group_thickness,
             lithology_mapping=mapping,
             layout=layout,
-            split_by_lithology=split_by_lithology,
+            split_by_lithology=True,
         ):
             group_well = group["well"]
             docs = {
@@ -783,6 +801,12 @@ def interpretation_group_records(
                     split=group.get("split", True),
                 )
             }
+            if profile == "costa_v1":
+                from petrophys.reporting._costa_context import load_costa_parameters, patch_costa_payload
+
+                parameters = load_costa_parameters()
+                for document in docs.values():
+                    patch_costa_payload(document, parameters)
             info = next(iter(docs.values()))["analysis_results"].get("lithology_group_info")
             if info is None:
                 # A formation kept as one group: its documents give the formation's depths.
@@ -840,9 +864,7 @@ def _profile_environment(historical_benchmark, dataset_calculations, dataset):
 
 
 #: The dataset calculations each profile's context runs under.
-_PROFILE_DATASET = {"danish_v1": "danish", "geolink_train_v1": "geolink_train"}
-#: Profiles that run the regular interpretation, outside the benchmark gate.
-_REGULAR_PROFILES = frozenset({"costa_v2"})
+_PROFILE_DATASET = {"costa_v1": "costa", "danish_v1": "danish", "geolink_train_v1": "geolink_train"}
 
 
 @contextmanager
@@ -852,9 +874,8 @@ def profile_calculations(context_profile: Optional[str]) -> Iterator[None]:
     An analysis of a well interpreted with ``petrophys.interpret(...,
     context_profile=...)``, such as an analyzer's classes or a group's
     statistics, gives the package's values only under the package's own
-    calculations: the regular ones for ``costa_v2``, the benchmark ones for
-    the other profiles, with the dataset calculations of ``danish_v1`` and
-    ``geolink_train_v1``. :func:`context_group_statistics` runs under them.
+    calculations: the benchmark ones, with the dataset calculations of
+    ``costa_v1``, ``danish_v1`` and ``geolink_train_v1``. :func:`context_group_statistics` runs under them.
 
     Parameters
     ----------
@@ -879,13 +900,11 @@ def profile_calculations(context_profile: Optional[str]) -> Iterator[None]:
     if not context_profile:
         yield
         return
-    from petrophys._internal.benchmark import historical_benchmark, regular_package
+    from petrophys._internal.benchmark import historical_benchmark
     from petrophys.workflow.dynamic_workflow import _dataset_calculations
 
-    name = get_context_profile(context_profile).name
-    dataset = _PROFILE_DATASET.get(name)
-    gate = regular_package() if name in _REGULAR_PROFILES else historical_benchmark()
-    with gate, (_dataset_calculations(dataset) if dataset else nullcontext()):
+    dataset = _PROFILE_DATASET.get(get_context_profile(context_profile).name)
+    with historical_benchmark(), (_dataset_calculations(dataset) if dataset else nullcontext()):
         yield
 
 
@@ -931,6 +950,14 @@ def context_group_statistics(result, top: float, bottom: float, *, tolerance: fl
         raise ValueError(f"No samples of {result.well.name} between {top} and {bottom}")
     with profile_calculations(result.context_profile):
         statistics = context_group_statistics_for_well(_well_mask_slice(run.well, mask), run)
+    if result.context_profile == "costa_v1":
+        # The COSTA package leaves these curves out of its context files.
+        from petrophys.reporting._costa_context import _DROP_CONTEXT_CURVES
+
+        for category in statistics.values():
+            for key in list(category):
+                if str(key).split("_overall", 1)[0].upper() in _DROP_CONTEXT_CURVES:
+                    del category[key]
     return statistics
 
 

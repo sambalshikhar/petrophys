@@ -515,10 +515,12 @@ class LithologyModule:
         dtc, _, _ = get_curve_data_depthwise(well, ["DTC", "DT"])
         gr, _, _ = get_curve_data_depthwise(well, ["GR"])
         # Core or core-corrected porosity (PHIE_CC and PHIT_CC first, then
-        # CPOR, CPOR_CC, PHIC), if present, pins the matrix density and lets
-        # the solver resolve quartz/calcite even without PEF.
+        # the well's core porosity and CPOR_CC), if present, pins the matrix
+        # density and lets the solver resolve quartz/calcite even without PEF.
+        from petrophys.interpretation.lithology.matrix_inference import _core_porosity_curve_names
+
         core_phi, _, _ = get_curve_data_depthwise(
-            well, ["PHIE_CC", "PHIT_CC", "CPOR", "CPOR_CC", "PHIC"]
+            well, _core_porosity_curve_names(well, "PHIE_CC", "PHIT_CC")
         )
 
         if rhob is None:

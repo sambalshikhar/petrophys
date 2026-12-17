@@ -220,9 +220,11 @@ pd.DataFrame(
 Reservoir quality for hydrocarbons grades effective porosity (PHIE_CC, else PHIE, else PHIT) and permeability (PERM_CC, else PERM, PERM_CORE or PERM_TIMUR) together, with one set of limits for every rock; a sample without either is `UNDETERMINED`.
 
 Core-corrected porosity (`PHIE_CC`) needs usable paired log and core porosity
-(`PHIC` or `CPOR`), subject to the calibration's sample and fit-quality checks.
-It does not require core permeability. Core permeability (`KH_CORE`, `CPERM`
-or a supported alias) is needed for the separate `PERM_CC` transform. A well
+(`PHIC` or an alias such as `CPOR`), subject to the calibration's sample and
+fit-quality checks. It does not require core permeability. Core permeability
+(`KH_CORE` or an alias such as `CPERM`) is needed for the separate `PERM_CC`
+transform. The aliases are listed in {doc}`own_data`; a context profile reads
+the core names its package was computed with. A well
 can therefore export `PHIE_CC` alongside empirical `PERM` without `PERM_CC`.
 
 {py:data}`CLASS_TABLES <petrophys.model.CLASS_TABLES>` holds the tables of the library's classification functions, one per property, with the ten global hydraulic elements for FZI and reservoir-quality limits per lithology family.

@@ -2,7 +2,7 @@
 
 Release notes for Petrophys: what each version of the library does.
 
-## 4.0.0 (2026-12-17)
+## 4.0.0 (2026-12-18)
 
 ### Upgrading from 3.0.0
 
@@ -20,8 +20,6 @@ Removed or renamed, so code that uses them needs a change:
 - `solve_two_mineral` and `solve_three_mineral` are removed from
   `petrophys.interpretation.lithology`; `MultiMineralSolver(minerals=[...])` solves a chosen
   set of minerals.
-- The `costa_v1` context profile is removed; `"costa"` names `costa_v2` (Benchmark context
-  packages, below).
 - `petrophys.visualization.specialist_panels` is split into `petrophys.visualization.nmr`
   (`nmr_panel`, `has_nmr_curves`) and `petrophys.visualization.fmi` (`fmi_panel`); the
   names of `petrophys.visualization` and `pp` are unchanged.
@@ -29,6 +27,10 @@ Removed or renamed, so code that uses them needs a change:
 Results that change on the same input (Interpretation and Benchmark context packages,
 below):
 
+- Outside the context profiles, a result holds a `PHIC` working copy beside a file's core
+  porosity curve (`CPOR`, `CORE_POR`, ...), a context export names `core_phi=PHIC` and
+  leaves core curves out of the data-completeness and deviation statistics, and `KHOR` is
+  not drawn as core permeability.
 - An input saturation curve is the run's SW where it holds a value
   (`use_input_saturation=False` computes SW at every depth).
 - Net reservoir and net pay leave igneous rock out (`igneous_reservoir=True` keeps it).
@@ -117,6 +119,21 @@ below):
 
 ### Interpretation
 
+- Core curves are standard curves of the one alias table, found as the logs are. `PHIC`
+  (core porosity), `KH_CORE` and `KV_CORE` (horizontal and vertical core permeability) and
+  `GDEN` (core grain density) join `SWC`, `SOC` and `SGC`, each with aliases that say core
+  or name a laboratory measurement (`CORE_POR`, `CPOR`, `CORE_PERM`, `CKH`, `KLINK`, `KAIR`,
+  `CGD`, `CSW`, ...). The core-correction step, `core_data`, the matrix-density estimate,
+  the mineral solve and the plots read that table, and a `curve_aliases` mapping places a
+  core curve under any other name (`{"LAB_POR": "PHIC"}`), where each kept a short name list
+  of its own and a mapping to `PHIC` had no effect. `POROSITY`, `PHI`, `PERM` and `KH` are
+  not core aliases, and a vertical permeability is not read as the horizontal one. `core_data`
+  reads named curves as given (`porosity_curves=`, ...). The context profiles read the core
+  names their packages were computed with. On the same input, outside the context profiles:
+  a result holds a `PHIC` working copy beside a file's `CPOR`, as it holds `RDEP` beside
+  `RT`, and plots and LAS exports show it; a context export names `core_phi=PHIC` and leaves
+  core curves out of the data-completeness and deviation statistics; `KHOR` is not drawn as
+  core permeability.
 - Lithology: a sample with no mineral solution has no lithology. The computed `LITHO` is 0
   there and the code is named `no_lithology` (`LithologyModule.LITHOLOGY_CODES`,
   `petrophys.interpretation.lithology.labels.NO_LITHOLOGY`), in a carbonate run
@@ -253,16 +270,12 @@ below):
 
 ### Benchmark context packages
 
-- The `costa` context profile is `costa_v2`: the 17 COSTA wells interpreted by the regular
-  carbonate workflow, as `pp.export_context(folder, out, layout="package",
-  lithology_domain="carbonate", matrix_type="limestone", swirr=0.05, formations=tops,
-  split_by_lithology=True)`. Rw with its temperature, the bottom-hole temperature and the
-  Archie exponents are read from each LAS header, the files' `PHIE_CC` is corrected to
-  their core porosity (`CPOR`) and their `PERM_CC` used as it stands, Swirr is 0.05 (the
-  COSTA mercury-injection plugs 300 to 400 ft above the free-water level), `SW_INPUT` is
-  SW where it holds a value, and each well is one formation (`KHARAIB-2 FM. TOP`) split into
-  lithology groups thicker than 2 ft (32 groups, six files each); a run of samples without
-  a mineral solution is a `NO_LITHOLOGY_DATA_GROUP_n`.
+- The `costa` context profile (`costa_v1`) reads the bundled COSTA files without their
+  `CPOR` curve, which the published package's files do not hold
+  (`petrophys.reporting._costa_context.package_input_files`; `work_dir/input_las` holds the
+  files it read), so it computes the package as 3.0.0 does: of the package's 271 files, 226
+  byte for byte, and the 45 `numerical` files with the ELECTROFACIES statistics alone
+  differing, which the package clustered without a seed.
 - The context notes of a carbonate-domain run name calcite and dolomite as the solved
   minerals (`Mineral volumes (VCALC, VDOLO)` and `LITHO`), and name each set of Archie
   coefficients once.
@@ -281,8 +294,8 @@ below):
   `GT_` prefix of an input code) in the lithology distribution and in the overall
   interpretation, whatever the class tables.
 - Outside the context profiles, the carbonate check of the lithology analysis reads the
-  matrix, not the bulk density (the `costa` profile keeps the PEF and RHOB limits its
-  package was computed with): the apparent matrix density and apparent matrix volumetric
+  matrix, not the bulk density (the context profiles keep the PEF and RHOB limits their
+  packages were computed with): the apparent matrix density and apparent matrix volumetric
   photoelectric factor at the neutron-density apparent total porosity are resolved into
   quartz, calcite and dolomite fractions on the RHOmaa-Umaa crossplot (Clavier and Rust,
   1976), the triangle of the lithology module's cross-check. `LIMESTONE_INDICATOR` and
@@ -296,11 +309,10 @@ below):
   (`GROUND_TRUTH_GROUPS`). `ground_truth_groups=` sets a grouping.
 
 - `petrophys.reporting.context_profiles.profile_calculations(context_profile)` runs a block
-  with the calculations a profile's package was computed with (the regular ones for
-  `costa_v2`, the benchmark ones for the other profiles, with the dataset calculations of
-  `danish_v1` and `geolink_train_v1`), so an analysis of a profile-interpreted well, such
-  as an analyzer's classes, gives the package's values; `context_group_statistics` runs
-  under it.
+  with the calculations a profile's package was computed with (the benchmark ones, with the
+  dataset calculations of `costa_v1`, `danish_v1` and `geolink_train_v1`), so an analysis
+  of a profile-interpreted well, such as an analyzer's classes, gives the package's values;
+  `context_group_statistics` runs under it.
 
 ### Sample data
 

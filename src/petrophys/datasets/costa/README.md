@@ -28,11 +28,14 @@ Related HPMI data and fitted parameters are available as
 `sample("costa_core_pc")` and `sample("costa_thomeer_fits")`.
 
 `pp.export_context(None, out, layout="package", context_profile="costa")`
-computes the COSTA context package from these files with the regular carbonate
-interpretation: Rw with its temperature, the bottom-hole temperature and the
-Archie exponents come from each LAS header, SW is `SW_INPUT` where it holds a
-value, and each well is one formation, split into lithology groups thicker
-than 2 ft.
+computes the COSTA context package (profile `costa_v1`) from these files. The
+package's files hold no core porosity curve, so the profile reads these files
+without `CPOR`. `petrophys/_internal/data/costa_interpretation_parameters.csv`
+and `costa_reference_carbonate_volumes.csv` beside it hold the package's other
+inputs: per well, the BHT, the Rw at 68 degF and the saturation, clay-volume
+and porosity methods used, and, by depth for 15 wells, calcite (`vlim`) and
+dolomite (`vdol`) volumes from an earlier interpretation of these logs, which
+the package took where available.
 
 For the carbonate interpretation, pass `lithology_domain="carbonate"` in
 `DynamicWorkflowConfig`; the matrix is then resolved within the carbonate domain. Automatic mineral selection can

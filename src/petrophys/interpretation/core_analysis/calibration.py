@@ -31,7 +31,7 @@ from petrophys._internal.analysis_helpers import as_well as _as_well
 
 from petrophys.model.core import CoreData
 from petrophys.model.units import core_saturation_to_fraction
-from petrophys._internal.analysis_helpers import get_curve
+from petrophys._internal.analysis_helpers import curve_source_mnemonic, get_curve
 from petrophys._internal.benchmark import reproducing_benchmark
 from petrophys._internal.stack import external_stacklevel
 
@@ -202,23 +202,47 @@ def _core_permeability_to_md(values: np.ndarray, unit: Optional[str], mnemonic: 
     return values * factor if factor != 1.0 else values
 
 
+#: Core curve names the context packages were computed with, by standard
+#: curve; a context profile reads these in place of the alias table.
+_PACKAGE_CORE_CURVES = {
+    "PHIC": ("PHIC", "CPOR", "CPOR-AMB", "CPOR_AMB"),
+    "KH_CORE": (
+        "KH_CORE", "CPERM", "K_CORE", "PERM_CORE", "CPERM-AMB-KL", "CPERM_AMB_KL",
+        "CPERM-AMB-AIR", "CPERM_AMB_AIR", "CPERM-AB-AIR",
+    ),
+    "GDEN": ("GDEN", "CGD"),
+    "SWC": ("SWC", "CSW", "CSW-AMB", "CSW_AMB"),
+    "SOC": ("SOC", "CSO", "CSO-AMB", "CSO_AMB"),
+}
+
+
+def find_core_curve(well, standard: str, names: Optional[Iterable[str]] = None):
+    """The well's curve for the standard core curve ``standard``, or None.
+
+    ``standard`` is ``PHIC``, ``KH_CORE``, ``KV_CORE``, ``GDEN``, ``SWC`` or
+    ``SOC``. The curve is found as the library finds a log: the curve the
+    user's curve-name mapping gives that name, then the curve of that name,
+    then its aliases in the alias table's order; a curve without a finite
+    sample is passed over. With ``names``, the first of those curves that
+    has a finite sample is returned and the alias table is not read.
+    """
+    if names is None and reproducing_benchmark():
+        names = _PACKAGE_CORE_CURVES.get(standard.upper(), (standard.upper(),))
+    if names is not None:
+        return get_curve(well, list(names))
+    from petrophys._internal.curve_lookup import find_well_curve
+
+    mnemonic = find_well_curve(well, standard)
+    return None if mnemonic is None else get_curve(well, [mnemonic])
+
+
 def core_data(
     well,
-    porosity_curves: Iterable[str] = ("PHIC", "CPOR", "CPOR-AMB", "CPOR_AMB"),
-    perm_curves: Iterable[str] = (
-        "KH_CORE",
-        "CPERM",
-        "K_CORE",
-        "PERM_CORE",
-        "CPERM-AMB-KL",
-        "CPERM_AMB_KL",
-        "CPERM-AMB-AIR",
-        "CPERM_AMB_AIR",
-        "CPERM-AB-AIR",
-    ),
-    gd_curves: Iterable[str] = ("GDEN", "CGD"),
-    sw_curves: Iterable[str] = ("SWC", "CSW", "CSW-AMB", "CSW_AMB"),
-    so_curves: Iterable[str] = ("SOC", "CSO", "CSO-AMB", "CSO_AMB"),
+    porosity_curves: Optional[Iterable[str]] = None,
+    perm_curves: Optional[Iterable[str]] = None,
+    gd_curves: Optional[Iterable[str]] = None,
+    sw_curves: Optional[Iterable[str]] = None,
+    so_curves: Optional[Iterable[str]] = None,
     lithology_curves: Optional[Iterable[str]] = None,
     top: Optional[float] = None,
     bottom: Optional[float] = None,
@@ -230,6 +254,13 @@ def core_data(
     measurements such as ``PHIC``, ``CPOR-AMB``, ``KH_CORE``,
     ``CPERM-AMB-KL``, ``GDEN``, ``SWC``, and ``CSW-AMB``. The returned object
     keeps only depths where at least one requested core property exists.
+
+    Each core curve is found as the library finds a log (see
+    :func:`find_core_curve`): by the user's curve-name mapping, the standard
+    name (``PHIC``, ``KH_CORE``, ``GDEN``, ``SWC``, ``SOC``) and its aliases
+    in the alias table. ``porosity_curves``, ``perm_curves``, ``gd_curves``,
+    ``sw_curves`` and ``so_curves`` name the curves to read instead, the
+    first with a finite sample being used.
 
     Core porosity and water and oil saturations are returned as fractions
     (v/v). Percent values are converted, including percentages labelled as
@@ -250,31 +281,42 @@ def core_data(
     if well.depth is None:
         raise ValueError("Well has no depth data")
 
-    def _first_curve(names: Iterable[str]) -> tuple[Optional[np.ndarray], Optional[str]]:
-        curve = get_curve(well, list(names))
-        if curve is not None:
-            return np.asarray(curve.data, dtype=float), curve.mnemonic
-        return None, None
+    found = {
+        "porosity": find_core_curve(well, "PHIC", porosity_curves),
+        "permeability": find_core_curve(well, "KH_CORE", perm_curves),
+        "grain_density": find_core_curve(well, "GDEN", gd_curves),
+        "sw": find_core_curve(well, "SWC", sw_curves),
+        "so": find_core_curve(well, "SOC", so_curves),
+    }
+
+    def _first_curve(key: str) -> tuple[Optional[np.ndarray], Optional[str]]:
+        curve = found[key]
+        if curve is None:
+            return None, None
+        name = curve.mnemonic
+        if not reproducing_benchmark():
+            # A standard-name working copy is reported under the file's own curve name.
+            name = curve_source_mnemonic(curve) or name
+        return np.asarray(curve.data, dtype=float), name
 
     depth = np.asarray(well.depth, dtype=float)
-    porosity, porosity_source = _first_curve(porosity_curves)
-    permeability, permeability_source = _first_curve(perm_curves)
-    grain_density, grain_density_source = _first_curve(gd_curves)
-    sw, sw_source = _first_curve(sw_curves)
-    so, so_source = _first_curve(so_curves)
+    porosity, porosity_source = _first_curve("porosity")
+    permeability, permeability_source = _first_curve("permeability")
+    grain_density, grain_density_source = _first_curve("grain_density")
+    sw, sw_source = _first_curve("sw")
+    so, so_source = _first_curve("so")
 
     historical = reproducing_benchmark()
     if permeability is not None and not historical:
         permeability = _core_permeability_to_md(
-            permeability, get_curve(well, list(perm_curves)).unit, permeability_source
+            permeability, found["permeability"].unit, permeability_source
         )
 
     normalization = {}
-    for key, source, names in (("porosity", porosity_source, porosity_curves),
-                               ("sw", sw_source, sw_curves), ("so", so_source, so_curves)):
+    for key, source in (("porosity", porosity_source), ("sw", sw_source), ("so", so_source)):
         if source is None:
             continue
-        curve = get_curve(well, list(names))
+        curve = found[key]
         if historical:
             fractions, record = core_saturation_to_fraction(curve.data, curve.unit, mnemonic=source)
         else:

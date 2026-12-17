@@ -834,6 +834,11 @@ DECLARATIONS: Dict[str, FunctionDeclaration] = {
         log_curve=curve_name("SW"),
         core_unit=choice("%", "v/v"),
     ),
+    "petrophys.interpretation.core_analysis.calibration.find_core_curve": fn(
+        well=well(),
+        standard=text(),
+        names=curve_name("PHIC", many=True),
+    ),
     "petrophys.interpretation.core_analysis.calibration.core_data": fn(
         well=well(),
         porosity_curves=curve_name("PHIC", many=True),
@@ -2306,6 +2311,10 @@ DECLARATIONS: Dict[str, FunctionDeclaration] = {
     "petrophys.preprocessing.standardization.alias_map.find_curve_type": fn(
         mnemonic=text(),
     ),
+    "petrophys.preprocessing.standardization.alias_map.curve_names": fn(
+        standard_mnemonic=text(),
+    ),
+    "petrophys.preprocessing.standardization.alias_map.standard_names": fn(),
     "petrophys.preprocessing.standardization.alias_map.get_aliases": fn(
         standard_mnemonic=text(),
     ),
