@@ -10,9 +10,9 @@ or as one config object:
    import petrophys as pp
 
    well = pp.read(pp.sample("30_6-5"))
-   result = pp.interpret(well, rw=0.07, rw_meas_temp_f=230, sw_model="auto")
+   result = pp.interpret(well, rw=0.07, rw_meas_temp="230 degF", sw_model="auto")
 
-   config = pp.DynamicWorkflowConfig(rw=0.07, rw_meas_temp_f=230)
+   config = pp.DynamicWorkflowConfig(rw=0.07, rw_meas_temp="230 degF")
    result = pp.interpret(well, config)
 
 A default of ``None`` means the value is taken from the data, from the

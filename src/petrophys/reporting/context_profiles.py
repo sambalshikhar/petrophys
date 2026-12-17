@@ -3,8 +3,8 @@
 Each context profile computes its collection's JSON from raw LAS using the
 configured preparation, interpretation, calibration and grouping rules.
 GeoLink, the GeoLink training package and Danish require their tops workbook
-and lithology codebook; COSTA uses the bundled LAS files (``costa_v1`` also
-bundled parameter tables). See docs/benchmark_context.md for required inputs
+and lithology codebook; COSTA uses the LAS files and parameter tables bundled
+with petrophys. See docs/benchmark_context.md for required inputs
 and examples.
 """
 

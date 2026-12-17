@@ -5719,7 +5719,7 @@ class DynamicWorkflow:
                 core = ("core porosity (PHIC/CPOR)", "PHIC", "CPOR")
             else:
                 core = (
-                    "core porosity (PHIC/CPOR/CPOR-AMB) or peer-well core (use_peer_core with peer_wells)",
+                    "core porosity (PHIC or an alias such as CPOR) or peer-well core (use_peer_core with peer_wells)",
                     *self._core_porosity_names(),
                 )
             missing = self._missing(well, porosity, core)

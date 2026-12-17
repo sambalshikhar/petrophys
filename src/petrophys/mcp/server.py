@@ -52,8 +52,8 @@ Typical session:
 1. load_sample_well(name) or load_well(path). Read header_parameters (with
    units) and header_notes. For the user's own file, run check_data_quality.
 2. interpret_well(well_id, settings, summary_top, summary_bottom). Rw drives
-   saturation and net pay: use the user's rw (ohm.m) with rw_meas_temp_f
-   (degF). If the user gave no Rw, ask for it; a header RW without a
+   saturation and net pay: use the user's rw (ohm.m) with rw_meas_temp
+   (its temperature with the unit, e.g. "230 degF"). If the user gave no Rw, ask for it; a header RW without a
    temperature is not reliable. Give the reservoir as summary_top/bottom.
 3. Report the result's assumptions, review_notes and warnings with the
    numbers. Use summarize_zones (per formation, rank='formation' or 'group'),
@@ -666,13 +666,14 @@ def create_server(
         skipped steps and warnings.
 
         Key settings (others: interpretation_settings):
-        - rw (ohm.m) with rw_meas_temp_f (degF): formation water resistivity and
-          its temperature; take both from the user. Without rw the header RW is
+        - rw (ohm.m) with rw_meas_temp (e.g. "230 degF" or "110 degC"): formation
+          water resistivity and its temperature; take both from the user. Without rw the header RW is
           used (at RWT, else at the header FMT, else at the median formation
           temperature): ask the user.
           Or salinity_ppm.
-        - bht_f (degF), td_ft (ft): bottom-hole temperature; default header BHT.
-          Or gradient_f_per_100ft (default header TGRAD, used without a BHT).
+        - bht (e.g. "250 degF"), td (e.g. "2650 m"): bottom-hole temperature and
+          its depth; default header BHT. Or temperature_gradient (e.g.
+          "30 degC/km"; default header TGRAD, used without a BHT).
         - lithology_domain: clastic (default)|carbonate|evaporite|auto (set
           'carbonate' for carbonates); matrix_type: auto|sandstone|limestone|dolomite
           (default sandstone in the clastic domain, auto in the others).
@@ -1263,7 +1264,7 @@ def create_server(
         elif rw:
             rw_text = (
                 f"Use rw={rw} ohm.m; ask me at what temperature it was measured "
-                "(rw_meas_temp_f) before interpreting."
+                "(rw_meas_temp) before interpreting."
             )
         else:
             rw_text = (
@@ -1298,7 +1299,7 @@ def _human_size(size: int) -> str:
 
 
 def _header_rw(well: Any) -> Dict[str, Any]:
-    """rw and rw_meas_temp_f (degF) from a well's header RW and RWT."""
+    """rw and rw_meas_temp (degF) from a well's header RW and RWT."""
     from petrophys.model.units import temperature_to_fahrenheit
 
     def number(name: str) -> Optional[float]:
@@ -1310,7 +1311,7 @@ def _header_rw(well: Any) -> Dict[str, Any]:
 
     rw, rwt = number("RW"), number("RWT")
     if rw is None:
-        raise ValueError("the header has no RW; give rw and rw_meas_temp_f in settings")
+        raise ValueError("the header has no RW; give rw and rw_meas_temp in settings")
     if rwt is None:
         raise ValueError(
             f"the header RW ({rw:g}) has no temperature (RWT); give rw and rw_meas_temp in "

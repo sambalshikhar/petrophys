@@ -2,6 +2,29 @@
 
 Release notes for Petrophys: what each version of the library does.
 
+## Unreleased
+
+### MCP server
+
+- The `interpret_well` description, the workflow prompt and the review notes name the
+  settings the server accepts, with their unit in the value: `rw_meas_temp` (`"230 degF"`),
+  `bht`, `td` and `temperature_gradient`. They named `rw_meas_temp_f`, `bht_f`, `td_ft` and
+  `gradient_f_per_100ft`, which the server refuses.
+
+### Interpretation
+
+- The reason of a skipped core-correction step reads "core porosity (PHIC or an alias such
+  as CPOR)", as the step reads every core porosity name of the alias table.
+
+### Documentation
+
+- The landing page, the settings page of the API reference and `llms.txt` pass
+  `rw_meas_temp="230 degF"` where they passed `rw_meas_temp_f=230`, which `pp.interpret`
+  refuses. `llms.txt` describes the carbonate domain as the multi-mineral solve with calcite
+  and dolomite, without the `carbonate_calibration` setting 4.0.0 removed, and names igneous
+  rock among the samples left out of net pay. The README names the GeoLink training
+  collection among the dataset profiles.
+
 ## 4.0.0 (2026-12-18)
 
 ### Upgrading from 3.0.0

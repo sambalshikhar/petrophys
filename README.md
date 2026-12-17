@@ -332,7 +332,7 @@ e.g. `hc_type='gass' is not valid; use one of: oil, gas (did you mean 'gas'?)`.
 result.status                  # "interpreted", "no_interpretation" or "failed"
 result.summary(top=2841, bottom=2958)   # compact JSON-ready overview of a depth window
 result.warnings                # data problems and assumed values
-result.specific_steps_skipped  # e.g. {"core_correction": "Missing core porosity (PHIC/CPOR/CPOR-AMB) or ..."}
+result.specific_steps_skipped  # e.g. {"core_correction": "Missing core porosity (PHIC or an alias such as CPOR) or ..."}
 result.to_trace_dict()         # every step's method, inputs, outputs, parameters
 ```
 
@@ -403,7 +403,7 @@ explains how to select dataset configurations for benchmark context.
 The context names its classes as the published benchmark packages do, with
 the same limits, and each section lists them under `calculation_thresholds`.
 See the [context guide](https://welllogbench.com/petrophys/docs/context.html) and [interpretation review guide](https://welllogbench.com/petrophys/docs/workflows.html#review-interpretation).
-For GeoLink, COSTA and Danish benchmark reproduction, see
+For GeoLink, GeoLink training, COSTA and Danish benchmark reproduction, see
 [Reproducing the benchmark packages](https://github.com/sambalshikhar/petrophys/blob/main/docs/benchmark_context.md), with commands, required
 inputs, output layouts and common errors.
 Net-pay output is cutoff screening, not confirmed pay; review warnings and calibration.
@@ -528,7 +528,7 @@ or `PETROPHYS_CALCULATION_PROFILE=geolink` selects the GeoLink configuration.
 Settings supplied in a tool call take precedence. The environment variable
 is read by the MCP server only.
 
-Dataset profiles are available for GeoLink, COSTA and Danish:
+Dataset profiles are available for GeoLink, GeoLink training, COSTA and Danish:
 
 ```python
 pp.export_context(
@@ -545,8 +545,8 @@ pp.export_context(
 
 The Danish profile takes its raw LAS, its tops workbook and the same codebook.
 `list_context_profiles()` and `describe_context_profile("danish")` from
-`petrophys.reporting` describe them. One script reproduces any of the three
-eval collections from a LAS file or folder, keeping the interpreted LAS as
+`petrophys.reporting` describe them. One script reproduces any of the four
+collections from a LAS file or folder, keeping the interpreted LAS as
 well:
 
 ```bash
