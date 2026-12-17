@@ -28,6 +28,7 @@ from typing import Any, Dict, Optional, Tuple
 import numpy as np
 import pandas as pd
 from petrophys._internal.validation import numeric_array
+from petrophys._internal.stack import external_stacklevel
 
 _FT_PER_M = 1.0 / 0.3048
 
@@ -305,7 +306,7 @@ def read_survey(
                     "check the tie-in, the depth reference or the unit"
                 )
     for message in report["warnings"]:
-        warnings.warn(f"Survey: {message}", UserWarning, stacklevel=2)
+        warnings.warn(f"Survey: {message}", UserWarning, stacklevel=external_stacklevel())
     return Survey(
         md=md, inclination=inc, azimuth=azi, tvd=trajectory["tvd"], north=trajectory["north"],
         east=trajectory["east"], dogleg=trajectory["dogleg"], depth_unit=unit or "", report=report,
@@ -439,7 +440,7 @@ def attach_survey(
             warnings.warn(
                 f"Survey ends at MD {trajectory.md[-1]:g}; {int(beyond.sum())} log samples below it "
                 "are extrapolated at the last inclination",
-                UserWarning, stacklevel=2,
+                UserWarning, stacklevel=external_stacklevel(),
             )
         source = f"deviation survey, {trajectory.md.size} stations"
     well.add_curve("TVD", tvd, unit, "True vertical depth below the log depth reference")
@@ -458,7 +459,7 @@ def attach_survey(
         warnings.warn(
             Advice("No depth-reference elevation (EKB/EDF/APD in the header, or elevation=): only TVD was added, not TVDSS",
                 ('elevation',)),
-            UserWarning, stacklevel=2,
+            UserWarning, stacklevel=external_stacklevel(),
         )
     return trajectory
 

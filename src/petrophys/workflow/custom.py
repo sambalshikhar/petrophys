@@ -65,6 +65,7 @@ from petrophys.model.data_types import DataType
 from petrophys.model.well import Well
 from petrophys.workflow.dynamic_workflow import StepResult
 from petrophys._internal.advice import Advice, inputs_of, joined, restated
+from petrophys._internal.stack import external_stacklevel
 
 if TYPE_CHECKING:
     import pandas as pd
@@ -1709,7 +1710,7 @@ class Workflow:
                     "the saved workflow can only be loaded where that function is defined. "
                     "Move it into an importable module to share the workflow.",
                     UserWarning,
-                    stacklevel=2,
+                    stacklevel=external_stacklevel(),
                 )
         output = Path(path)
         output.parent.mkdir(parents=True, exist_ok=True)

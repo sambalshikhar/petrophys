@@ -174,6 +174,15 @@ _CLAY_CUT = LithologyModule.SHALE_CLAY_CUT
 _QCD_TOLERANCE = 0.15
 
 
+def _rhomaa_umaa(rhob, nphi, pef) -> tuple[np.ndarray, np.ndarray]:
+    """RHOmaa (g/cc) and Umaa (b/cc) at the neutron-density apparent total porosity
+    (limestone units, water filled), the coordinates the carbonate check reads."""
+    phi = apparent_total_porosity(rhob, nphi)
+    rhomaa = np.asarray(apparent_matrix_density(rhob, phi), dtype=float)
+    umaa = np.asarray(apparent_matrix_volumetric_pe(pef, rhob, phi), dtype=float)
+    return rhomaa, umaa
+
+
 def _qcd_matrix_fractions(rhob, nphi, pef) -> np.ndarray:
     """Quartz, calcite and dolomite fractions (rows) of each sample's RHOmaa-Umaa point.
 
@@ -182,9 +191,7 @@ def _qcd_matrix_fractions(rhob, nphi, pef) -> np.ndarray:
     clipped to the triangle and the fractions sum to one; samples with a
     missing log or off the triangle are NaN.
     """
-    phi = apparent_total_porosity(rhob, nphi)
-    rhomaa = np.asarray(apparent_matrix_density(rhob, phi), dtype=float)
-    umaa = np.asarray(apparent_matrix_volumetric_pe(pef, rhob, phi), dtype=float)
+    rhomaa, umaa = _rhomaa_umaa(rhob, nphi, pef)
     points = [_QCD_POINTS[name] for name in ("sandstone", "limestone", "dolomite")]
     system = np.array([[p[0] for p in points], [p[1] for p in points], [1.0, 1.0, 1.0]])
     fractions = np.linalg.solve(system, np.vstack([rhomaa, umaa, np.ones_like(rhomaa)]))
@@ -215,8 +222,9 @@ class LithologyAnalysis:
     ----------
     ground_truth_groups : dict, optional
         Lithology group -> set of ``LITHOLOGY_GEOLINK`` codes. Default
-        ``GROUND_TRUTH_GROUPS``; ``CURRENT_GROUND_TRUTH_GROUPS`` groups the
-        codes as the "current" calculation profile does.
+        ``CURRENT_GROUND_TRUTH_GROUPS``, the grouping of a regular context
+        export (code 10, Porous Limestone, with limestone); the context
+        profiles group the codes as their packages do (``GROUND_TRUTH_GROUPS``).
     class_tables : {"geolink", "canonical"}, default "geolink"
         ``"geolink"`` grades with the grades and texts of the benchmark
         context packages (FAIR from porosity alone; GOOD and EXCELLENT also
@@ -234,10 +242,16 @@ class LithologyAnalysis:
 
     CATEGORY_KEY = "COMPREHENSIVE_LITHOLOGY_ANALYSIS"
 
+    @property
+    def ground_truth_groups(self) -> dict:
+        """The lithology code groups this analysis applies (see the class parameters)."""
+        if self._ground_truth_groups is not None:
+            groups: dict = self._ground_truth_groups
+            return groups
+        return GROUND_TRUTH_GROUPS if reproducing_context_package() else CURRENT_GROUND_TRUTH_GROUPS
+
     def __init__(self, ground_truth_groups=None, class_tables: str = "geolink", lithology_family=None):
-        self.ground_truth_groups = (
-            GROUND_TRUTH_GROUPS if ground_truth_groups is None else ground_truth_groups
-        )
+        self._ground_truth_groups = ground_truth_groups
         self.class_tables = class_table_set(class_tables)
         self.lithology_family = lithology_family
 

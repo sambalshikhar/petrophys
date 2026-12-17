@@ -2539,6 +2539,14 @@ DECLARATIONS: Dict[str, FunctionDeclaration] = {
         title=text(),
         figsize=values(unit="in"),
     ),
+    "petrophys.visualization.charts.umaa_plot": fn(
+        data=well(),
+        top=window("top"),
+        bottom=window("bottom"),
+        color=curve_name(),
+        title=text(),
+        figsize=values(unit="in"),
+    ),
     "petrophys.visualization.charts.mn_plot": fn(
         data=well(),
         top=window("top"),

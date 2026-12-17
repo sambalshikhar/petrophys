@@ -21,6 +21,7 @@ from petrophys.interpretation.porosity.sonic_porosity import (
 from petrophys.interpretation.porosity.total_porosity import total_porosity
 from petrophys.interpretation.porosity.effective_porosity import effective_porosity
 from petrophys._internal.analysis_helpers import get_curve_data_depthwise
+from petrophys._internal.stack import external_stacklevel
 
 if TYPE_CHECKING:
     from petrophys.model.well import Well
@@ -207,7 +208,7 @@ class PorosityModule:
                 "No VCL, VCLAY or VSH curve and no vcl given: PHIE is written equal to PHIT "
                 "(no clay-bound water correction)",
                 UserWarning,
-                stacklevel=2,
+                stacklevel=external_stacklevel(),
             )
             phie = np.array(phit, dtype=float, copy=True)
         else:

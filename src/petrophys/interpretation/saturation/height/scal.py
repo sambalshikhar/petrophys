@@ -48,6 +48,7 @@ from petrophys.interpretation.saturation.height.saturation_height_module import 
     JFunctionModel,
     fit_j_function,
 )
+from petrophys._internal.stack import external_stacklevel
 
 if TYPE_CHECKING:
     import pandas as pd
@@ -318,7 +319,7 @@ class CapillaryPressureData:
                 failed.append(str(sample))
         if failed:
             warnings.warn(f"No Thomeer fit for {len(failed)} plugs: {', '.join(failed[:10])}"
-                          + (" ..." if len(failed) > 10 else ""), UserWarning, stacklevel=2)
+                          + (" ..." if len(failed) > 10 else ""), UserWarning, stacklevel=external_stacklevel())
         frame = pd.DataFrame.from_dict(rows, orient="index")
         frame.index.name = "SAMPLE"
         return frame.join(self.samples[["POROSITY", "PERMEABILITY"]])
@@ -740,7 +741,7 @@ def _depth_and_unit(well: "Well", tvd_curve: Optional[str], caller: str) -> Tupl
         unit = normalize_depth_unit(curve.unit, strict=False, default=well.depth_unit)
         return np.asarray(curve.data, dtype=float), unit if unit in ("m", "ft") else well.depth_unit
     warnings.warn(f"{caller}: no tvd_curve given, so the depth index is taken as true vertical "
-                  "depth, which holds for a vertical well only.", UserWarning, stacklevel=3)
+                  "depth, which holds for a vertical well only.", UserWarning, stacklevel=external_stacklevel())
     return np.asarray(well.depth, dtype=float), well.depth_unit
 
 
@@ -858,7 +859,7 @@ def find_fwl(
             edge = "top and bottom" if range_cut == "both" else range_cut
             warnings.warn(f"find_fwl: the 95% range of the FWL reaches the {edge} of the "
                           f"search ({low_search:.1f}-{high_search:.1f} {unit}) and may extend beyond it; "
-                          "widen search= to see the whole range.", UserWarning, stacklevel=2)
+                          "widen search= to see the whole range.", UserWarning, stacklevel=external_stacklevel())
     ss_tot = float(np.sum((sw - sw.mean()) ** 2))
     r2 = 1.0 - float(sse[best]) / ss_tot if ss_tot > 0 else float("nan")
     profile = pd.DataFrame({"FWL": candidates, "RMS": np.sqrt(sse / n)})

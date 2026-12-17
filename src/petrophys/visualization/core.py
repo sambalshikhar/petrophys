@@ -15,6 +15,7 @@ from typing import Any, Callable, List, Mapping, Optional, Tuple
 import re
 
 import numpy as np
+from petrophys._internal.stack import external_stacklevel
 
 try:
     import matplotlib.pyplot as plt
@@ -442,7 +443,7 @@ def core_on_logs(
             f"core_on_logs: the well has no {', '.join(missing)} curve "
             f"(by its own name or an alias); those tracks show core points only.",
             UserWarning,
-            stacklevel=3,
+            stacklevel=external_stacklevel(),
         )
 
     for ax in axes:

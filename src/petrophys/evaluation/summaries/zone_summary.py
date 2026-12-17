@@ -15,6 +15,7 @@ from petrophys._internal.analysis_helpers import (
     well_depth_array,
 )
 from petrophys._internal.benchmark import reproducing_benchmark
+from petrophys._internal.stack import external_stacklevel
 
 if TYPE_CHECKING:
     from petrophys.model.well import Well
@@ -99,7 +100,7 @@ def _one_pay_gap_warning():
             warnings.warn(
                 f"{name} is undefined at some net-pay samples ({'; '.join(zones)}); "
                 "its average covers the other pay samples.",
-                UserWarning, stacklevel=4,
+                UserWarning, stacklevel=external_stacklevel(),
             )
 
 
@@ -335,7 +336,7 @@ def calculate_zone_summary(
                 warnings.warn(
                     f"{zone_name}: {name} is undefined at {missing} of {n_pay_samples} net-pay "
                     f"samples; its average covers the other {n_pay_samples - missing}.",
-                    UserWarning, stacklevel=2,
+                    UserWarning, stacklevel=external_stacklevel(),
                 )
 
         # HCPV sums PHIE*(1-SW)*thickness over pay; BVW is the thickness-weighted

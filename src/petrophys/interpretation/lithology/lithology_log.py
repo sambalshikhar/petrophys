@@ -17,6 +17,7 @@ import warnings
 import numpy as np
 
 from petrophys.exceptions import DataQualityWarning
+from petrophys._internal.stack import external_stacklevel
 
 
 @dataclass
@@ -132,7 +133,7 @@ def load_lithology_csv(
             f"Skipped {skipped} row(s) in {filepath} with missing or unparseable "
             "top/bottom depth or lithology.",
             DataQualityWarning,
-            stacklevel=2,
+            stacklevel=external_stacklevel(),
         )
     if unrecognized:
         warnings.warn(
@@ -140,7 +141,7 @@ def load_lithology_csv(
             "treated as clastic; use clastic/sandstone/shale or carbonate/limestone/"
             "dolomite labels to control the cutoff family.",
             DataQualityWarning,
-            stacklevel=2,
+            stacklevel=external_stacklevel(),
         )
     intervals.sort(key=lambda x: x.top)
     return intervals

@@ -8,6 +8,7 @@ from petrophys._internal.analysis_helpers import curve_source_mnemonic
 from petrophys._internal.validation import numeric_array
 from petrophys.exceptions import DataQualityWarning
 from petrophys.preprocessing.standardization.unit_converter import conversion_factor
+from petrophys._internal.stack import external_stacklevel
 
 
 def convert_values(values, source_unit, target_unit, name):
@@ -19,7 +20,7 @@ def convert_values(values, source_unit, target_unit, name):
         return values
     if not source:
         warnings.warn(f"{name}: no unit is declared; assuming {target} for this plot.",
-                      DataQualityWarning, stacklevel=2)
+                      DataQualityWarning, stacklevel=external_stacklevel())
         return values
     factor = conversion_factor(source, target)
     permeability = {"md": 1., "millidarcy": 1., "millidarcies": 1.,

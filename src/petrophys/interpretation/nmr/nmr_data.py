@@ -34,6 +34,7 @@ import numpy as np
 
 from petrophys._internal.statistics import finite_min_max
 from petrophys.interpretation.nmr.permeability import t2_fraction_below_cutoff
+from petrophys._internal.stack import external_stacklevel
 
 try:
     import pandas as pd
@@ -397,7 +398,7 @@ class NMRData:
                 Advice(f"NMR porosity {mphi_col!r} is at most 1.5 everywhere, so it is read as v/v and "
                 "multiplied by 100 to porosity units (pu); pass porosity_unit='pu' if it is already in pu.",
                     ('porosity_unit',)),
-                UserWarning, stacklevel=2,
+                UserWarning, stacklevel=external_stacklevel(),
             )
             unit = "v/v"
         if unit == "v/v":
@@ -540,7 +541,7 @@ class NMRData:
                     Advice(f"NMR porosity {mphi_name!r} has the unit {_unit(mphi_name)!r} and is at most 1.5 "
                            "everywhere, so the porosities are read as v/v and multiplied by 100 to porosity "
                            "units (pu); pass porosity_unit='pu' if they are already in pu.", ('porosity_unit',)),
-                    UserWarning, stacklevel=2,
+                    UserWarning, stacklevel=external_stacklevel(),
                 )
                 as_fraction = True
 

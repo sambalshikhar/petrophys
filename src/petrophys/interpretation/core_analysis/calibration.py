@@ -33,6 +33,7 @@ from petrophys.model.core import CoreData
 from petrophys.model.units import core_saturation_to_fraction
 from petrophys._internal.analysis_helpers import get_curve
 from petrophys._internal.benchmark import reproducing_benchmark
+from petrophys._internal.stack import external_stacklevel
 
 
 @dataclass
@@ -195,7 +196,7 @@ def _core_permeability_to_md(values: np.ndarray, unit: Optional[str], mnemonic: 
             f"{mnemonic}: unknown core permeability unit {unit!r}; the values are read as mD. "
             "Verify source units.",
             UserWarning,
-            stacklevel=3,
+            stacklevel=external_stacklevel(),
         )
         return values
     return values * factor if factor != 1.0 else values
@@ -284,7 +285,7 @@ def core_data(
                 )
             except ValueError as exc:
                 # A unit problem on one core curve leaves the others usable.
-                warnings.warn(f"{exc} The curve is not used.", UserWarning, stacklevel=2)
+                warnings.warn(f"{exc} The curve is not used.", UserWarning, stacklevel=external_stacklevel())
                 fractions, record = None, None
                 if key == "porosity":
                     porosity_source = None
@@ -293,7 +294,7 @@ def core_data(
                 else:
                     so_source = None
         for message in (record["warnings"] if record else []):
-            warnings.warn(message, UserWarning, stacklevel=2)
+            warnings.warn(message, UserWarning, stacklevel=external_stacklevel())
         normalization[key] = record
         if key == "porosity":
             porosity = fractions

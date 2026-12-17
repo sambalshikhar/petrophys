@@ -40,6 +40,7 @@ from petrophys._internal.analysis_helpers import (
     get_curve,
     get_curve_data_depthwise,
 )
+from petrophys._internal.stack import external_stacklevel
 
 if TYPE_CHECKING:
     from petrophys.model.well import Well
@@ -314,7 +315,7 @@ class SaturationModule:
                     "No VCL or VCLAY curve and no vcl given: water saturation uses Archie "
                     "(clean rock) instead of " + ("auto routing" if self.model == "auto" else self.model),
                     UserWarning,
-                    stacklevel=2,
+                    stacklevel=external_stacklevel(),
                 )
 
         if phie is None:
@@ -748,6 +749,6 @@ def calculate_sw(
             f"{count} shaly carbonate samples used {route.split('->', 1)[1]} instead of "
             "Dual Water, which needs rwb= (it is not estimated)",
             UserWarning,
-            stacklevel=2,
+            stacklevel=external_stacklevel(),
         )
     return result.sw

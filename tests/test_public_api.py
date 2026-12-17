@@ -61,5 +61,20 @@ class PublicApiTests(unittest.TestCase):
         self.check_group("sweep")
 
 
+class WarningLocationTests(unittest.TestCase):
+    """A library warning names the caller's line, not a line inside petrophys."""
+
+    def test_warnings_name_the_caller(self):
+        import warnings
+
+        import petrophys as pp
+
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            pp.interpret(pp.read(pp.sample("25_5-3")))  # RMED ceiling, among others
+        self.assertTrue(caught)
+        self.assertEqual({record.filename for record in caught}, {__file__})
+
+
 if __name__ == "__main__":
     unittest.main()

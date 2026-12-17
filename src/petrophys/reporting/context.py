@@ -13,6 +13,7 @@ from typing import Any, Optional
 from petrophys._internal.serialization import json_object
 from petrophys.model.well import Well
 from petrophys.version import __version__
+from petrophys._internal.stack import external_stacklevel
 
 
 CONTEXT_SCHEMA_VERSION = "1.0"
@@ -433,5 +434,5 @@ def export_context(
                 key = (Path(item.source_file).stem, note)
                 if key not in shown:
                     shown.add(key)
-                    warnings.warn(f"{key[0]}: {note}", UserWarning, stacklevel=2)
+                    warnings.warn(f"{key[0]}: {note}", UserWarning, stacklevel=external_stacklevel())
     return results

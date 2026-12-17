@@ -77,11 +77,11 @@ neutron-density clean. The last notes that the header's Rw temperature (`RWT`) i
 not used because `rw_meas_temp` is set, with the same 230 degF.
 
 :::{note}
-The two `UserWarning` messages above the raw-log plot are real: this LAS labels
-its core saturations `SWC` and `SOC` as fractions, but they hold percentages.
-Petrophys divides them by 100 for plotting and core calibration and says so when
-it reads them (Python shows a warning once per place it is raised, so the
-interpretation does not repeat them here). They are Python warnings, not entries
+The two `UserWarning` messages above the raw-log plot, and again above the
+interpretation, are real: this LAS labels its core saturations `SWC` and `SOC` as
+fractions, but they hold percentages. Petrophys divides them by 100 for plotting
+and core calibration and says so each time it reads them. They are Python
+warnings, not entries
 of `result.warnings`. The rest of this page hides only these warnings; see
 {ref}`core-saturation-units`.
 :::

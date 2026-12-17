@@ -18,6 +18,7 @@ from petrophys.interpretation.clay_volume.sp_method import vcl_from_sp, sp_polar
 from petrophys.interpretation.clay_volume.nd_method import ND_CLAY_POINT, vcl_from_nd, nd_clean_line
 from petrophys.interpretation.porosity.density_porosity import density_porosity
 from petrophys._internal.analysis_helpers import get_curve_data_depthwise
+from petrophys._internal.stack import external_stacklevel
 
 
 @dataclass
@@ -375,7 +376,7 @@ class VclModule:
                             f"baselines are swapped, clean-sand line {sp_max:.1f} mV and "
                             f"shale baseline {sp_min:.1f} mV",
                             UserWarning,
-                            stacklevel=2,
+                            stacklevel=external_stacklevel(),
                         )
 
             if sp_max is not None and sp_min is not None:

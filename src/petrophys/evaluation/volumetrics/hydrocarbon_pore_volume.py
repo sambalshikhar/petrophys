@@ -20,6 +20,7 @@ from petrophys._internal.analysis_helpers import (
     well_depth_array,
 )
 from petrophys._internal.benchmark import reproducing_benchmark
+from petrophys._internal.stack import external_stacklevel
 
 if TYPE_CHECKING:
     from petrophys.model.well import Well
@@ -439,7 +440,7 @@ def hcpv_from_well(
                 f"{n_missing} of {int(np.sum(pay_mask))} net-pay samples have no finite PHIE and SW "
                 "and are left out of net_pay_ft and the averages",
                 UserWarning,
-                stacklevel=2,
+                stacklevel=external_stacklevel(),
             )
     if net_pay_ft <= 0.0:
         return calculate_hcpv(
@@ -460,7 +461,7 @@ def hcpv_from_well(
             "net_pay_ft counts them but the averages do not, so the volumes assume they "
             "have the average properties",
             UserWarning,
-            stacklevel=2,
+            stacklevel=external_stacklevel(),
         )
     h = thickness_ft[valid]
     pore_ft = phie[valid] * h

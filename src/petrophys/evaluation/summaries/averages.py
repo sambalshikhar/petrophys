@@ -14,6 +14,7 @@ from petrophys._internal.analysis_helpers import (
 )
 from petrophys._internal.benchmark import reproducing_benchmark
 from petrophys.evaluation.summaries.zone_summary import pay_average_curves, pay_average_data
+from petrophys._internal.stack import external_stacklevel
 
 
 #: Curves averaged geometrically by default (permeability).
@@ -180,7 +181,7 @@ def pay_averages(
                 f"Net-pay flag curve {net_pay_curve!r} is not on the well, so there is no pay to "
                 "average over: the averages are NaN. Run the net-pay step, or use "
                 "zone_averages for averages over the whole interval.",
-                UserWarning, stacklevel=2,
+                UserWarning, stacklevel=external_stacklevel(),
             )
             return {name: np.nan for name in curves}
         weights = cell_thickness(depth)[mask]
@@ -261,7 +262,7 @@ def weighted_averages(
                 f"Net-pay flag curve {net_pay_curve!r} is not on the well, so there is no pay to "
                 "average over: the averages are NaN. Pass net_pay_curve=None to average every "
                 "sample of the interval.",
-                UserWarning, stacklevel=2,
+                UserWarning, stacklevel=external_stacklevel(),
             )
             return {name: np.nan for name in curves}
 
@@ -271,7 +272,7 @@ def weighted_averages(
         warnings.warn(
             f"Weight curve {weight_curve!r} is not on the well; the averages are unweighted",
             UserWarning,
-            stacklevel=2,
+            stacklevel=external_stacklevel(),
         )
         weights = np.ones(len(depth))[mask]
     else:

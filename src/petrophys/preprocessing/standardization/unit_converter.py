@@ -17,6 +17,7 @@ from petrophys.preprocessing.standardization.alias_map import (
     get_standard_mnemonic,
     get_standard_unit,
 )
+from petrophys._internal.stack import external_stacklevel
 
 if TYPE_CHECKING:
     from petrophys.model.curve import Curve
@@ -68,7 +69,7 @@ def standardize_core_saturation(
         }
     if warn:
         for message in messages:
-            warnings.warn(message, UserWarning, stacklevel=2)
+            warnings.warn(message, UserWarning, stacklevel=external_stacklevel())
     return result
 
 
@@ -323,7 +324,7 @@ def standardize_units(
             f"{curve.mnemonic}: unit {unit!r} cannot be converted to {standard_unit!r}; "
             "the curve is left unconverted.",
             UserWarning,
-            stacklevel=2,
+            stacklevel=external_stacklevel(),
         )
         return curve if inplace else curve.copy()
 
@@ -396,7 +397,7 @@ def standardize_resistivity_units(
             f"Resistivity unit {current_unit!r} cannot be converted to 'ohm.m'; "
             "the data are left unconverted.",
             UserWarning,
-            stacklevel=2,
+            stacklevel=external_stacklevel(),
         )
         return data, current_unit
     return data * factor, "ohm.m"

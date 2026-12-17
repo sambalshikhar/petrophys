@@ -34,6 +34,7 @@ from typing import Any, Dict, Optional, Sequence
 
 import numpy as np
 from petrophys._internal.advice import Advice
+from petrophys._internal.stack import external_stacklevel
 
 SATURATION_HEIGHT_MODELS = ("power", "cuddy", "skelt_harrison")
 
@@ -180,7 +181,7 @@ def fit_saturation_height(
             message = (f"Parameters {at_bound} reached their bounds: the data do not constrain the function "
                        "(check the FWL, the rock type mix and the height range)")
             notes.append(message)
-            warnings.warn(f"Skelt-Harrison fit: {message}", UserWarning, stacklevel=2)
+            warnings.warn(f"Skelt-Harrison fit: {message}", UserWarning, stacklevel=external_stacklevel())
         notes.append(f"Irreducible Sw approached high above the FWL: {1.0 - parameters['a']:.3f}")
 
     fitted = FittedSaturationHeight(
@@ -199,7 +200,7 @@ def fit_saturation_height(
                    f"{fitted.rmse_sw:.2f}) over heights {fitted.height_range[0]:.0f}-{fitted.height_range[1]:.0f} "
                    f"{height_unit}: check the FWL and its datum, and fit one rock type at a time")
         fitted.notes.append(message)
-        warnings.warn(f"Saturation-height fit: {message}", UserWarning, stacklevel=2)
+        warnings.warn(f"Saturation-height fit: {message}", UserWarning, stacklevel=external_stacklevel())
     return fitted
 
 
@@ -306,7 +307,7 @@ def fit_saturation_height_from_well(
         warnings.warn(
             f"A bare FWL number has no datum; it is read on {tvd_curve}. The well has TVD and TVDSS: "
             "pass the pressure FWL result (it carries its datum) or check the curve",
-            UserWarning, stacklevel=2,
+            UserWarning, stacklevel=external_stacklevel(),
         )
     if fwl_unit and unit and fwl_unit != unit and {fwl_unit, unit} <= {"m", "ft"}:
         fwl = fwl / 0.3048 if (fwl_unit, unit) == ("m", "ft") else fwl * 0.3048
@@ -315,7 +316,7 @@ def fit_saturation_height_from_well(
 
         warnings.warn(
             f"FWL {fwl:g} lies far above the logged TVD ({np.nanmin(tvd):g}-{np.nanmax(tvd):g}): "
-            "check that both are on the same datum", UserWarning, stacklevel=2,
+            "check that both are on the same datum", UserWarning, stacklevel=external_stacklevel(),
         )
     height = height_above_fwl(tvd, fwl)
     return fit_saturation_height(

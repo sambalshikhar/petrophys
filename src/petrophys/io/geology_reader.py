@@ -11,6 +11,7 @@ import pandas as pd
 
 from petrophys.exceptions import DataQualityWarning
 from petrophys.model.units import normalize_depth_unit
+from petrophys._internal.stack import external_stacklevel
 
 
 CONTEXT_COLUMNS = {
@@ -398,7 +399,7 @@ def _check_depth_coverage(table, fields, well, unit, *, unit_assumed):
                     f"supplied ({unit} assumed); {int(outside_other.sum())} would if the depths "
                     f"are in {other}. Pass depth_unit for the geology file.",
                     DataQualityWarning,
-                    stacklevel=4,
+                    stacklevel=external_stacklevel(),
                 )
         return
     message = (
@@ -418,7 +419,7 @@ def _check_depth_coverage(table, fields, well, unit, *, unit_assumed):
             message += "; check the geology depth unit, reference and datum"
     else:
         message += "; check the geology depth reference and datum"
-    warnings.warn(message + ".", DataQualityWarning, stacklevel=4)
+    warnings.warn(message + ".", DataQualityWarning, stacklevel=external_stacklevel())
 
 
 def read_formations(source, *, columns=None, well_name=None, well=None, depth_unit=None,

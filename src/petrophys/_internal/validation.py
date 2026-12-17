@@ -6,6 +6,7 @@ import numpy as np
 
 from petrophys._internal.benchmark import reproducing_benchmark
 from petrophys.exceptions import DataQualityWarning
+from petrophys._internal.stack import external_stacklevel
 
 
 def numeric_array(value, name):
@@ -29,7 +30,7 @@ def warn_invalid(mask, name, expectation, action):
         f"{name}: {count} of {bad.size} value(s) {expectation} "
         f"(zero-based flat indices {positions}). {action}",
         DataQualityWarning,
-        stacklevel=3,
+        stacklevel=external_stacklevel(),
     )
 
 

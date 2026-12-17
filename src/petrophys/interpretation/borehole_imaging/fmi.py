@@ -21,6 +21,7 @@ import warnings
 import numpy as np
 
 from petrophys.interpretation.borehole_imaging.borehole_image import BoreholeImageData, DEFAULT_FMI_CHANNELS
+from petrophys._internal.stack import external_stacklevel
 
 try:
     from dlisio import dlis
@@ -605,7 +606,7 @@ def _select_fmi_image_frame(
         warnings.warn(
             "Multiple frames contain the FMI image channels; using the one with "
             "the most samples.",
-            stacklevel=2,
+            stacklevel=external_stacklevel(),
         )
     return candidates[0][1]
 

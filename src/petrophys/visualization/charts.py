@@ -109,6 +109,22 @@ def mid_plot(data, *, porosity: Optional[str] = None, top: Optional[float] = Non
                             **_colour(color, "GR"), **_size(figsize)), title)
 
 
+def umaa_plot(data, *, top: Optional[float] = None, bottom: Optional[float] = None,
+              color: Optional[str] = _DEFAULT,  # type: ignore[assignment]
+              title: Optional[str] = None, figsize: Optional[Tuple[float, float]] = None):
+    """RHOmaa-Umaa plot: apparent matrix density against apparent matrix
+    volumetric photoelectric factor, with the quartz-calcite-dolomite triangle.
+
+    The fluid is removed at the neutron-density apparent total porosity
+    (limestone units, water filled), as the lithology analysis's carbonate
+    check does; shale and barite-affected PEF fall off the triangle.
+    """
+    from petrophys.visualization.lithology_crossplots import _umaa_chart
+
+    return _plot(_umaa_chart(_well(data), depth_range=_window(top, bottom), **_colour(color, "GR"),
+                             **_size(figsize)), title)
+
+
 def pickett_plot(data, phi: str = "PHIE", rt: Optional[str] = None, *, rw: Optional[float] = None,
                  a: float = 1.0, m: float = 2.0, n: float = 2.0, vcl_max: Optional[float] = 0.15,
                  top: Optional[float] = None, bottom: Optional[float] = None,
@@ -248,6 +264,7 @@ __all__ = [
     "pef_plot",
     "mn_plot",
     "mid_plot",
+    "umaa_plot",
     "pickett_plot",
     "hingle_plot",
     "buckles_plot",

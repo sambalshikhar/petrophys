@@ -40,6 +40,7 @@ from petrophys.workflow.dynamic_workflow import (
     _uses_rerun_calculations,
     run_dynamic_workflow,
 )
+from petrophys._internal.stack import external_stacklevel
 
 if TYPE_CHECKING:
     from petrophys.model.well import Well
@@ -879,7 +880,7 @@ def _apply_parameter_alias(
                 f"LAS parameter {base_name} = {value} {unit}: the gradient unit is not recognised "
                 "(degC/100m, degC/km, degF/100ft), so the value is not used.",
                 UserWarning,
-                stacklevel=2,
+                stacklevel=external_stacklevel(),
             )
             unmapped_parameters.append(base_name)
         else:
@@ -891,7 +892,7 @@ def _apply_parameter_alias(
                 f"LAS parameter {base_name} = {value} {unit}: the salinity unit is not recognised "
                 "(ppm, mg/kg, ppk or kppm, ppt or g/kg, mg/l, g/l, kg/m3, %), so the value is not used.",
                 UserWarning,
-                stacklevel=2,
+                stacklevel=external_stacklevel(),
             )
             unmapped_parameters.append(base_name)
         else:
@@ -1811,7 +1812,7 @@ def process_las_directory_with_workflow(
             f"No files matching {pattern!r} in {input_path}"
             + ("" if recursive else "; pass recursive=True to search subfolders"),
             UserWarning,
-            stacklevel=2,
+            stacklevel=external_stacklevel(),
         )
 
     results: List[BatchLasResult] = []
@@ -1920,7 +1921,7 @@ def write_workflow_json_traces_directory(
             f"No files matching {pattern!r} in {input_path}"
             + ("" if recursive else "; pass recursive=True to search subfolders"),
             UserWarning,
-            stacklevel=2,
+            stacklevel=external_stacklevel(),
         )
 
     results: List[BatchLasResult] = []

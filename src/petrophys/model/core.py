@@ -13,6 +13,7 @@ import numpy as np
 
 from petrophys._internal.advice import Advice
 from petrophys._internal.statistics import finite_min_max
+from petrophys._internal.stack import external_stacklevel
 
 try:
     import pandas as pd
@@ -185,7 +186,7 @@ class CoreData:
                 # No unit label is involved here; drop the label clause of the shared message.
                 message = message.replace(" despite unit ''", "")
                 warnings.warn(Advice(f"CoreData: {message} (porosity_unit=/saturation_unit= state it)",
-                                     ("porosity_unit", "saturation_unit")), UserWarning, stacklevel=2)
+                                     ("porosity_unit", "saturation_unit")), UserWarning, stacklevel=external_stacklevel())
 
         lithology = _get_col(lithology_col)
         if porosity is None and perm is None and gd is None and sw is None and so is None:
@@ -195,7 +196,7 @@ class CoreData:
                 f"CoreData: none of the property columns {[c for c in (porosity_col, perm_col, gd_col, sw_col, so_col) if c]} "
                 f"is in the table ({list(df.columns)}); name them, or use petrophys.io.read_core, "
                 "which finds core columns by name and converts units",
-                UserWarning, stacklevel=3,
+                UserWarning, stacklevel=external_stacklevel(),
             )
 
         # Store remaining columns as metadata

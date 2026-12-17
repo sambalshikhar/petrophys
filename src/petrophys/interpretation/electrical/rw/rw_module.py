@@ -15,6 +15,7 @@ from petrophys.interpretation.electrical.rw.salinity_rw import rw_from_salinity
 from petrophys._internal.analysis_helpers import get_curve_data_depthwise
 from petrophys._internal.benchmark import reproducing_benchmark
 from petrophys._internal.advice import Advice
+from petrophys._internal.stack import external_stacklevel
 
 if TYPE_CHECKING:
     from petrophys.model.well import Well
@@ -349,7 +350,7 @@ def _below_saturated_brine(rw: float, temperature_f: float, ssp: float) -> Optio
         f"Rw from the SP is not used: {reason}. Check the SP baselines and Rmf, or give the water "
         "resistivity or salinity.",
         DataQualityWarning,
-        stacklevel=3,
+        stacklevel=external_stacklevel(),
     )
     return reason
 
@@ -447,7 +448,7 @@ def calculate_rw(
                 "calculate_rw(method='salinity') was given no temperature: Rw is computed at an "
                 "assumed 150 degF. Pass temperature= (degF), or a well.",
                 DataQualityWarning,
-                stacklevel=2,
+                stacklevel=external_stacklevel(),
             )
         return rw_from_salinity(salinity, 150.0 if temperature is None else temperature)
 

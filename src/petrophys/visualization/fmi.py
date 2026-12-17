@@ -9,6 +9,7 @@ from petrophys.visualization.style import _styled_plot
 
 import warnings
 from typing import Optional, Tuple
+from petrophys._internal.stack import external_stacklevel
 
 try:
     import matplotlib.pyplot as plt
@@ -55,7 +56,7 @@ def _prepared_fmi_image(
             "(P1AZ/HAZI/RB) was found; plotting the raw un-oriented image "
             "(x-axis is borehole sample, not azimuth). Provide navigation or "
             "pass orient=False to silence this.", ('orient',)),
-            stacklevel=3,
+            stacklevel=external_stacklevel(),
         )
     return data
 

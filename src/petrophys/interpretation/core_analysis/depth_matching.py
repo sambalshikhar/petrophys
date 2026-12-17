@@ -31,6 +31,7 @@ import numpy as np
 
 from petrophys.interpretation.core_analysis.calibration import _log_at_depth
 from petrophys.model.core import CoreData
+from petrophys._internal.stack import external_stacklevel
 
 _CORE_PROPERTIES = ("porosity", "permeability", "grain_density", "sw", "so")
 _POSITIVE_PROPERTIES = ("porosity", "permeability")
@@ -344,7 +345,7 @@ def find_core_depth_shift(
             f"The best core depth shift ({result.shift:+.2f}) lies at the edge of the "
             "scanned window; widen max_shift before trusting it.",
             UserWarning,
-            stacklevel=2,
+            stacklevel=external_stacklevel(),
         )
     elif scan_shifts.size > 1 and result.correlation < 0.5:
         warnings.warn(
@@ -352,7 +353,7 @@ def find_core_depth_shift(
             f"{log_curve} (r = {result.correlation:.2f}); it may be a local peak. Widen "
             "max_shift, or check the core depth reference, before applying it.",
             UserWarning,
-            stacklevel=2,
+            stacklevel=external_stacklevel(),
         )
     return result
 

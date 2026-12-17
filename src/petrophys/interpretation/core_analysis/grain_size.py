@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from petrophys._internal.statistics import finite_min_max
+from petrophys._internal.stack import external_stacklevel
 
 try:
     import pandas as pd
@@ -301,7 +302,7 @@ class GrainSizeData:
             f"GrainSizeData.{method} needs the 13th and 87th percentile diameters; {' and '.join(missing)} "
             "not loaded, so the result is all NaN. Load them with d13_mnemonic/d87_mnemonic (from_las) or "
             "d13_col/d87_col (from_dataframe); other percentiles such as P20/P80 do not substitute",
-            UserWarning, stacklevel=3,
+            UserWarning, stacklevel=external_stacklevel(),
         )
 
     # ---- Permeability & pore throat estimates ----
@@ -366,7 +367,7 @@ class GrainSizeData:
             warnings.warn(
                 "kozeny_carman_perm gives no finite permeability: "
                 + ("; ".join(reasons) or "porosity and d50 are never both valid at the same sample"),
-                UserWarning, stacklevel=2,
+                UserWarning, stacklevel=external_stacklevel(),
             )
         return k
 

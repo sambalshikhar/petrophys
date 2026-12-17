@@ -10,6 +10,7 @@ import difflib
 import warnings
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Mapping, Optional, Tuple
+from petrophys._internal.stack import external_stacklevel
 
 if TYPE_CHECKING:
     from petrophys.model.well import Well
@@ -181,7 +182,7 @@ def attach_curve_aliases(
                     missing, f"well {getattr(well, 'name', '')!r}", getattr(well, "curves", None)
                 ),
                 UserWarning,
-                stacklevel=3,
+                stacklevel=external_stacklevel(),
             )
     if current:
         well.set_parameter(CURVE_ALIASES_PARAMETER, current)

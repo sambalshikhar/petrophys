@@ -13,6 +13,7 @@ import numpy as np
 
 from petrophys._internal.benchmark import reproducing_benchmark
 from petrophys.model.units import normalize_depth_unit
+from petrophys._internal.stack import external_stacklevel
 
 if TYPE_CHECKING:
     from petrophys.model.well import Well
@@ -232,7 +233,7 @@ def _space_delimited_text(text: str, name: str) -> str:
         warnings.warn(
             f"{name}: decimal commas in ~A are read as decimal points.",
             UserWarning,
-            stacklevel=4,
+            stacklevel=external_stacklevel(),
         )
     return "\n".join(out) + "\n"
 
@@ -268,7 +269,7 @@ def _checked_las(las, path: Path, encoding: Optional[str]):
             f"{path.name} has no ~A (data) section; sections found: {', '.join(scan['sections'])}."
         )
     if not len(las.curves[0].data):
-        warnings.warn(f"{path.name}: the ~A section has no data rows.", UserWarning, stacklevel=3)
+        warnings.warn(f"{path.name}: the ~A section has no data rows.", UserWarning, stacklevel=external_stacklevel())
     return las, _raw_header_values(scan["header"])
 
 
@@ -291,7 +292,7 @@ def _warn_on_depth_issues(depth: Optional[np.ndarray], source: object = "") -> N
         warnings.warn(
             f"Depth index issue in {source!s}: {', '.join(issues)}. "
             "Verify sample order before interpolation or interval operations.",
-            stacklevel=3,
+            stacklevel=external_stacklevel(),
         )
 
 
@@ -302,7 +303,7 @@ def _normalize_depth_unit(unit: str) -> str:
             f"Unrecognized LAS depth unit {normalized!r}; depths are kept as read. "
             "Set well.depth_unit to 'm' or 'ft' if the index is a depth.",
             UserWarning,
-            stacklevel=3,
+            stacklevel=external_stacklevel(),
         )
     return normalized
 
@@ -554,7 +555,7 @@ class LASReader:
                                 "and STRT/STOP/STEP have no depth unit; feet are assumed. "
                                 "Set well.depth_unit if the depths are in metres.",
                                 UserWarning,
-                                stacklevel=2,
+                                stacklevel=external_stacklevel(),
                             )
                     well._depth_unit = _normalize_depth_unit(index_unit)
                     section_unit = self._well_section_depth_unit()
@@ -566,7 +567,7 @@ class LASReader:
                                 f"{well._depth_unit} but STRT/STOP/STEP are in {section}; "
                                 f"{well._depth_unit} is used. Set well.depth_unit if that is wrong.",
                                 UserWarning,
-                                stacklevel=2,
+                                stacklevel=external_stacklevel(),
                             )
                     # The label as written, which the "geolink" profile writes back.
                     well._source_depth_unit_label = (curve.unit or "").strip()
@@ -597,7 +598,7 @@ class LASReader:
                 if data is None:
                     warnings.warn(
                         f"Skipping non-numeric LAS curve {las_curve.mnemonic!r}: "
-                        "data could not be converted to float."
+                        "data could not be converted to float.", stacklevel=external_stacklevel()
                     )
                     continue
                 if bad:
@@ -624,7 +625,7 @@ class LASReader:
             except ValueError:
                 warnings.warn(
                     f"Skipping non-numeric LAS curve {las_curve.mnemonic!r}: "
-                    "data could not be converted to float."
+                    "data could not be converted to float.", stacklevel=external_stacklevel()
                 )
                 continue
 
@@ -639,7 +640,7 @@ class LASReader:
             warnings.warn(
                 f"{self.filepath.name}: unreadable ~A values are read as missing (NaN) - {details}",
                 UserWarning,
-                stacklevel=2,
+                stacklevel=external_stacklevel(),
             )
         if undeclared_nulls:
             header_null = "no NULL" if null is None else f"NULL {null:g}"
@@ -648,7 +649,7 @@ class LASReader:
                 f"{self.filepath.name}: values {', '.join(f'{v:g}' for v in COMMON_LAS_NULLS)} "
                 f"are read as missing (NaN) although the header has {header_null} - {details}",
                 UserWarning,
-                stacklevel=2,
+                stacklevel=external_stacklevel(),
             )
 
         return well
@@ -685,7 +686,7 @@ class LASReader:
             f"{self.filepath.name}: {int(missing.sum())} data row(s) with a null index "
             f"{item.mnemonic!r} value are left out (first at data row {int(np.argmax(missing)) + 1}).",
             UserWarning,
-            stacklevel=3,
+            stacklevel=external_stacklevel(),
         )
         return values[~missing], ~missing
 
@@ -700,7 +701,7 @@ class LASReader:
                     f"{self.filepath.name}: header TD unit {unit!r} is not recognised; "
                     "header.td is left unset.",
                     UserWarning,
-                    stacklevel=3,
+                    stacklevel=external_stacklevel(),
                 )
                 well.header.td = None
             elif well.depth_unit in {"m", "ft"} and source != well.depth_unit:
@@ -715,7 +716,7 @@ class LASReader:
                     f"{self.filepath.name}: header BS (bit size) unit {unit!r} is not "
                     "recognised; header.bit_size is left unset.",
                     UserWarning,
-                    stacklevel=3,
+                    stacklevel=external_stacklevel(),
                 )
                 well.header.bit_size = None
             else:
@@ -765,7 +766,7 @@ class LASReader:
                 "depths each bit drilled (BSD1, BSD2, ...), so the bit size of each depth is "
                 "unknown and none is used.",
                 UserWarning,
-                stacklevel=4,
+                stacklevel=external_stacklevel(),
             )
             return
         top = -np.inf
@@ -876,14 +877,14 @@ class LASReader:
                     warnings.warn(
                         f"{self.filepath.name}: zoned BHT has no unit; degF is assumed.",
                         UserWarning,
-                        stacklevel=3,
+                        stacklevel=external_stacklevel(),
                     )
                 elif "f" not in unit_key:
                     warnings.warn(
                         f"{self.filepath.name}: zoned BHT unit {bht_unit!r} is not "
                         "recognised; the header BHT is left unset.",
                         UserWarning,
-                        stacklevel=3,
+                        stacklevel=external_stacklevel(),
                     )
                     bht = None
             if bht is not None:

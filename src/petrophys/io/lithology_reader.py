@@ -7,6 +7,7 @@ import pandas as pd
 
 from petrophys.io.geology_reader import _key, _prepare_table, _read_table, _validate_depths
 from petrophys.exceptions import DataQualityWarning
+from petrophys._internal.stack import external_stacklevel
 
 
 #: Codebook headers (compared without case, spaces or punctuation) of the code
@@ -56,7 +57,7 @@ def read_lithology_codes(source, *, code_column=None, label_column=None, sheet_n
             warnings.warn(
                 f"Lithology codebook contains different Attribute and Lithology Attribute labels; "
                 f"using {label!r}. Pass label_column explicitly to choose another grouping.",
-                DataQualityWarning, stacklevel=2,
+                DataQualityWarning, stacklevel=external_stacklevel(),
             )
     result = {}
     for row_number, (_, row) in enumerate(table.iterrows(), start=2):

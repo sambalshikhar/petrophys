@@ -6,6 +6,7 @@ from typing import Optional, Dict, Tuple
 import warnings
 
 import numpy as np
+from petrophys._internal.stack import external_stacklevel
 
 
 def _positive_values(
@@ -28,7 +29,7 @@ def _positive_values(
     if negative:
         warnings.warn(
             f"{name}: {negative} negative value(s) excluded; the mean is of the positive values.",
-            stacklevel=3,
+            stacklevel=external_stacklevel(),
         )
     zero = bool(np.any((values == 0) & (weights > 0)))
     return values[positive], weights[positive], zero

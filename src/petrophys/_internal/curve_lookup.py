@@ -4,6 +4,7 @@ import warnings
 from typing import Any, Dict, List, Optional
 
 import numpy as np
+from petrophys._internal.stack import external_stacklevel
 
 
 def _has_values(well: Any, mnemonic: str) -> bool:
@@ -90,7 +91,7 @@ def standard_curve_values(well: Any, mnemonic: str, standard: str) -> np.ndarray
                 "correct the unit label or name another curve"
             )
         for warning in raised:
-            warnings.warn(warning.message, warning.category, stacklevel=3)
+            warnings.warn(warning.message, warning.category, stacklevel=external_stacklevel())
     values = np.asarray(working._data, dtype=float)
     if standard == "DTC":
         _check_sonic_scale(working, values, unit)

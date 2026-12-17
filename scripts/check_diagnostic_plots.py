@@ -12,7 +12,7 @@ import petrophys as pp
 from petrophys.exceptions import DataQualityWarning
 from petrophys.visualization import crossplot, xrf_panel
 from petrophys.visualization.lithology_crossplots import (
-    _buckles_chart, _hingle_chart, _mid_chart, _mn_chart, _nd_chart,
+    _buckles_chart, _hingle_chart, _mid_chart, _mn_chart, _nd_chart, _umaa_chart,
 )
 from petrophys.visualization.pickett import PickettPlot, _pickett_chart
 from petrophys.visualization.crossplot_viewer import CrossPlot
@@ -136,6 +136,20 @@ class DiagnosticPlotChecks(unittest.TestCase):
                                    np.tile([47.6, 2.71], (4, 1)))
         with self.assertRaisesRegex(ValueError, "MISSING"):
             _mid_chart(w, porosity_curve="MISSING")
+
+    def test_umaa_chart_reads_the_carbonate_check_coordinates(self):
+        from petrophys.evaluation.diagnostics.lithology_analysis import _rhomaa_umaa
+        w = control(); phi = np.array([.05, .1, .2, .3])   # water-filled calcite, limestone neutron
+        rhob = w.get("RHOB").data
+        w.add_curve("PEF", ((1-phi)*13.8 + phi*.398) / ((rhob+.1883)/1.0704), "b/e")
+        np.testing.assert_allclose(point_coordinates(_umaa_chart(w)), np.tile([13.8, 2.71], (4, 1)), atol=1e-10)
+        w.get("NPHI").data = phi + np.array([0., .02, .04, .06])   # neutron above density porosity
+        rho_maa, u_maa = _rhomaa_umaa(w.get("RHOB").data, w.get("NPHI").data, w.get("PEF").data)
+        expected = np.column_stack([u_maa, rho_maa])
+        self.assertTrue((rho_maa[1:] > 2.71).all())
+        np.testing.assert_allclose(point_coordinates(_umaa_chart(w)), expected)
+        np.testing.assert_allclose(point_coordinates(crossplot(w, "RHOMAA", "UMAA").fig), expected)
+        np.testing.assert_allclose(point_coordinates(pp.umaa_plot(w).fig), expected)
 
     def test_crossplot_draws_the_density_neutron_chart(self):
         w = control(); w.get("NPHI").data *= 100; w.get("NPHI").unit = "%"

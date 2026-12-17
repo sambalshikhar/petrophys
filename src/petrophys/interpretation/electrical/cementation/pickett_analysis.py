@@ -19,6 +19,7 @@ import numpy as np
 from scipy import stats
 
 from petrophys.interpretation.electrical.cementation.archie_parameters import ArchieParameters
+from petrophys._internal.stack import external_stacklevel
 
 PICKETT_FIT_METHODS = ("rma", "ols")
 
@@ -202,7 +203,7 @@ def pickett_analysis(
             "probably not all clean and water-bearing (Sw = 1). Fit the water leg only, or "
             "read m from the lower envelope of the points.",
             UserWarning,
-            stacklevel=2,
+            stacklevel=external_stacklevel(),
         )
 
     stats_dict = {

@@ -7,6 +7,7 @@ from petrophys.visualization.style import _styled_plot, display_unit, save_figur
 
 from typing import TYPE_CHECKING, Optional, Tuple
 import warnings
+from petrophys._internal.stack import external_stacklevel
 
 if TYPE_CHECKING:
     from petrophys.model.well import Well
@@ -326,7 +327,7 @@ def _pickett_chart(
             warnings.warn(
                 f"Colour curve '{color_curve}' not found; plotting without colour.",
                 UserWarning,
-                stacklevel=2,
+                stacklevel=external_stacklevel(),
             )
     else:
         # Default to depth

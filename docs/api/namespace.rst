@@ -31,13 +31,14 @@ More plots
 
    * - :func:`pp.crossplot <petrophys.visualization.crossplot>`
      - Any two curves, with the chart their pair calls for: density-neutron
-       (``"NPHI", "RHOB"``), density-PEF, M-N, MID, Pickett (porosity and
+       (``"NPHI", "RHOB"``), density-PEF, M-N, MID, RHOmaa-Umaa, Pickett (porosity and
        deep resistivity; ``chart="hingle"`` for Hingle), Buckles (porosity and
        Sw), flow units (``"PHI_Z", "RQI"``) and core poro-perm
    * - :func:`pp.nd_plot <petrophys.visualization.charts.nd_plot>`,
        :func:`pp.pef_plot <petrophys.visualization.charts.pef_plot>`,
        :func:`pp.mn_plot <petrophys.visualization.charts.mn_plot>`,
        :func:`pp.mid_plot <petrophys.visualization.charts.mid_plot>`,
+       :func:`pp.umaa_plot <petrophys.visualization.charts.umaa_plot>`,
        :func:`pp.pickett_plot <petrophys.visualization.charts.pickett_plot>`,
        :func:`pp.hingle_plot <petrophys.visualization.charts.hingle_plot>`,
        :func:`pp.buckles_plot <petrophys.visualization.charts.buckles_plot>`,

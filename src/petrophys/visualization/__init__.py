@@ -26,6 +26,7 @@ from petrophys.visualization.charts import (
     pickett_plot,
     poro_perm_plot,
     saturation_height_plot,
+    umaa_plot,
 )
 from petrophys.visualization.formation_pressure_plot import contact_plot, pressure_plot
 from petrophys.visualization.mdt_pretest_plot import pretest_plot
@@ -77,6 +78,7 @@ __all__ = [
     "pef_plot",
     "mn_plot",
     "mid_plot",
+    "umaa_plot",
     "pickett_plot",
     "hingle_plot",
     "buckles_plot",

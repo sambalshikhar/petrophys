@@ -23,6 +23,7 @@ import numpy as np
 from petrophys.exceptions import DataQualityWarning
 from petrophys.model.class_tables import CLASS_TABLES
 from petrophys._internal.validation import warn_range
+from petrophys._internal.stack import external_stacklevel
 
 
 def _classify(table: str, values, members: Dict[str, Enum]):
@@ -56,7 +57,7 @@ def _as_fraction(values, percent: bool, quantity: str, fraction_limit: float):
             Advice(f"{quantity} values above {fraction_limit:g} were classified as fractions; "
             "pass percent=True if they are percent", ('percent',)),
             DataQualityWarning,
-            stacklevel=3,
+            stacklevel=external_stacklevel(),
         )
     return x
 

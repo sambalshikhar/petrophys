@@ -34,6 +34,7 @@ from petrophys.interpretation.saturation.height.capillary import (
 )
 from petrophys.model.units import normalize_depth_unit
 from petrophys._internal.analysis_helpers import as_well, get_curve_data_depthwise
+from petrophys._internal.stack import external_stacklevel
 
 if TYPE_CHECKING:
     from petrophys.model.well import Well
@@ -405,7 +406,7 @@ def _height_above_fwl(well: "Well", fwl_depth: float, tvd_curve: Optional[str],
             "taken as true vertical depth, which holds for a vertical well only. "
             "Pass tvd_curve, on the datum of fwl_depth, for a deviated well.",
             UserWarning,
-            stacklevel=3,
+            stacklevel=external_stacklevel(),
         )
         depth = np.asarray(well.depth if getattr(well, "depth", None) is not None else well._depth, dtype=float)
         unit = well.depth_unit

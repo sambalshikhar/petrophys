@@ -31,6 +31,7 @@ from petrophys.preprocessing.standardization.unit_converter import (
     conversion_factor,
 )
 from petrophys.model.units import PERCENT_SATURATION_UNITS, UnitConverter, temperature_unit
+from petrophys._internal.stack import external_stacklevel
 
 if TYPE_CHECKING:
     from petrophys.model.curve import Curve
@@ -373,7 +374,7 @@ def _check_sonic_scale(curve: "Curve", data: np.ndarray, source_unit: Optional[s
         f"look like us/m labelled {source_unit!r}. They are not converted: relabel the curve us/m "
         f"(or divide it by {US_PER_M_IN_US_PER_FT}) if so.",
         DataQualityWarning,
-        stacklevel=4,
+        stacklevel=external_stacklevel(),
     )
 
 
@@ -452,7 +453,7 @@ def _screen_standard_curve_values(
         curve.metadata.custom["range_screening"] = report
         if mostly_invalid:
             warnings.warn(
-                _range_screening_message(curve.mnemonic, report), DataQualityWarning, stacklevel=4
+                _range_screening_message(curve.mnemonic, report), DataQualityWarning, stacklevel=external_stacklevel()
             )
         data[finite if whole_curve else invalid] = np.nan
         curve._data = data
@@ -500,7 +501,7 @@ def _screen_resistivity_ceiling(curve: "Curve") -> None:
     warnings.warn(
         _ceiling_screening_message(curve.mnemonic, curve.metadata.custom["ceiling_screening"]),
         DataQualityWarning,
-        stacklevel=4,
+        stacklevel=external_stacklevel(),
     )
 
 
@@ -609,7 +610,7 @@ def _convert_to_standard_unit(
                 f"are fractions; they are used as {standard_unit} without dividing by 100. "
                 "Check the unit label.",
                 DataQualityWarning,
-                stacklevel=3,
+                stacklevel=external_stacklevel(),
             )
             new_curve.unit = standard_unit
         elif factor != 1.0:
@@ -652,7 +653,7 @@ def _convert_to_standard_unit(
                 f"{mnemonic}: unit {source_unit!r} cannot be converted to {standard_unit!r}; "
                 f"the values are used as {kind} unconverted. Check the unit label."
             )
-        warnings.warn(message, DataQualityWarning, stacklevel=3)
+        warnings.warn(message, DataQualityWarning, stacklevel=external_stacklevel())
         return resistivity is not None or kind not in RESISTIVITY_CURVES
     return True
 
@@ -692,7 +693,7 @@ def _note_neutron_matrix_reference(curve: "Curve", source_mnemonic: str, standar
         f"interpretation reads on the limestone scale: it was converted along the chartbook's "
         f"{reference} line (Schlumberger Por-11), {offset:+.2f} v/v at the median reading.",
         DataQualityWarning,
-        stacklevel=3,
+        stacklevel=external_stacklevel(),
     )
 
 
@@ -853,7 +854,7 @@ class CurveStandardizer:
                     warnings.warn(
                         f"{mnemonic}: {exc}; the curve is left unconverted.",
                         UserWarning,
-                        stacklevel=2,
+                        stacklevel=external_stacklevel(),
                     )
             elif self.convert_units:
                 standard_unit = get_standard_unit(standard_name)
@@ -923,7 +924,7 @@ class CurveStandardizer:
                     f"{kept_name} and {slot_source[standard_name]} both map to {standard_name}; "
                     f"{slot_source[standard_name]} is used as {standard_name} and {kept_name} keeps its own name.",
                     DataQualityWarning,
-                    stacklevel=2,
+                    stacklevel=external_stacklevel(),
                 )
             else:
                 target_name = (

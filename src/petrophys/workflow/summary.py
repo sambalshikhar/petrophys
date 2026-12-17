@@ -16,6 +16,7 @@ import numpy as np
 from petrophys._internal.analysis_helpers import cell_thickness
 from petrophys._internal.serialization import curve_statistics, depth_mask, json_object
 from petrophys._internal.advice import Advice
+from petrophys._internal.stack import external_stacklevel
 
 if TYPE_CHECKING:
     from petrophys.model.well import Well
@@ -76,7 +77,7 @@ def depth_window(
         warnings.warn(
             f"No sample of {well.name} lies in the window {window} {unit}: the well is logged "
             f"from {well.top:g} to {well.bottom:g} {unit}, so the window's statistics are empty.",
-            UserWarning, stacklevel=4,
+            UserWarning, stacklevel=external_stacklevel(),
         )
     return mask, top, bottom
 

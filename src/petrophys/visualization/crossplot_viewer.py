@@ -7,6 +7,7 @@ from petrophys.visualization.style import _styled_plot, display_unit, save_figur
 
 from typing import TYPE_CHECKING, Any, Optional, Tuple, Union
 import warnings
+from petrophys._internal.stack import external_stacklevel
 
 if TYPE_CHECKING:
     from petrophys.model.well import Well
@@ -279,7 +280,7 @@ def _plain_crossplot(
             warnings.warn(
                 f"Colour curve '{color_curve}' not found; plotting without colour.",
                 UserWarning,
-                stacklevel=2,
+                stacklevel=external_stacklevel(),
             )
 
     # Apply depth range filter
@@ -320,6 +321,7 @@ _CHART_PAIRS = [
     ("pef", {"PEF", "PE"}, {"RHOB"}),
     ("mn", {"N"}, {"M"}),
     ("mid", {"DTMAA", "DT_MAA"}, {"RHOMAA", "RHO_MAA"}),
+    ("umaa", {"UMAA", "U_MAA"}, {"RHOMAA", "RHO_MAA"}),
     ("pickett", _POROSITY, _RESISTIVITY),
     ("buckles", _POROSITY, {"SW", "SWT", "SWE", "SW_ARCHIE"}),
     ("flow_units", {"PHI_Z", "PHIZ"}, {"RQI"}),
@@ -327,7 +329,7 @@ _CHART_PAIRS = [
     ("poro_perm", {"PHIC", "CPOR", "CORE_POROSITY", "POROSITY"},
      {"KH_CORE", "K_CORE", "PERM_CORE", "CPERM", "KAIR", "CORE_PERMEABILITY", "PERMEABILITY"}),
 ]
-_CHARTS = {"plain", "nd", "pef", "mn", "mid", "pickett", "hingle", "buckles", "flow_units", "poro_perm", "th_u"}
+_CHARTS = {"plain", "nd", "pef", "mn", "mid", "umaa", "pickett", "hingle", "buckles", "flow_units", "poro_perm", "th_u"}
 _AUTO = object()
 
 
@@ -404,7 +406,7 @@ def crossplot(
     top, bottom : float, optional
         Depth window, in the well's depth unit.
     chart : str, optional
-        Force a chart: ``"plain"``, ``"nd"``, ``"pef"``, ``"mn"``, ``"mid"``,
+        Force a chart: ``"plain"``, ``"nd"``, ``"pef"``, ``"mn"``, ``"mid"``, ``"umaa"``,
         ``"pickett"``, ``"hingle"``, ``"buckles"``, ``"flow_units"``,
         ``"poro_perm"`` or ``"th_u"``.
     title, figsize : optional
@@ -467,6 +469,8 @@ def crossplot(
         return draw(data, **window, **colour, **common, **options)
     if kind == "mid":
         return charts.mid_plot(data, **window, **colour, **common, **options)
+    if kind == "umaa":
+        return charts.umaa_plot(data, **window, **colour, **common, **options)
     if kind in {"pickett", "hingle"}:
         draw = charts.pickett_plot if kind == "pickett" else charts.hingle_plot
         return draw(data, str(x), str(y), **window, **colour, **common, **options)

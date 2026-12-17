@@ -33,6 +33,7 @@ import warnings
 import numpy as np
 
 from petrophys._internal.analysis_helpers import get_curve_data_depthwise
+from petrophys._internal.stack import external_stacklevel
 
 
 # matrix -> lithology family used by Sw routing / net-pay cutoffs
@@ -161,7 +162,7 @@ def _finalize(clastic_n, carb_n, dol_n, method, n, warn) -> LithologyResolution:
         warnings.warn(
             f"lithology/matrix='auto': resolved '{lithology}'/'{matrix}' via {method} "
             f"({conf:.0%} of {decided} classified samples).",
-            stacklevel=3,
+            stacklevel=external_stacklevel(),
         )
     return LithologyResolution(lithology, matrix, method, int(n), float(conf), votes)
 
@@ -171,7 +172,7 @@ def _default(warn) -> LithologyResolution:
         warnings.warn(
             "lithology/matrix='auto' but no vendor lithology log or solver minerals "
             "available; assuming sandstone/clastic.",
-            stacklevel=3,
+            stacklevel=external_stacklevel(),
         )
     return LithologyResolution("clastic", "sandstone", "default", 0, 0.0, {})
 
@@ -439,7 +440,7 @@ def resolve_from_core_matrix(
                     warnings.warn(
                         f"lithology/matrix='auto': resolved '{lithology}'/'{matrix}' via "
                         f"core_grain_density (median {median:.2f} g/cm3 of {gden.size} samples).",
-                        stacklevel=2,
+                        stacklevel=external_stacklevel(),
                     )
                 return LithologyResolution(
                     lithology, matrix, "core_grain_density", int(gden.size), float(conf), votes,
@@ -482,7 +483,7 @@ def resolve_from_core_matrix(
                     f"lithology/matrix='auto': the core-porosity matrix density votes are split "
                     f"({res.votes}; best {res.confidence:.0%} < {_MIN_CORE_MATRIX_CONFIDENCE:.0%}), "
                     "so they do not decide the lithology.",
-                    stacklevel=2,
+                    stacklevel=external_stacklevel(),
                 )
             return None
     return _finalize(*votes, "core_matrix_density", rho_ma.size, warn)

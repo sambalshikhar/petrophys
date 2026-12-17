@@ -25,6 +25,7 @@ from petrophys.evaluation.summaries.zone_summary import (
 from petrophys.model.intervals import Formation, IntervalKind
 from petrophys._internal.statistics import finite_min_max
 from petrophys._internal.analysis_helpers import cell_thickness
+from petrophys._internal.stack import external_stacklevel
 
 
 @dataclass
@@ -299,7 +300,7 @@ def analyze_formations(
             f"({fm_top:.0f}-{fm_bot:.0f}) overlap the well depth range "
             f"({well_top:.0f}-{well_bottom:.0f} {depth_unit}). Check that the tops "
             "use the same depth reference and unit (ft vs m) as the log.",
-            stacklevel=2,
+            stacklevel=external_stacklevel(),
         )
 
     summaries = []

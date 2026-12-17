@@ -19,6 +19,7 @@ from petrophys.evaluation.diagnostics import (
 from petrophys.preprocessing.quality.wellbore import WellboreQC
 from petrophys._internal.analysis_helpers import ComprehensiveAnalysisResult
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Tuple
+from petrophys._internal.stack import external_stacklevel
 
 if TYPE_CHECKING:
     from petrophys.model.well import Well
@@ -95,7 +96,7 @@ def run_comprehensive_analysis(
     if kept:
         warnings.warn(
             f"Curves already on the well were kept, not overwritten: {', '.join(kept)}",
-            UserWarning, stacklevel=2,
+            UserWarning, stacklevel=external_stacklevel(),
         )
 
     result = ComprehensiveAnalysisResult(

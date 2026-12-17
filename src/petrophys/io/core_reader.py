@@ -21,6 +21,7 @@ import pandas as pd
 from petrophys.exceptions import DataQualityWarning
 
 from petrophys.io.survey_reader import _depth_unit_from, _name_and_unit
+from petrophys._internal.stack import external_stacklevel
 
 _ROLES = {
     "depth": ("depth", "md", "coredepth", "sampledepth", "plugdepth", "depthm", "depthft", "dept",
@@ -219,7 +220,7 @@ def read_core(
         metadata["kv"] = pick(kv)
     metadata["import_report"] = report
     for message in report["warnings"]:
-        warnings.warn(f"Core table: {message}", DataQualityWarning, stacklevel=2)
+        warnings.warn(f"Core table: {message}", DataQualityWarning, stacklevel=external_stacklevel())
     lithology = table[found["lithology"]].to_numpy()[keep][order] if "lithology" in found else None
     return CoreData(
         depth=depth[keep][order], porosity=pick(converted["porosity"]), permeability=pick(perm),

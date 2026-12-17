@@ -152,6 +152,9 @@ Release notes for Petrophys: what each version of the library does.
   curve as `PHIE_CC_INPUT`, fits it to the core porosity and writes the corrected curve as
   `PHIE_CC`; its input `PERM_CC` is used as it stands. A context lists `PHIE_CC_INPUT` with
   the input logs, not the derived ones.
+- A warning names the line of the caller's code that led to it (the notebook cell's
+  `pp.interpret(well)`), not a line inside Petrophys, so a filter on the caller's module
+  applies and the message shows where to look.
 
 ### Sample statistics
 
@@ -196,6 +199,11 @@ Release notes for Petrophys: what each version of the library does.
   `AT60` beside `AT90`) are drawn in the resistivity track on its logarithmic scale; an
   interpretation's plot draws them when `curves=` names them. A curve of a family asked
   for without the family's first curve takes that curve's place and style.
+- `pp.umaa_plot` (and `pp.crossplot(well, "UMAA", "RHOMAA")`, either order) draws the
+  RHOmaa-Umaa plot (Clavier and Rust, 1976): apparent matrix density against apparent
+  matrix volumetric photoelectric factor at the neutron-density apparent total porosity,
+  with the quartz-calcite-dolomite triangle, at the coordinates the carbonate check of the
+  lithology analysis reads.
 
 ### Benchmark context packages
 
@@ -236,6 +244,10 @@ Release notes for Petrophys: what each version of the library does.
   `CARBONATE_INDICATOR` calcite and dolomite together at least one half. The check is
   `CARBONATE_UNDETERMINED` where RHOB, NPHI or PEF is missing, where the shale volume is
   0.40 or more, and where the point falls off the triangle (barite mud, heavy minerals).
+- Outside the context profiles, `LithologyAnalysis` groups the lithology codes as a
+  regular context export does (`CURRENT_GROUND_TRUTH_GROUPS`: code 10, Porous Limestone,
+  with limestone); the context profiles keep the grouping of their packages
+  (`GROUND_TRUTH_GROUPS`). `ground_truth_groups=` sets a grouping.
 
 ### Sample data
 
@@ -253,6 +265,9 @@ Release notes for Petrophys: what each version of the library does.
   cited from the operator's computed log; the 25/5-1 crossover as a light
   oil; the 35/11-10 Fensfjord gas cap; tutorial 13's gap example on the 30/6-5 neutron gap; the FMI
   coverage as a display setting; and the warnings named by their content.
+- Tutorial 05 checks the mineral solve of 15/9-14 with `pp.umaa_plot` and the carbonate
+  check of the lithology analysis against the vendor lithology log, and traces the
+  dolomite both read to the neutron reading above the limestone density porosity.
 
 - Workflow graphs: flowcharts of the dynamic workflow, one per stage (reading and
   QC, temperature, clay volume, mud filtrate, porosity, lithology, core
