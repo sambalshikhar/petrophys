@@ -160,7 +160,7 @@ class SelectedCurveCountTests(unittest.TestCase):
 
 
 class LithologyAnalysisSourceTests(unittest.TestCase):
-    """Without an input lithology curve the distribution reads the computed LITHO; without PEF the carbonate check is undetermined."""
+    """Without an input lithology curve the distribution reads the computed LITHO; the carbonate check reads the RHOmaa-Umaa matrix and is undetermined without RHOB, NPHI and PEF."""
 
     def test_computed_litho_and_missing_pef(self):
         import numpy as np
@@ -183,8 +183,41 @@ class LithologyAnalysisSourceTests(unittest.TestCase):
 
         well.add_curve("PEF", np.array([5.0, 5.0, 5.0, 3.0, 3.0, 1.5]), "b/e")
         carbonate = LithologyAnalysis().analyze(well, add_curves=False).sections["carbonate_analysis"].intervals
-        self.assertEqual(carbonate["CARBONATE_LOG_MISMATCH"], ["1000.0-1002.0 ft"])
-        self.assertEqual(carbonate["NON_CARBONATE"], ["1002.5-1002.5 ft"])
+        self.assertEqual(carbonate["CARBONATE_UNDETERMINED"], ["1000.0-1002.5 ft"])
+
+    def test_carbonate_check_reads_the_matrix(self):
+        """Water-filled calcite, dolomite and quartz at 10-20% porosity are read by their matrix, not their bulk density."""
+        import numpy as np
+
+        from petrophys.evaluation.diagnostics.lithology_analysis import LithologyAnalysis
+
+        def rock(rho_ma, u_ma, phi, nphi):
+            rhob = (1 - phi) * rho_ma + phi * 1.0
+            pef = ((1 - phi) * u_ma + phi * 0.398) / ((rhob + 0.1883) / 1.0704)
+            return rhob, nphi, pef
+
+        calcite, dolomite, quartz = rock(2.71, 13.8, 0.20, 0.20), rock(2.87, 9.0, 0.10, 0.13), rock(2.65, 4.8, 0.20, 0.16)
+        barite = (calcite[0], calcite[1], 8.0)
+        samples = [  # LITHO code, logs, VSH
+            (2, calcite, 0.05), (3, dolomite, 0.05), (2, quartz, 0.05), (1, calcite, 0.05),
+            (1, quartz, 0.05), (2, calcite, 0.50), (2, barite, 0.05),
+        ]
+        well = pp.Well(name="matrix")
+        well.depth = 1000.0 + 0.5 * np.arange(len(samples))
+        well.add_curve("LITHO", np.array([s[0] for s in samples], dtype=float), "")
+        for i, name in enumerate(("RHOB", "NPHI", "PEF")):
+            well.add_curve(name, np.array([s[1][i] for s in samples]), "")
+        well.add_curve("VSH", np.array([s[2] for s in samples]), "v/v")
+        self.assertLess(calcite[0], 2.6)  # the bulk density of a porous limestone is below any matrix limit
+
+        result = LithologyAnalysis(class_tables="canonical").analyze(well, add_curves=True)
+        labels = list(result.sections["carbonate_analysis"].raw_labels)
+        self.assertEqual(labels, [
+            "LIMESTONE_CONFIRMED", "DOLOMITE_CONFIRMED", "CARBONATE_LOG_MISMATCH",
+            "NON_CARBONATE_CARBONATE_SIGNATURE", "NON_CARBONATE",
+            "CARBONATE_UNDETERMINED", "CARBONATE_UNDETERMINED",
+        ])
+        np.testing.assert_array_equal(well["CARBONATE_INDICATOR"].data, [1, 1, 0, 1, 0, np.nan, np.nan])
 
 
 if __name__ == "__main__":

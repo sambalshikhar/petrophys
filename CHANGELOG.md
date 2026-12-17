@@ -225,8 +225,16 @@ Release notes for Petrophys: what each version of the library does.
 - Outside the benchmark profiles, the lithology analysis classes a sample without an input
   lithology code by its computed `LITHO` group (`LIMESTONE`, `DOLOMITE`, ..., without the
   `GT_` prefix of an input code) in the lithology distribution and in the overall
-  interpretation, and its carbonate check is `CARBONATE_UNDETERMINED` where PEF or RHOB is
-  missing, whatever the class tables.
+  interpretation, whatever the class tables.
+- Outside the benchmark profiles, the carbonate check of the lithology analysis reads the
+  matrix, not the bulk density: the apparent matrix density and apparent matrix volumetric
+  photoelectric factor at the neutron-density apparent total porosity are resolved into
+  quartz, calcite and dolomite fractions on the RHOmaa-Umaa crossplot (Clavier and Rust,
+  1976), the triangle of the lithology module's cross-check. `LIMESTONE_INDICATOR` and
+  `DOLOMITE_INDICATOR` mark a calcite or dolomite fraction of at least one half and
+  `CARBONATE_INDICATOR` calcite and dolomite together at least one half. The check is
+  `CARBONATE_UNDETERMINED` where RHOB, NPHI or PEF is missing, where the shale volume is
+  0.40 or more, and where the point falls off the triangle (barite mud, heavy minerals).
 
 ### Sample data
 
