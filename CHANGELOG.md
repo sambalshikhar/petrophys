@@ -226,8 +226,9 @@ Release notes for Petrophys: what each version of the library does.
   lithology code by its computed `LITHO` group (`LIMESTONE`, `DOLOMITE`, ..., without the
   `GT_` prefix of an input code) in the lithology distribution and in the overall
   interpretation, whatever the class tables.
-- Outside the benchmark profiles, the carbonate check of the lithology analysis reads the
-  matrix, not the bulk density: the apparent matrix density and apparent matrix volumetric
+- Outside the context profiles, the carbonate check of the lithology analysis reads the
+  matrix, not the bulk density (the `costa` profile keeps the PEF and RHOB limits its
+  package was computed with): the apparent matrix density and apparent matrix volumetric
   photoelectric factor at the neutron-density apparent total porosity are resolved into
   quartz, calcite and dolomite fractions on the RHOmaa-Umaa crossplot (Clavier and Rust,
   1976), the triangle of the lithology module's cross-check. `LIMESTONE_INDICATOR` and

@@ -100,7 +100,19 @@ class CostaProfileTests(unittest.TestCase):
             # Six category files per lithology group (four in HW-3, one in HW-10) and the curve-name mapping.
             self.assertEqual(len(profile), 6 * (4 + 1) + 1)
             self.assertEqual(sorted(profile), sorted(regular))
-            self.assertEqual([name for name in profile if profile[name] != regular[name]], [])
+            # The profile keeps the carbonate check its package was computed with: the lithology
+            # files differ from a regular export in that section and in the indicator notes alone.
+            differ = [name for name in profile if profile[name] != regular[name]]
+            self.assertTrue(differ and all(name.startswith("lithology/") for name in differ), differ)
+            for name in differ:
+                kept, regular_doc = json.loads(profile[name]), json.loads(regular[name])
+                for document in (kept, regular_doc):
+                    document["analysis_results"]["analysis_summary"]["COMPREHENSIVE_LITHOLOGY_ANALYSIS"].pop(
+                        "carbonate_analysis")
+                    notes = document["analysis_results"]["data_completeness"]["derived_log_computation_notes"]
+                    notes[:] = [note for note in notes if "_INDICATOR" not in note or "CLAY" in note]
+                self.assertEqual(kept, regular_doc, name)
+                self.assertIn("PEF > 2.8 and RHOB > 2.6", profile[name].decode("utf-8"))
 
             groups = sorted(name.rsplit("/", 1)[1] for name in profile if name.startswith("lithology/HW-3/"))
             self.assertEqual(groups, [f"KHARAIB-2 FM. TOP_{group}_lithology.json" for group in (
@@ -184,6 +196,15 @@ class LithologyAnalysisSourceTests(unittest.TestCase):
         well.add_curve("PEF", np.array([5.0, 5.0, 5.0, 3.0, 3.0, 1.5]), "b/e")
         carbonate = LithologyAnalysis().analyze(well, add_curves=False).sections["carbonate_analysis"].intervals
         self.assertEqual(carbonate["CARBONATE_UNDETERMINED"], ["1000.0-1002.5 ft"])
+
+        # The COSTA package keeps the PEF and bulk RHOB limits it was computed with.
+        from petrophys._internal.benchmark import regular_package
+
+        with regular_package():
+            section = LithologyAnalysis().analyze(well, add_curves=False).sections["carbonate_analysis"]
+        self.assertEqual(section.intervals["CARBONATE_LOG_MISMATCH"], ["1000.0-1002.0 ft"])
+        self.assertEqual(section.intervals["NON_CARBONATE"], ["1002.5-1002.5 ft"])
+        self.assertTrue(section.calculation_thresholds.endswith("CARBONATE_UNDETERMINED where PEF or RHOB is missing."))
 
     def test_carbonate_check_reads_the_matrix(self):
         """Water-filled calcite, dolomite and quartz at 10-20% porosity are read by their matrix, not their bulk density."""

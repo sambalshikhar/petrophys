@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from petrophys._internal.benchmark import reproducing_benchmark
+from petrophys._internal.benchmark import reproducing_benchmark, reproducing_context_package
 from petrophys._internal.analysis_helpers import (
     CategoryAnalysisResult,
     DerivedCurve,
@@ -166,7 +166,7 @@ COMPUTED_LITHO_GROUPS = {
 
 
 
-# Outside the benchmark profiles the carbonate check reads the matrix from the
+# Outside the context profiles the carbonate check reads the matrix from the
 # RHOmaa-Umaa crossplot of the lithology module's cross-check: its quartz,
 # calcite and dolomite points, its clay-volume cut and its triangle tolerance.
 _QCD_POINTS = LithologyModule._QCD_ENDPOINTS
@@ -306,7 +306,9 @@ class LithologyAnalysis:
         limestone_indicator = np.full(n_samples, np.nan, dtype=float)
         dolomite_indicator = np.full(n_samples, np.nan, dtype=float)
         carbonate_indicator = np.full(n_samples, np.nan, dtype=float)
-        if not reproducing_benchmark():
+        # The context profiles keep the PEF and bulk RHOB limits their packages were computed with.
+        matrix_check = not reproducing_context_package()
+        if matrix_check:
             if pef is not None and rhob is not None and nphi is not None:
                 fractions = _qcd_matrix_fractions(rhob, nphi, pef)
                 clean = np.ones(n_samples, dtype=bool) if vsh is None else ~(vsh >= _CLAY_CUT)
@@ -342,11 +344,14 @@ class LithologyAnalysis:
         carbonate_labels[gt_carbonate & valid_carbonate & (limestone_indicator > 0.5)] = "LIMESTONE_CONFIRMED"
         carbonate_labels[gt_carbonate & valid_carbonate & (dolomite_indicator > 0.5)] = "DOLOMITE_CONFIRMED"
         mismatch = gt_carbonate & valid_carbonate & (carbonate_indicator <= 0.5)
+        if not reproducing_benchmark():
+            # PEF = 2.8 meets the dolomite indicator (>= 2.8) but not the carbonate one (> 2.8).
+            mismatch &= ~(dolomite_indicator > 0.5)
         carbonate_labels[mismatch] = "CARBONATE_LOG_MISMATCH"
         carbonate_labels[(~gt_carbonate) & valid_carbonate & (carbonate_indicator > 0.5)] = "NON_CARBONATE_CARBONATE_SIGNATURE"
         if not reproducing_benchmark():
-            # Without the logs, in shale, or off the quartz-calcite-dolomite
-            # triangle the matrix cannot be read.
+            # Without the logs (and, for the matrix check, in shale or off the
+            # quartz-calcite-dolomite triangle) the indicators cannot be read.
             carbonate_labels[~valid_carbonate] = "CARBONATE_UNDETERMINED"
 
         gr_clay = np.full(n_samples, np.nan, dtype=float)
@@ -534,7 +539,7 @@ class LithologyAnalysis:
                     description="Carbonate confirmation and mismatch analysis.",
                     methodology=(
                         "Cross-checks PEF and RHOB carbonate indicators against lithology groups."
-                        if reproducing_benchmark() else
+                        if not matrix_check else
                         "Cross-checks the matrix that RHOB, NPHI and PEF read against lithology groups: "
                         "apparent matrix density RHOmaa and apparent matrix volumetric photoelectric "
                         "factor Umaa at the neutron-density apparent total porosity (limestone "
@@ -546,7 +551,9 @@ class LithologyAnalysis:
                         "LIMESTONE_INDICATOR: PEF > 4.5 and RHOB > 2.7; "
                         "DOLOMITE_INDICATOR: PEF 2.8-3.2 and RHOB 2.8-2.9; "
                         "CARBONATE_INDICATOR: PEF > 2.8 and RHOB > 2.6."
-                        if reproducing_benchmark() else
+                        + ("" if reproducing_benchmark() else
+                           " CARBONATE_UNDETERMINED where PEF or RHOB is missing.")
+                        if not matrix_check else
                         "LIMESTONE_INDICATOR: calcite fraction >= 0.5; DOLOMITE_INDICATOR: dolomite "
                         "fraction >= 0.5; CARBONATE_INDICATOR: calcite plus dolomite >= 0.5. "
                         f"CARBONATE_UNDETERMINED where RHOB, NPHI or PEF is missing, shale volume "
