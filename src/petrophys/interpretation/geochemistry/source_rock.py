@@ -153,7 +153,8 @@ def delta_log_r(
     porosity = _values(porosity_log)
     with np.errstate(invalid="ignore", divide="ignore"):
         decades = np.where(resistivity > 0, np.log10(resistivity / float(rt_baseline)), np.nan)
-    return decades + scale * (porosity - float(porosity_baseline))
+    separation: np.ndarray = decades + scale * (porosity - float(porosity_baseline))
+    return separation
 
 
 def _background(toc_background: float) -> float:

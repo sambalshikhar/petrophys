@@ -86,7 +86,8 @@ def moveable_oil_saturation(
         Moveable oil saturation
     """
     mos = sxo - sw
-    return np.maximum(mos, 0)
+    moveable: Union[float, np.ndarray] = np.maximum(mos, 0)
+    return moveable
 
 
 def residual_oil_saturation(
@@ -107,4 +108,5 @@ def residual_oil_saturation(
     float or np.ndarray
         Residual oil saturation
     """
-    return np.maximum(1 - sxo, 0)
+    residual: Union[float, np.ndarray] = np.maximum(1 - sxo, 0)
+    return residual
