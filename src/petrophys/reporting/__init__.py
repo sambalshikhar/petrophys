@@ -12,6 +12,7 @@ from petrophys.reporting.context_profiles import (
     interpret_with_context_profile,
     interpretation_group_records,
     list_context_profiles,
+    profile_calculations,
 )
 
 from petrophys.reporting.reference_export import (
@@ -40,6 +41,7 @@ __all__ = [
     "interpretation_group_records",
     "context_group_record",
     "context_group_statistics",
+    "profile_calculations",
     "ExampleFormatExportResult",
     "export_example_format_directory",
     "export_example_format_las",
