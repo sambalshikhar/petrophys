@@ -4,6 +4,7 @@ import warnings
 
 import numpy as np
 
+from petrophys._internal.advice import Advice
 from petrophys._internal.analysis_helpers import curve_source_mnemonic
 from petrophys._internal.validation import numeric_array
 from petrophys.exceptions import DataQualityWarning
@@ -123,7 +124,7 @@ def formation_rw(well, phie, rt, depth_range):
     values = rw_curve[used] if rw_curve is not None else np.array([])
     values = values[np.isfinite(values) & (values > 0)]
     if not values.size:
-        raise ValueError("rw is needed: the well has no RW curve over the plotted samples; pass rw=")
+        raise ValueError(Advice("rw is needed: the well has no RW curve over the plotted samples; pass rw=", ("rw",)))
     return float(np.median(values))
 
 

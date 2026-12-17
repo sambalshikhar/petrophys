@@ -591,10 +591,11 @@ def eaton_from_well(
     with np.errstate(invalid="ignore"):
         typical = float(np.nanmedian(rhob)) if np.isfinite(rhob).any() else float("nan")
     if np.isfinite(typical) and not 1.0 <= typical <= 3.5:
-        raise ValueError(
+        raise ValueError(Advice(
             f"{density_name} has a median of {typical:g} under the unit {str(well.get(density_name).unit or '')!r}: "
-            "not a bulk density in g/cm3. Correct the unit label or pass density_curve="
-        )
+            "not a bulk density in g/cm3. Correct the unit label or pass density_curve=",
+            ("density_curve",),
+        ))
     has_tvd = np.isfinite(tvd)
     s = np.full(tvd.shape, np.nan)
     s[has_tvd] = overburden_pressure(

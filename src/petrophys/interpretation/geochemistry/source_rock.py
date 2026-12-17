@@ -568,7 +568,8 @@ def source_rock_from_well(
 
     interval = None
     if (rt_baseline is None) != (porosity_baseline is None):
-        raise ValueError("Give rt_baseline and porosity_baseline together, or baseline=(top, bottom)")
+        raise ValueError(Advice("Give rt_baseline and porosity_baseline together, or baseline=(top, bottom)",
+                                ("rt_baseline", "porosity_baseline", "baseline")))
     if rt_baseline is not None and porosity_baseline is not None:
         rt_base, porosity_base = float(rt_baseline), float(porosity_baseline)
         notes.append(f"Baseline as given: {rt_curve} {rt_base:.3g} ohm.m, {porosity_curve} {porosity_base:.4g}")
