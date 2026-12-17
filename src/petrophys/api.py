@@ -20,6 +20,7 @@ import difflib
 from copy import deepcopy
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, List, Mapping, Optional, Sequence, Tuple, Union, cast
+from petrophys._internal.stack import external_stacklevel
 
 if TYPE_CHECKING:
     from petrophys.model.well import Well
@@ -412,7 +413,7 @@ def _read_many(files: list, **options: Any) -> Any:
         warnings.warn(
             f"{len(wells.failed)} of {len(files)} well files were not read: "
             + "; ".join(f"{name} ({reason})" for name, reason in wells.failed.items()),
-            UserWarning, stacklevel=3,
+            UserWarning, stacklevel=external_stacklevel(),
         )
     for table in ("formations", "lithology"):
         if unmatched[table]:
@@ -422,7 +423,7 @@ def _read_many(files: list, **options: Any) -> Any:
                 f"are read without {table}: " + ", ".join(name for name, _ in unmatched[table])
                 + ". Wells in the table: " + ", ".join(map(str, available[:30]))
                 + (", ..." if len(available) > 30 else "") + ".",
-                UserWarning, stacklevel=3,
+                UserWarning, stacklevel=external_stacklevel(),
             )
     unused = unmatched["curve_aliases"]
     if unused and len(unused) == len(wells):
@@ -432,7 +433,7 @@ def _read_many(files: list, **options: Any) -> Any:
         if nowhere:
             warnings.warn(
                 unused_curve_aliases_message(nowhere, f"the {len(wells)} wells read"),
-                UserWarning, stacklevel=3,
+                UserWarning, stacklevel=external_stacklevel(),
             )
     return wells
 
@@ -1016,7 +1017,7 @@ def _warn_not_interpreted(result: Any, input_curves: Sequence[str]) -> None:
             "(the name in your file: the standard name)."
         )
     parts.append("result.errors, result.warnings and result.specific_steps_skipped hold the details.")
-    warnings.warn(" ".join(parts), UserWarning, stacklevel=3)
+    warnings.warn(" ".join(parts), UserWarning, stacklevel=external_stacklevel())
 
 
 def _interpret_many(items: list, config: Any, *, output: Optional[PathLike] = None, **options: Any) -> Any:
@@ -1064,7 +1065,7 @@ def _interpret_many(items: list, config: Any, *, output: Optional[PathLike] = No
         warnings.warn(
             f"{len(failed)} of {len(items)} wells were not interpreted: "
             + "; ".join(f"{name} ({reason})" for name, reason in failed.items()),
-            UserWarning, stacklevel=3,
+            UserWarning, stacklevel=external_stacklevel(),
         )
     multi = MultiWellResult(results, failed)
     if output is not None:

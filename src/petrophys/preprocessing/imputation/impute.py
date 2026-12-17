@@ -27,6 +27,7 @@ from petrophys.preprocessing.standardization.curve_standardizer import (
 )
 from petrophys.preprocessing.standardization.unit_converter import conversion_factor
 from petrophys.preprocessing.standardization.user_aliases import user_standard_name
+from petrophys._internal.stack import external_stacklevel
 
 if TYPE_CHECKING:
     from petrophys.model.well import Well
@@ -271,7 +272,7 @@ def impute(
             f"({', '.join(str(other.name) for other in same)}). The well's own samples are learned "
             f"from already, and the error given with {target_mnemonic or str(curve).strip().upper()}"
             "_PREDICTED is honest only if no training well repeats the samples it holds back.",
-            stacklevel=2,
+            stacklevel=external_stacklevel(),
         )
     if target_mnemonic is None and not any(_find_curve(other, target) is not None for other in others):
         raise ValueError(
@@ -369,7 +370,7 @@ def impute(
                     f"{well.name}: {int(outside.sum())} of {int(has_input.sum())} imputed {curve} "
                     "samples have input logs outside the range of the training data, where the "
                     "model cannot extrapolate",
-                    stacklevel=2,
+                    stacklevel=external_stacklevel(),
                 )
 
     base = target_mnemonic or str(curve).strip().upper()
@@ -380,7 +381,7 @@ def impute(
     _store_check(well, base, predicted / factor, unit, check, curve)
     if not np.any(missing):
         warnings.warn(f"{well.name}: {curve} has no missing samples; {base}_IMPUTED is the "
-                      f"measured curve, and {base}_PREDICTED checks the model against it", stacklevel=2)
+                      f"measured curve, and {base}_PREDICTED checks the model against it", stacklevel=external_stacklevel())
     _store_result(well, base, values, unit, output)
     return returned if returned is not None else well
 

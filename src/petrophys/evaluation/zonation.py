@@ -29,6 +29,7 @@ import warnings
 import numpy as np
 
 from petrophys._internal.analysis_helpers import as_well as _as_well
+from petrophys._internal.stack import external_stacklevel
 
 
 @dataclass
@@ -204,7 +205,7 @@ def change_point_zonation(
         warnings.warn(
             f"min_thickness={min_thickness:g} is under two samples ({2 * step:g} at this "
             f"{step:g} step); zones are at least two samples thick.",
-            UserWarning, stacklevel=2,
+            UserWarning, stacklevel=external_stacklevel(),
         )
     standardised = raw[use] / np.array([_noise_scale(raw[use][:, i], min_size) for i in range(raw.shape[1])])
     if penalty is None:

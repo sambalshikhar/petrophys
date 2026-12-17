@@ -18,6 +18,7 @@ from petrophys.interpretation.temperature.temp_gradient import (
     gradient_from_bht,
     gradient_c_per_km_to_fahrenheit_per_100ft,
 )
+from petrophys._internal.stack import external_stacklevel
 
 
 def store_temperature_parameters(well: "Well", result: Any, *, with_metadata: bool = True) -> None:
@@ -150,7 +151,7 @@ def _formation_temperature_f(well: "Well", names: Sequence[str]) -> Union[float,
             f"{DefaultParameters.GEOTHERMAL_GRADIENT_C_PER_KM:g} degC/km. Give a temperature, a "
             "TEMP curve or a header BHT.",
             DataQualityWarning,
-            stacklevel=3,
+            stacklevel=external_stacklevel(),
         )
     return result.temperature
 
@@ -603,7 +604,7 @@ def temperature_profile(
                 f"BHT {bht:g} is given at total depth {td:g}, at or above the surface, so it sets no "
                 f"temperature gradient; the default {fallback_gradient_c_per_km:g} C/km gradient is used.",
                 DataQualityWarning,
-                stacklevel=2,
+                stacklevel=external_stacklevel(),
             )
         profile = TemperatureProfile.from_gradient_c_per_km(
             fallback_gradient_c_per_km,

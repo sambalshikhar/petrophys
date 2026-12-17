@@ -9,13 +9,13 @@ from petrophys.visualization.style import _styled_plot
 
 import warnings
 from typing import Optional, Tuple
+from petrophys._internal.stack import external_stacklevel
 
 try:
     import matplotlib.pyplot as plt
 
     HAS_MATPLOTLIB = True
 except ImportError:  # pragma: no cover
-    plt = None
     HAS_MATPLOTLIB = False
 
 from petrophys.interpretation.borehole_imaging import BoreholeImageData, get_navigation, orient_to_azimuth, plot_fmi
@@ -56,7 +56,7 @@ def _prepared_fmi_image(
             "(P1AZ/HAZI/RB) was found; plotting the raw un-oriented image "
             "(x-axis is borehole sample, not azimuth). Provide navigation or "
             "pass orient=False to silence this.", ('orient',)),
-            stacklevel=3,
+            stacklevel=external_stacklevel(),
         )
     return data
 

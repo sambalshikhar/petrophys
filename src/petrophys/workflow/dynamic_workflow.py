@@ -53,6 +53,7 @@ from petrophys.preprocessing.quality.bad_hole.flag_generator import (
 )
 import pandas as pd
 from petrophys._internal.advice import Advice, joined, restated
+from petrophys._internal.stack import external_stacklevel
 
 DEFAULT_RESISTIVITY_REFERENCE_TEMP_F = 75.0
 APPARENT_POROSITY_METHODS = {
@@ -971,7 +972,7 @@ def _computed_value(computed: str, value: Any) -> Tuple[Optional[float], Optiona
         warnings.warn(
             f"{setting}={number:g} has no unit: it is read as {number:g} {unit_out}. Give the unit, "
             f"e.g. {setting}=\"{number:g} {unit_out}\".",
-            UserWarning, stacklevel=5,
+            UserWarning, stacklevel=external_stacklevel(),
         )
         return number, unit_out
     if kind == "temperature":

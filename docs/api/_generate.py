@@ -923,7 +923,7 @@ The rest of the reference documents what these calls are built from.""",
                 description="Data over the lines of a chart, each by name: mineral "
                 "lines, lines of constant Sw, BVW or FZI, a fitted poro-perm transform, "
                 "saturation-height type curves.",
-                names="nd_plot pef_plot mn_plot mid_plot pickett_plot hingle_plot "
+                names="nd_plot pef_plot mn_plot mid_plot umaa_plot pickett_plot hingle_plot "
                 "buckles_plot flow_unit_plot poro_perm_plot saturation_height_plot",
             ),
             Section(

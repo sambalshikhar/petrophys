@@ -12,6 +12,7 @@ import warnings
 import numpy as np
 
 from petrophys._internal.benchmark import reproducing_benchmark
+from petrophys._internal.stack import external_stacklevel
 
 if TYPE_CHECKING:
     from petrophys.model.well import Well
@@ -399,7 +400,7 @@ class DLISReader:
         # Get frame
         frames = self.active_file.frames
         if not frames:
-            warnings.warn("No frames found in DLIS file")
+            warnings.warn("No frames found in DLIS file", stacklevel=external_stacklevel())
             return well
 
         frame = None
@@ -434,7 +435,7 @@ class DLISReader:
                         f"DLIS depth channel {ch.name!r} in frame {frame.name!r} has "
                         "no unit; feet are assumed. Set well.depth_unit if not.",
                         UserWarning,
-                        stacklevel=2,
+                        stacklevel=external_stacklevel(),
                     )
                 break
 
@@ -457,7 +458,7 @@ class DLISReader:
             if ch.name.upper() in DEPTH_CHANNELS:
                 continue
             if field_name is None:
-                warnings.warn(f"Skipping DLIS channel {ch.name!r}: no data field found")
+                warnings.warn(f"Skipping DLIS channel {ch.name!r}: no data field found", stacklevel=external_stacklevel())
                 continue
 
             data = frame_data[field_name]
@@ -475,7 +476,7 @@ class DLISReader:
                     warnings.warn(
                         f"Skipping multidimensional DLIS channel {ch.name!r} "
                         f"with unsupported shape {data.shape}; use "
-                        "BoreholeImageData.from_dlis() for image frames."
+                        "BoreholeImageData.from_dlis() for image frames.", stacklevel=external_stacklevel()
                     )
                     continue
 
@@ -556,7 +557,7 @@ class DLISReader:
             try:
                 frame_data = frame.curves()
             except Exception as exc:
-                warnings.warn(f"Skipping DLIS frame {frame.name!r}: {exc}")
+                warnings.warn(f"Skipping DLIS frame {frame.name!r}: {exc}", stacklevel=external_stacklevel())
                 continue
 
             field_names = _channel_field_names(frame, frame_data)
@@ -579,7 +580,7 @@ class DLISReader:
                 warnings.warn(
                     f"Skipping DLIS frame {frame.name!r}: depth unit "
                     f"{converted_unit!r} could not be converted to "
-                    f"{depth_unit!r}."
+                    f"{depth_unit!r}.", stacklevel=external_stacklevel()
                 )
                 continue
 
@@ -637,7 +638,7 @@ class DLISReader:
                 message = f"DLIS channels not found: {', '.join(missing)}. The depth frames hold: {listed}."
                 if not frame_payloads:
                     raise ValueError(message)
-                warnings.warn(message, stacklevel=3)
+                warnings.warn(message, stacklevel=external_stacklevel())
         if not frame_payloads and time_frames:
             raise ValueError(
                 f"The DLIS frames ({', '.join(time_frames)}) are indexed by time, not depth: a station "
@@ -647,10 +648,10 @@ class DLISReader:
         if time_frames:
             warnings.warn(
                 f"Time-indexed DLIS frames left out of the depth log: {', '.join(time_frames)}.",
-                stacklevel=3,
+                stacklevel=external_stacklevel(),
             )
         if not frame_payloads:
-            warnings.warn("No scalar DLIS frames could be merged")
+            warnings.warn("No scalar DLIS frames could be merged", stacklevel=external_stacklevel())
             return well
 
         if target_depth is None:
@@ -698,7 +699,7 @@ class DLISReader:
                     Advice(f"Merging {n_curves} DLIS channels onto a {step:g} {depth_unit} grid "
                     f"({target_depth.size:,} samples) takes about {gigabytes:.1f} GB; pass step= "
                     "(e.g. 0.1524 m) or step_strategy='median' for a log-resolution well.", ('step', 'step_strategy')),
-                    stacklevel=3,
+                    stacklevel=external_stacklevel(),
                 )
         else:
             target_depth = np.asarray(target_depth, dtype=float)
@@ -766,7 +767,7 @@ class DLISReader:
                 f"DLIS merge retained lower-quality/raw channels because no better "
                 f"candidate was available: {names}. Review dlis_merge source_quality "
                 "or pass channel_preference explicitly.",
-                stacklevel=2,
+                stacklevel=external_stacklevel(),
             )
 
         well._parameters["dlis_merge"] = {

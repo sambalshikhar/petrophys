@@ -239,6 +239,52 @@ def _mn_chart(
 
 
 @_styled_plot
+def _umaa_chart(
+    well, color_curve: str = "GR", depth_range: Optional[Tuple[float, float]] = None,
+    figsize: Tuple[float, float] = (8, 8),
+):
+    """RHOmaa-Umaa crossplot with the quartz-calcite-dolomite triangle.
+
+    The apparent matrix density and apparent matrix volumetric photoelectric
+    factor are read at the neutron-density apparent total porosity (limestone
+    units, water filled), the points the lithology analysis's carbonate check
+    resolves into quartz, calcite and dolomite (Clavier and Rust, 1976;
+    Schlumberger chartbook). RHOmaa runs down the axis, as on the chart.
+    """
+    from petrophys.evaluation.diagnostics.lithology_analysis import _QCD_POINTS, _rhomaa_umaa
+
+    rhob, _ = _xy(well, ["RHOB"], depth_range, "g/cm3")
+    nphi, _ = _xy(well, ["NPHI", "PHIN"], depth_range, "v/v")
+    pef, _ = _xy(well, ["PEF", "PE"], depth_range)
+    if rhob is None or nphi is None or pef is None:
+        raise ValueError("RHOmaa-Umaa plot needs RHOB, NPHI and PEF")
+    c, clabel = _color(well, color_curve, depth_range)
+    rho_maa, u_maa = _rhomaa_umaa(rhob, nphi, pef)
+    rho_maa = np.where(np.isfinite(rho_maa), rho_maa, np.nan)
+    u_maa = np.where(np.isfinite(u_maa), u_maa, np.nan)
+
+    fig, ax = plt.subplots(figsize=figsize)
+    _scatter(ax, u_maa, rho_maa, c, clabel, fig)
+    corners = {"Quartz": _QCD_POINTS["sandstone"], "Calcite": _QCD_POINTS["limestone"],
+               "Dolomite": _QCD_POINTS["dolomite"]}
+    colours = {"Quartz": "goldenrod", "Calcite": "royalblue", "Dolomite": "seagreen"}
+    triangle = list(corners.values()) + [corners["Quartz"]]
+    ax.plot([u for _, u in triangle], [r for r, _ in triangle], "k--", lw=1, alpha=0.6, zorder=5)
+    for name, (rho, u) in corners.items():
+        ax.scatter(u, rho, s=90, marker="s", color=colours[name], edgecolor="k", zorder=6)
+        ax.annotate(name, (u, rho), fontsize=9, fontweight="bold", xytext=(5, 5), textcoords="offset points")
+
+    ax.set_xlabel("Apparent matrix volumetric photoelectric factor Umaa [b/cc]")
+    ax.set_ylabel("Apparent matrix density RHOmaa [g/cc]")
+    ax.set_xlim(0, 20); ax.set_ylim(3.1, 2.3)
+    _note_outside_axes(ax, u_maa, rho_maa)
+    ax.set_title(f"RHOmaa-Umaa - {well.header.well_name or ''}\n"
+                 "neutron-density apparent total porosity, limestone units", fontsize=10)
+    ax.grid(alpha=0.3); fig.tight_layout()
+    return fig
+
+
+@_styled_plot
 def _mid_chart(
     well, color_curve: str = "GR", depth_range: Optional[Tuple[float, float]] = None,
     figsize: Tuple[float, float] = (8, 8),

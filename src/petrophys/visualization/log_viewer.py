@@ -34,6 +34,7 @@ from petrophys.preprocessing.standardization.unit_converter import (
     standardize_core_saturation,
 )
 from petrophys.visualization.curve_labels import porosity_display_label
+from petrophys._internal.stack import external_stacklevel
 
 if TYPE_CHECKING:
     from petrophys.model.well import Well
@@ -541,7 +542,7 @@ def _load_lithology_mapping_tables(
                 f"Lithology code table {str(path)!r} does not exist; "
                 "using the built-in lithology labels.",
                 UserWarning,
-                stacklevel=4,
+                stacklevel=external_stacklevel(),
             )
             continue
         try:
@@ -551,7 +552,7 @@ def _load_lithology_mapping_tables(
                 f"Could not read lithology code table {str(path)!r} ({exc}); "
                 "using the built-in lithology labels.",
                 UserWarning,
-                stacklevel=4,
+                stacklevel=external_stacklevel(),
             )
             continue
         if mapping:
@@ -561,7 +562,7 @@ def _load_lithology_mapping_tables(
             "label columns (e.g. 'code' and 'lithology', or 'Abbreviation' and 'Attribute'); "
             "using the built-in lithology labels.",
             UserWarning,
-            stacklevel=4,
+            stacklevel=external_stacklevel(),
         )
     return {}
 
@@ -2626,7 +2627,7 @@ class LogViewer:
                        f"logged interval {logged_top:g}-{logged_bottom:g} {self.well.depth_unit}: nothing to draw")
             if message not in self.warnings:
                 self.warnings.append(message)
-            warnings.warn(message, UserWarning, stacklevel=3)
+            warnings.warn(message, UserWarning, stacklevel=external_stacklevel())
         # Tracks without data in the window are left out, for fixed templates too.
         tracks = self._filter_visible_tracks(self.template.tracks, depth, plot_top, plot_bottom)
         tracks = self._tracks_for_plot(tracks)

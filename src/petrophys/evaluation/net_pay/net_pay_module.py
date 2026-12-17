@@ -12,6 +12,7 @@ from petrophys.evaluation.net_pay.cutoffs import cutoff_family, cutoff_fraction
 from petrophys.evaluation.net_pay.flags import net_flags
 from petrophys._internal.analysis_helpers import cell_thickness, get_curve_data_depthwise
 from petrophys._internal.benchmark import reproducing_benchmark
+from petrophys._internal.stack import external_stacklevel
 
 if TYPE_CHECKING:
     from petrophys.model.well import Well
@@ -180,7 +181,7 @@ class NetPayModule:
                     "No clay-volume curve (VCL/VCLAY/VSH) found; assuming VCL=0 for "
                     "net-pay flags. Every sample will pass the VCL test, so net rock "
                     "(and thus net reservoir/pay) may be over-estimated.",
-                    stacklevel=2,
+                    stacklevel=external_stacklevel(),
                 )
                 vcl = np.zeros(well.n_samples)
 

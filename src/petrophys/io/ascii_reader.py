@@ -14,6 +14,7 @@ import warnings
 import pandas as pd
 from petrophys._internal.benchmark import reproducing_benchmark
 from petrophys.model.units import normalize_depth_unit
+from petrophys._internal.stack import external_stacklevel
 
 if TYPE_CHECKING:
     from petrophys.model.well import Well
@@ -47,7 +48,7 @@ def _warn_on_coerced_values(df: pd.DataFrame, skip: List[str], source: str) -> N
         warnings.warn(
             f"{source}: non-numeric values in numeric columns are read as missing (NaN) - {details}",
             UserWarning,
-            stacklevel=3,
+            stacklevel=external_stacklevel(),
         )
 
 #: A column header with its unit: "GR (gAPI)" or "DEPTH [m]".
@@ -574,7 +575,7 @@ def read_csv_wells(
             f"CSV file {path.name!r}: {blank_identifier_rows} row(s) with a blank "
             f"{identifier_column!r} were not assigned to any well and are not read.",
             UserWarning,
-            stacklevel=2,
+            stacklevel=external_stacklevel(),
         )
 
     wells: Dict[str, Well] = {}
@@ -740,7 +741,7 @@ def read_ascii(
                 f"ASCII file {filepath.name!r}: units line {units_line} has "
                 f"{len(unit_parts)} entries for {len(df.columns)} columns; units are ignored.",
                 UserWarning,
-                stacklevel=2,
+                stacklevel=external_stacklevel(),
             )
 
     depth_col = _split_unit_header(depth_column)[0]
@@ -756,7 +757,7 @@ def read_ascii(
                 f"{source}: the units line gives depth unit {file_depth_unit!r}, which "
                 f"differs from depth_unit={depth_unit!r}; the file's unit is used.",
                 UserWarning,
-                stacklevel=2,
+                stacklevel=external_stacklevel(),
             )
     _warn_on_coerced_values(df, [depth_col], source)
     well = Well.from_dataframe(
@@ -779,7 +780,7 @@ def read_ascii(
     if skipped:
         warnings.warn(
             "Skipped non-numeric ASCII metadata columns: " + ", ".join(skipped),
-            stacklevel=2,
+            stacklevel=external_stacklevel(),
         )
 
     return well

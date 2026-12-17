@@ -36,6 +36,7 @@ from petrophys.evaluation.rock_quality.rock_quality_module import (
     calculate_fzi,
 )
 from petrophys._internal.analysis_helpers import get_curve_data_depthwise
+from petrophys._internal.stack import external_stacklevel
 
 if TYPE_CHECKING:
     from petrophys.model.well import Well
@@ -205,7 +206,7 @@ def assign_flow_units(
         warnings.warn(
             f"n_units={requested} but the {log_fzi.size} valid FZI samples hold only "
             f"{centers.size} distinct values: {centers.size} units assigned.",
-            UserWarning, stacklevel=2,
+            UserWarning, stacklevel=external_stacklevel(),
         )
     n_units = centers.size
     unit_idx = np.argmin(np.abs(log_fzi[:, None] - centers[None, :]), axis=1)

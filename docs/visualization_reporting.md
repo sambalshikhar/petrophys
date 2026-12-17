@@ -93,7 +93,7 @@ pp.plot(well, top=2830, bottom=2970)
 One call draws every crossplot: `pp.crossplot(data, x, y)`. The pair of curves picks the
 chart, in either order and by the well's own names or standard ones: `"NPHI", "RHOB"`
 draws the neutron-density chart, `"PEF", "RHOB"` the density-PEF chart, `"N", "M"` the
-M-N plot, `"DTMAA", "RHOMAA"` the MID plot, a porosity and a deep resistivity the Pickett
+M-N plot, `"DTMAA", "RHOMAA"` the MID plot, `"UMAA", "RHOMAA"` the RHOmaa-Umaa plot, a porosity and a deep resistivity the Pickett
 plot (`chart="hingle"` the Hingle plot), a porosity and Sw the Buckles plot,
 `"PHI_Z", "RQI"` the flow units and core porosity with core permeability the poro-perm
 chart. Any other pair is drawn as points, coloured by `color=`. `top=` and `bottom=` set
@@ -101,7 +101,7 @@ the depth window, as in `pp.plot`.
 
 Each of these charts, data over the lines of a chart, is also a function of its own in
 {mod}`petrophys.visualization.charts`, on `pp` as well, with the usual curves as defaults:
-`pp.nd_plot`, `pp.pef_plot`, `pp.mn_plot`, `pp.mid_plot`, `pp.pickett_plot`,
+`pp.nd_plot`, `pp.pef_plot`, `pp.mn_plot`, `pp.mid_plot`, `pp.umaa_plot`, `pp.pickett_plot`,
 `pp.hingle_plot`, `pp.buckles_plot`, `pp.flow_unit_plot`, `pp.poro_perm_plot` and
 `pp.saturation_height_plot`. `pp.pickett_plot(result)` is
 `pp.crossplot(result, "PHIE", "RDEP")`; the examples below use the named charts.
@@ -137,6 +137,18 @@ clay or complex mineral mixtures, supply independently determined total porosity
 
 ```{code-cell} python
 pp.mid_plot(result, top=2784, bottom=3176)
+```
+
+**RHOmaa-Umaa plot**: apparent matrix density against apparent matrix volumetric
+photoelectric factor (Clavier and Rust, 1976), the water removed at the neutron-density
+apparent total porosity in limestone units. Quartz, calcite and dolomite are the corners
+of a triangle, and the carbonate check of the lithology analysis reads the same
+fractions. Shale falls below the triangle; barite in the mud raises PEF and moves points
+to higher Umaa. Here the chalk of 15/9-14, read from the logs alone, plots at and just
+below the calcite point (lesson 05 traces that offset to the neutron):
+
+```{code-cell} python
+pp.umaa_plot(pp.read(pp.sample("15_9-14")), top=2750, bottom=3020)
 ```
 
 **Pickett plot**: log Rt against log porosity. Water-bearing rock falls on a straight

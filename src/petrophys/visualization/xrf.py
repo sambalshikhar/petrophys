@@ -17,6 +17,7 @@ from petrophys.exceptions import DataQualityWarning
 from petrophys.visualization._data import depth_limits, depth_window
 from petrophys.visualization.base import Plot
 from petrophys._internal.validation import numeric_array
+from petrophys._internal.stack import external_stacklevel
 
 try:
     import matplotlib.pyplot as plt
@@ -71,7 +72,7 @@ def xrf_panel(
         unit = next((str(v).strip().lower() for k, v in units.items() if str(k).casefold() == str(name).casefold()), "")
         if not unit:
             warnings.warn(f"XRF {name}: missing concentration unit; assuming % for display and proxies.",
-                          DataQualityWarning, stacklevel=2)
+                          DataQualityWarning, stacklevel=external_stacklevel())
             unit = "%"
         if unit not in factors:
             raise ValueError(f"XRF {name}: unsupported concentration unit {unit!r}; declare a mass concentration such as % or ppm")

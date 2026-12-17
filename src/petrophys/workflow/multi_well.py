@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, Iterator, List, Optional, Union
 from petrophys._internal.advice import Advice
+from petrophys._internal.stack import external_stacklevel
 
 if TYPE_CHECKING:
     from petrophys.model.well import Well
@@ -166,7 +167,7 @@ class MultiWellResult:
             warnings.warn(
                 "No formation table for " + "; ".join(f"{name}: {reason}" for name, reason in skipped.items()),
                 UserWarning,
-                stacklevel=2,
+                stacklevel=external_stacklevel(),
             )
         if not tables:
             raise ValueError(Advice("No well has a formation table; pass formations= to petrophys.read or interpret.",

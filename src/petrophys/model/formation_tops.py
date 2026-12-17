@@ -18,6 +18,7 @@ from petrophys.model.intervals import (
     SubZone,
     ManualInterval,
 )
+from petrophys._internal.stack import external_stacklevel
 
 
 # Map IntervalKind to the concrete class
@@ -499,7 +500,7 @@ def _interval_records(intervals, label, top, bottom):
         warnings.warn(
             f"Intervals without a finite top and bottom are not used for labelling: {names}",
             UserWarning,
-            stacklevel=3,
+            stacklevel=external_stacklevel(),
         )
     return tops[usable], bottoms[usable], labels[usable]
 

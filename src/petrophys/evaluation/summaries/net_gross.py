@@ -12,6 +12,7 @@ from petrophys._internal.analysis_helpers import (
     resolve_well_depth_range,
     well_depth_array,
 )
+from petrophys._internal.stack import external_stacklevel
 
 if TYPE_CHECKING:
     from petrophys.model.well import Well
@@ -97,7 +98,7 @@ def calculate_net_gross(
         warnings.warn(
             f"Net flag curve(s) {', '.join(missing)} not on the well; their thicknesses and ratios are NaN",
             UserWarning,
-            stacklevel=2,
+            stacklevel=external_stacklevel(),
         )
     net_rock_thick = np.nan
     net_res_thick = np.nan

@@ -17,6 +17,7 @@ from petrophys._internal.benchmark import reproducing_benchmark
 from petrophys.model.curve import Curve, CurveMetadata
 from petrophys.model.data_types import DataType
 from petrophys.model.units import normalize_depth_unit
+from petrophys._internal.stack import external_stacklevel
 
 
 #: Header parameters reported by :meth:`Well.describe` when present.
@@ -553,7 +554,7 @@ class Well:
                         f"Curve {mnemonic.upper()!r} has the name of the depth column; "
                         f"it is the column {column!r}.",
                         UserWarning,
-                        stacklevel=2,
+                        stacklevel=external_stacklevel(),
                     )
                 data[column] = self._curves[mnemonic.upper()].data
 

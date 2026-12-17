@@ -13,6 +13,7 @@ import warnings
 import numpy as np
 
 from petrophys._internal.benchmark import reproducing_benchmark
+from petrophys._internal.stack import external_stacklevel
 
 if TYPE_CHECKING:
     from petrophys.model.well import Well
@@ -357,7 +358,7 @@ def export_las(
                 f"export_las: {int((~finite_depth).sum())} sample(s) without a finite "
                 "depth are not written.",
                 UserWarning,
-                stacklevel=2,
+                stacklevel=external_stacklevel(),
             )
         regular_step = _regular_step(depth_values[finite_depth])
         irregular = regular_step is None  # LAS 2.0: STEP 0 for variable sampling
@@ -444,7 +445,7 @@ def export_las(
         warnings.warn(
             f"export_las: requested curves not in the well are not written: {', '.join(missing)}",
             UserWarning,
-            stacklevel=2,
+            stacklevel=external_stacklevel(),
         )
 
     # Add curves
@@ -472,7 +473,7 @@ def export_las(
             "export_las: mnemonics that are not valid in LAS are written as "
             + ", ".join(f"{old} -> {new}" for old, new in renamed.items()),
             UserWarning,
-            stacklevel=2,
+            stacklevel=external_stacklevel(),
         )
 
     if kwargs.get("STEP") is None:

@@ -69,7 +69,8 @@ def _angles(angles: Any) -> np.ndarray:
     theta = np.asarray(angles, dtype=float)
     if np.any(theta[np.isfinite(theta)] < 0) or np.any(theta[np.isfinite(theta)] >= 90):
         raise ValueError("Angles of incidence must be 0 or more and below 90 degrees")
-    return np.radians(theta)
+    radians: np.ndarray = np.radians(theta)
+    return radians
 
 
 def zoeppritz_pp(vp1: Any, vs1: Any, rho1: Any, vp2: Any, vs2: Any, rho2: Any, angles: Any) -> Any:

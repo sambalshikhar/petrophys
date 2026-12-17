@@ -34,6 +34,7 @@ from typing import Any, Dict, Optional, Tuple
 
 import numpy as np
 from petrophys._internal.advice import Advice
+from petrophys._internal.stack import external_stacklevel
 
 #: Pressure (in the unit) per g/cc of density per depth unit.
 _GRADIENT = {
@@ -209,7 +210,7 @@ def fit_normal_compaction_trend(
             f"Normal compaction trend fits poorly (R2 {r2:.2f}, {int(use.sum())} samples"
             f"{', slowness not decreasing with depth' if kind == 'sonic' and slope >= 0 else ''}): "
             "select clean shale in a normally pressured section, or give the trend parameters",
-            UserWarning, stacklevel=2,
+            UserWarning, stacklevel=external_stacklevel(),
         )
     if kind == "sonic":
         return NormalCompactionTrend(
@@ -269,7 +270,7 @@ def eaton_pore_pressure(
             f"{negative} sample(s) gave a pore pressure below zero and were left blank: the log is far "
             "faster or more resistive than the shale trend there. Eaton's method applies to shale; "
             "evaluate it on shale samples only",
-            UserWarning, stacklevel=2,
+            UserWarning, stacklevel=external_stacklevel(),
         )
     return pp
 
@@ -451,7 +452,7 @@ class PorePressureResult:
             warnings.warn(
                 Advice("Calibrating on the log value at the measurement depths, which are usually reservoir rather "
                 "than shale; pass shale= to eaton_from_well to calibrate against the shale trend", ('shale',)),
-                UserWarning, stacklevel=2,
+                UserWarning, stacklevel=external_stacklevel(),
             )
             observed = values["observed"]
         else:
@@ -625,7 +626,7 @@ def eaton_from_well(
         warnings.warn(message + ("" if shale_mask is not None else
                                  Advice("; Eaton applies to shale, pass shale= to evaluate shale samples only",
                                      ('shale',))),
-                      UserWarning, stacklevel=2)
+                      UserWarning, stacklevel=external_stacklevel())
     emw = pressure_gradient(pp, tvd, air_gap=air_gap, depth_unit=unit, pressure_unit=pressure_unit)
     result = PorePressureResult(
         tvd=tvd, overburden=s, hydrostatic=ph, observed=observed, normal=normal, pore_pressure=pp,

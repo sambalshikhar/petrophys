@@ -82,6 +82,7 @@ import numpy as np
 
 from petrophys._internal.advice import Advice
 from petrophys._internal.curve_lookup import find_well_curve, standard_curve_values
+from petrophys._internal.stack import external_stacklevel
 
 #: Resistivity decades per unit of the porosity log in the ΔlogR overlay
 #: (Passey et al., 1990): sonic per us/ft, density per g/cc, neutron per v/v.
@@ -597,7 +598,7 @@ def source_rock_from_well(
         message = (f"LOM {lom:g} is outside {low:g}-{high:g}, the range the delta log R calibration covers "
                    "(Passey et al., 1990): read the TOC profile for its shape, not its level")
         notes.append(message)
-        warnings.warn(message, UserWarning, stacklevel=2)
+        warnings.warn(message, UserWarning, stacklevel=external_stacklevel())
 
     separation = delta_log_r(rt, porosity, rt_base, porosity_base, kind=kind)
     toc = toc_from_delta_log_r(separation, lom, toc_background=background)
