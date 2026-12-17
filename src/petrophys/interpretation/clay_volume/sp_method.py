@@ -72,7 +72,8 @@ def vcl_from_sp(
         # A list or pandas Series is computed and returned as an array.
         sp = np.asarray(sp, dtype=float)
     vcl = (sp_max - sp) / (sp_max - sp_min)
-    return np.clip(vcl, 0, 1)
+    clipped: Union[float, np.ndarray] = np.clip(vcl, 0, 1)
+    return clipped
 
 
 def sp_polarity(

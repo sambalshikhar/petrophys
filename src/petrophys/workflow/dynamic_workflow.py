@@ -7970,10 +7970,12 @@ class DynamicWorkflow:
         trace.parameters["rwa_median_over_rw"] = median
         trace.parameters["rwa_p5_over_rw"] = p5
         trace.parameters["rwa_check_samples"] = count
+        # The step writes RWA first outside the benchmark profiles (_step_rw), from the same porosity, a and m.
+        rwa_text = "the RWA curve of this step" if get_curve(well, ["RWA"]) is not None else "Rwa is not written as a curve"
         trace.parameter_notes.update({
             "rwa_median_over_rw": "a check of the Rw in use, on any Rw route: the median apparent water resistivity "
-                                  "Rwa = Rt x phi^m / a of the clean porous rock, over Rw (Rwa is not written as a "
-                                  f"curve); the Rw is questioned when this is below {low:g}",
+                                  f"Rwa = Rt x phi^m / a of the clean porous rock, over Rw ({rwa_text}); the Rw is "
+                                  f"questioned when this is below {low:g}",
             "rwa_p5_over_rw": "the same check: the 5th percentile of Rwa over Rw; the Rw is questioned when this is "
                               f"above {high:g} (no clean porous rock reads as water)",
             "rwa_check_samples": "the clean porous samples of that check",

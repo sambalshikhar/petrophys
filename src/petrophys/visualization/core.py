@@ -15,6 +15,7 @@ from typing import Any, Callable, List, Mapping, Optional, Tuple
 import re
 
 import numpy as np
+from petrophys._internal.advice import Advice
 from petrophys._internal.stack import external_stacklevel
 
 try:
@@ -364,7 +365,7 @@ def core_on_logs(
     depth = np.asarray(shown.depth, dtype=float)
     if top is None or bottom is None:
         if core.top is None or core.bottom is None:
-            raise ValueError("core has no finite top/bottom depth; pass top= and bottom=")
+            raise ValueError(Advice("core has no finite top/bottom depth; pass top= and bottom=", ("top", "bottom")))
     depth_range = (core.top - 50 if top is None else float(top), core.bottom + 50 if bottom is None else float(bottom))
     d_mask = (depth >= depth_range[0]) & (depth <= depth_range[1])
     missing = []

@@ -164,7 +164,7 @@
     "net_res": 2865.7,
     "net_rock": 2955.13
    },
-   "petrophys_version": "3.0.0",
+   "petrophys_version": "4.0.0",
    "resolved": {
     "lithology_domain": "clastic",
     "matrix_type": "sandstone"
@@ -191,7 +191,7 @@
    "warnings": [],
    "well": "30/6-5"
   },
-  "petrophys_version": "3.0.0",
+  "petrophys_version": "4.0.0",
   "schema_version": "1.0",
   "well": {
    "bottom": 3556.08032,

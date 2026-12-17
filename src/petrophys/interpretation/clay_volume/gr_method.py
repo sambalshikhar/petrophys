@@ -96,7 +96,8 @@ def vcl_larionov_tertiary(igr: Union[float, np.ndarray]) -> Union[float, np.ndar
         Clay volume
     """
     vcl = 0.083 * (np.power(2, 3.7 * igr) - 1)
-    return np.clip(vcl, 0, 1)
+    clipped: Union[float, np.ndarray] = np.clip(vcl, 0, 1)
+    return clipped
 
 
 def vcl_larionov_older(igr: Union[float, np.ndarray]) -> Union[float, np.ndarray]:
@@ -116,7 +117,8 @@ def vcl_larionov_older(igr: Union[float, np.ndarray]) -> Union[float, np.ndarray
         Clay volume
     """
     vcl = 0.33 * (np.power(2, 2 * igr) - 1)
-    return np.clip(vcl, 0, 1)
+    clipped: Union[float, np.ndarray] = np.clip(vcl, 0, 1)
+    return clipped
 
 
 def vcl_steiber(igr: Union[float, np.ndarray]) -> Union[float, np.ndarray]:
@@ -143,7 +145,8 @@ def vcl_steiber(igr: Union[float, np.ndarray]) -> Union[float, np.ndarray]:
         denominator = 1e-10
 
     vcl = igr / denominator
-    return np.clip(vcl, 0, 1)
+    clipped: Union[float, np.ndarray] = np.clip(vcl, 0, 1)
+    return clipped
 
 
 def vcl_clavier(igr: Union[float, np.ndarray]) -> Union[float, np.ndarray]:
@@ -170,7 +173,8 @@ def vcl_clavier(igr: Union[float, np.ndarray]) -> Union[float, np.ndarray]:
         term = max(term, 0)
 
     vcl = 1.7 - np.sqrt(term)
-    return np.clip(vcl, 0, 1)
+    clipped: Union[float, np.ndarray] = np.clip(vcl, 0, 1)
+    return clipped
 
 
 #: Bounds of automatically picked GR baselines, API: the clean line is at most

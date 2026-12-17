@@ -206,4 +206,5 @@ def secondary_porosity(
         Secondary porosity
     """
     phi_sec = phit - phis
-    return np.maximum(phi_sec, 0)
+    secondary: Union[float, np.ndarray] = np.maximum(phi_sec, 0)
+    return secondary
