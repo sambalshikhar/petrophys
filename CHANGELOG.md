@@ -345,6 +345,8 @@ below):
   and dolomite, without the removed `carbonate_calibration` setting, and names igneous
   rock among the samples left out of net pay. The README names the GeoLink training
   collection among the dataset profiles.
+- **Copyright.** The licence, the documentation and the landing page carry one copyright
+  statement, 2026 MBZUAI / Inception42.
 
 ### MCP server
 

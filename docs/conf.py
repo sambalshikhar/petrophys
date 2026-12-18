@@ -27,7 +27,7 @@ sys.path.insert(0, os.path.abspath("_ext"))
 
 # -- Project information -----------------------------------------------------
 project = "Petrophys"
-copyright = "2026, MBZUAI / Inception AI"
+copyright = "2026, MBZUAI / Inception42"
 author = "Petrophys Contributors"
 from petrophys.version import __version__
 
