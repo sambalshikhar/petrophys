@@ -181,14 +181,14 @@ def header_notes(well: "Well") -> List[str]:
     if bht is None:
         notes.append(
             "No BHT in the header: formation temperature comes from a default gradient "
-            "unless you pass bht_f (degF)."
+            "unless you pass bht (e.g. '250 degF')."
         )
     else:
         unit = _describe_unit(well, "BHT")
         if temperature_unit(unit) in {"C", "K"}:
             notes.append(
                 f"BHT is {bht:g} {unit} = {_temperature_f(bht, unit):g} degF. Settings such as "
-                "bht_f and rw_meas_temp_f are in degF."
+                "bht and rw_meas_temp take the unit with the value ('126 degC', '230 degF')."
             )
     archie = {name: _number(well, name) for name in ("A", "M", "N")}
     if any(value is not None for value in archie.values()):
@@ -285,7 +285,7 @@ def _rw_assumption(result: Any) -> tuple[str, Optional[str]]:
             "Rw: none found" + (f" ({reason})" if reason else "")
             + "; water saturation and net pay were not computed",
             "No Rw was available, so SW and net pay are missing: ask the user for Rw "
-            "(ohm.m) and its temperature (degF), then pass rw and rw_meas_temp_f.",
+            "(ohm.m) and its temperature (degF), then pass rw and rw_meas_temp (e.g. '230 degF').",
         )
     parameters = record.parameters or {}
     value = parameters.get("rw_at_measured_temp", parameters.get(
@@ -314,7 +314,7 @@ def _rw_assumption(result: Any) -> tuple[str, Optional[str]]:
         note = (
             f"Rw ({label}) was used at an ASSUMED {assumed_text} degF "
             "because no temperature was given. SW and net pay depend strongly on it: confirm "
-            "Rw and its temperature with the user and re-run with rw and rw_meas_temp_f."
+            "Rw and its temperature with the user and re-run with rw and rw_meas_temp (e.g. '230 degF')."
         )
     elif "ESTIMATED" in label or "DEFAULT" in label:
         note = (f"Rw was {label.split(' (')[0].lower()}; confirm it with a water analysis or "

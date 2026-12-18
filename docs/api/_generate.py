@@ -101,7 +101,7 @@ result. All three are in the top-level namespace as ``pp.read``,
    import petrophys as pp
 
    well = pp.read(pp.sample("30_6-5"))
-   result = pp.interpret(well, rw=0.07, rw_meas_temp_f=230)
+   result = pp.interpret(well, rw=0.07, rw_meas_temp="230 degF")
    pp.plot(result, top=2800, bottom=3000)
 
 The rest of the reference documents what these calls are built from.""",
