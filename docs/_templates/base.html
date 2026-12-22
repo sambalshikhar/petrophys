@@ -1,0 +1,9 @@
+{#- Light by default: a visitor who has not chosen a theme sees the light one, even when their system is set to dark.
+    Furo reads the saved choice at the top of <body>, so this runs in <head>, before it. The theme button still switches. -#}
+{% extends "!base.html" %}
+{%- block extrahead -%}
+{{ super() }}
+<script>
+  try { if (!localStorage.getItem("theme")) localStorage.setItem("theme", "light"); } catch (e) {}
+</script>
+{%- endblock -%}

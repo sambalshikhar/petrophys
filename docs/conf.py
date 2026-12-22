@@ -205,7 +205,12 @@ extensions = [
     "sphinx_copybutton",
     "sphinx_design",
     "mermaid_graphs",
+    "sphinx_sitemap",
 ]
+
+# sitemap.xml for search engines, from html_baseurl (listed in welllogbench.com/robots.txt).
+sitemap_url_scheme = "{link}"
+sitemap_excludes = ["search.html", "genindex.html", "py-modindex.html"]
 
 # Napoleon: NumPy-style docstrings
 napoleon_google_docstring = False
